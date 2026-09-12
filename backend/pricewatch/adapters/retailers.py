@@ -24,7 +24,7 @@ _CARD_SELECTORS = (
     '.product-item, .product-card, .product-box, .product, article.product, '
     'tm-product-item, li.sProduct, .productListItem'
 )
-_TITLE = '[itemprop="name"], .product-item-link, .product-name, .product-title, .productTitle, .fs-product-title, a.title, a.plttl, .name, h2, h3'
+_TITLE = '[itemprop="name"], .product-item-link, .product-name, .product-title, .productTitle, .fs-product-title, a.title, a.plttl, .name, h2, h3 || .title'
 _LINK = 'a[itemprop="url"], .product-item-link, .product-name a, .product-title a, a.title, a.plttl, h2 a, h3 a, a'
 _PRICE = '[itemprop="price"], .special-price, .final-price, .product-price, .productPrice, .productPriceElement, .new-price.eu, .price'
 _IMAGE = 'img[itemprop="image"], .product-image img, img'
@@ -57,7 +57,7 @@ class _RetailerAdapter(BaseAdapter):
         if raw_price and (match := _EUR.search(P.text_of(node))):
             raw_price, currency = match.group(1), "EUR"
         price, currency = P.parse_price(raw_price, currency or "EUR")
-        sku = node.attributes.get("data-product") or P.select_attr(node, '[itemprop="sku"]', "content") or P.select_attr(node, 'input[name="code"]', "value")
+        sku = node.attributes.get("data-product") or node.attributes.get("data-sku") or P.select_attr(node, '[itemprop="sku"]', "content") or P.select_attr(node, 'input[name="code"]', "value")
         match = _SKU.search(url)
         matched_id = next((value for value in match.groups() if value), None) if match else None
         external_id = sku or matched_id or P.id_from_url(url)
@@ -140,7 +140,7 @@ class OzoneAdapter(_RetailerAdapter):
 
 
 class ArdesAdapter(_RetailerAdapter):
-    spec = SourceSpec(slug="ardes", name="Ardes.bg", kind=SourceKind.RETAILER, base_url="https://ardes.bg", default_tier=FetchTier.STEALTH_HTTP, schedule_minutes=180, notes="Protected catalogue search; EUR is preferred when dual prices are shown.")
+    spec = SourceSpec(slug="ardes", name="Ardes.bg", kind=SourceKind.RETAILER, base_url="https://ardes.bg", default_tier=FetchTier.HTTP, schedule_minutes=180, notes="Server-rendered catalogue search; EUR is preferred when dual prices are shown.")
     search_template = "https://ardes.bg/products?q={query}&page={page}"
 
 

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import random
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -74,7 +75,8 @@ def looks_blocked(status: int, body: str) -> bool:
         return True
     if status >= 500:
         return False  # server trouble, not a challenge - retrying the same tier is right
-    head = body[:4000].lower()
+    # Drop tag markup so a reCAPTCHA <script src> on a normal page is not a "challenge".
+    head = re.sub(r"<[^>]+>", " ", body[:4000]).lower()
     return any(marker in head for marker in BLOCK_MARKERS)
 
 

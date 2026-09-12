@@ -16,12 +16,18 @@ from pricewatch.adapters.homes import HomesBgAdapter
 from pricewatch.adapters.imot import ImotBgAdapter
 from pricewatch.adapters.imotinet import ImotiNetAdapter
 from pricewatch.adapters.pazaruvaj import PazaruvajAdapter, _item_from_box
-from pricewatch.adapters.retailers import TechnomarketAdapter
+from pricewatch.adapters.retailers import (
+    ArdesAdapter,
+    JarComputersAdapter,
+    PlesioAdapter,
+    TechnomarketAdapter,
+)
 from pricewatch.core.currency import to_eur
 from pricewatch.core.models import Listing, Offer, PricePoint, Watch
 from pricewatch.core.schemas import Filters
 from pricewatch.core.text import product_identity, search_relevance
 from pricewatch.llm.extraction import parse_query_regex
+from pricewatch.scraping.fetcher import looks_blocked
 from pricewatch.scraping.pipeline import HEARTBEAT, ChangeEvent, _should_record
 from pricewatch.watches.engine import (
     listing_matches_criteria,
@@ -49,6 +55,28 @@ def test_shared_retailer_parser_prefers_eur_and_stable_skus() -> None:
     assert items[0].external_id == "12345"
     assert items[0].price == 899.99 and items[0].currency == "EUR"
     assert items[1].price == 199.0 and items[1].currency == "EUR"
+
+
+@pytest.mark.parametrize(
+    ("adapter_cls", "min_items"),
+    [(ArdesAdapter, 20), (JarComputersAdapter, 20), (PlesioAdapter, 2), (TechnomarketAdapter, 5)],
+)
+def test_retailer_search_fixtures_parse_real_pages(adapter_cls, min_items: int) -> None:
+    adapter = adapter_cls()
+    fixture = (Path(__file__).parents[1] / f"pricewatch/adapters/fixtures/{adapter.spec.slug}_search.html").read_text()
+    items = adapter.parse_search(fixture, adapter.spec.base_url)
+    assert len(items) >= min_items
+    assert len({item.external_id for item in items}) == len(items)
+    for item in items:
+        assert item.title and item.url.startswith(adapter.spec.base_url)
+        assert item.price and item.price > 0 and item.currency == "EUR"
+
+
+def test_recaptcha_script_include_is_not_a_block_challenge() -> None:
+    page = '<html><head><script src="https://www.google.com/recaptcha/api.js"></script></head><body><div class="product">x</div></body></html>'
+    assert not looks_blocked(200, page)
+    assert looks_blocked(200, "<html><body><h1>Are you a robot?</h1></body></html>")
+    assert looks_blocked(403, "")
 
 
 def test_imotinet_semantic_card_parser() -> None:
