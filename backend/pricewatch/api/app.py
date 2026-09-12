@@ -1,0 +1,172 @@
+"""FastAPI application."""
+
+from __future__ import annotations
+
+import asyncio
+import os
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from loguru import logger
+
+from pricewatch.api.routers import analytics, catalog, search, sources, system, watches
+from pricewatch.config import settings
+from pricewatch.core.db import dispose_engine, init_db, session_scope
+
+# The API can also host the scheduler, so a single `pricewatch serve` runs the
+# whole system. Set PW_RUN_SCHEDULER=0 to split them into separate processes.
+RUN_SCHEDULER = os.environ.get("PW_RUN_SCHEDULER", "1") not in ("0", "false", "no")
+RUN_TELEGRAM = os.environ.get("PW_RUN_TELEGRAM", "1") not in ("0", "false", "no")
+FRONTEND_DIST = Path(__file__).resolve().parents[3] / "frontend" / "dist"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    if not settings.api_token or settings.api_token == "change-me":
+        raise RuntimeError(
+            "PW_API_TOKEN is not configured. Run `pricewatch init` or set a strong token."
+        )
+    await init_db()
+    from pricewatch.core.db import secure_storage_permissions
+
+    secure_storage_permissions()
+    from pricewatch.adapters.base import load_adapters
+    from pricewatch.tasks.runner import (
+        normalize_offer_conditions,
+        normalize_property_catalog,
+        recover_stale_runs,
+        sync_sources,
+    )
+
+    load_adapters()
+    async with session_scope() as session:
+        from pricewatch.notify.telegram import get_setting
+
+        for key in (
+            "llm_provider",
+            "lm_studio_url",
+            "llm_model",
+            "embed_model",
+            "llm_enabled",
+            "digest_hour",
+            "digest_minute",
+            "quiet_hours_start",
+            "quiet_hours_end",
+            "default_drop_threshold_pct",
+        ):
+            setattr(settings, key, await get_setting(session, key, getattr(settings, key)))
+        created = await sync_sources(session)
+        normalized = await normalize_property_catalog(session)
+        normalized_offers = await normalize_offer_conditions(session)
+    if created:
+        logger.info("Registered {} new sources", created)
+    if normalized:
+        logger.info("Normalized {} existing property fields", normalized)
+    if normalized_offers:
+        logger.info("Normalized {} storefront offer conditions", normalized_offers)
+    recovered = await recover_stale_runs()
+    if recovered:
+        logger.warning("Recovered {} interrupted scrape runs", recovered)
+
+    if RUN_SCHEDULER:
+        from pricewatch.tasks import scheduler as sched
+
+        try:
+            await sched.start()
+        except Exception:
+            logger.exception("Scheduler failed to start; API will run without it")
+
+    telegram_stop = asyncio.Event()
+    telegram_task = None
+    if RUN_TELEGRAM:
+        from pricewatch.bot.service import run_service
+
+        telegram_task = asyncio.create_task(run_service(telegram_stop))
+
+    yield
+
+    if telegram_task is not None:
+        telegram_stop.set()
+        await telegram_task
+
+    if RUN_SCHEDULER:
+        from pricewatch.tasks import scheduler as sched
+
+        await sched.shutdown()
+    await dispose_engine()
+
+
+app = FastAPI(
+    title="PriceWatch",
+    version="0.1.0",
+    description="Self-hosted product and real-estate price tracker",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault(
+        "Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()"
+    )
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; connect-src 'self'; img-src 'self' data: https:; "
+        "style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; "
+        "base-uri 'self'; frame-ancestors 'none'",
+    )
+    return response
+
+API_PREFIX = "/api/v1"
+for router in (
+    search.router,
+    catalog.router,
+    watches.router,
+    sources.router,
+    analytics.router,
+    system.router,
+):
+    app.include_router(router, prefix=API_PREFIX)
+
+
+@app.get(f"{API_PREFIX}/healthz", tags=["system"])
+async def healthz() -> dict[str, object]:
+    """Unauthenticated liveness probe."""
+    from pricewatch.adapters.base import all_adapters
+    from pricewatch.tasks.scheduler import scheduler
+
+    return {
+        "status": "ok",
+        "adapters": len(all_adapters()),
+        "scheduler_running": scheduler.running,
+        "database": "sqlite" if settings.is_sqlite else "postgres",
+    }
+
+
+# Serve the built SPA when it exists, so one process serves the whole app.
+if FRONTEND_DIST.exists():
+    app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def spa(full_path: str):
+        root = FRONTEND_DIST.resolve()
+        candidate = (root / full_path).resolve()
+        if full_path and candidate.is_relative_to(root) and candidate.is_file():
+            return FileResponse(candidate)
+        return FileResponse(FRONTEND_DIST / "index.html")

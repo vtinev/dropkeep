@@ -1,0 +1,194 @@
+import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import {
+  Activity,
+  Bell,
+  Flame,
+  Building2,
+  LineChart,
+  Menu,
+  Moon,
+  Radio,
+  Search,
+  Settings,
+  Sun,
+  X,
+} from 'lucide-react'
+import { Link, useRouter } from '@/lib/router'
+import { cn } from '@/lib/format'
+import { Badge, Button } from '@/components/ui'
+import { useQuery } from '@tanstack/react-query'
+import { api } from '@/lib/api'
+
+const NAV = [
+  { to: '/', label: 'Search', icon: Search },
+  { to: '/watches', label: 'Watches', icon: Bell },
+  { to: '/property', label: 'Property', icon: Building2 },
+  { to: '/analytics', label: 'Analytics', icon: LineChart },
+  { to: '/deals', label: 'Deals', icon: Flame },
+  { to: '/sources', label: 'Sources', icon: Radio },
+  { to: '/settings', label: 'Settings', icon: Settings },
+]
+
+type Theme = 'light' | 'dark' | 'system'
+
+function useTheme() {
+  const [theme, setTheme] = useState<Theme>(
+    () => (localStorage.getItem('pricewatch.theme') as Theme) ?? 'system',
+  )
+  useEffect(() => {
+    const root = document.documentElement
+    if (theme === 'system') root.removeAttribute('data-theme')
+    else root.setAttribute('data-theme', theme)
+    localStorage.setItem('pricewatch.theme', theme)
+  }, [theme])
+  return { theme, setTheme }
+}
+
+export function Layout({ children }: { children: ReactNode }) {
+  const { path } = useRouter()
+  const { theme, setTheme } = useTheme()
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  const { data: overview } = useQuery({
+    queryKey: ['overview'],
+    queryFn: api.overview,
+    refetchInterval: 60_000,
+  })
+
+  const isActive = (to: string) => (to === '/' ? path === '/' : path.startsWith(to))
+
+  return (
+    <div className="min-h-dvh">
+      {/* Sidebar */}
+      <aside
+        className={cn(
+          'fixed inset-y-0 left-0 z-40 w-60 border-r border-[var(--border)] bg-[var(--bg-subtle)]',
+          'flex flex-col transition-transform lg:translate-x-0',
+          menuOpen ? 'translate-x-0' : '-translate-x-full',
+        )}
+      >
+        <div className="flex h-14 items-center gap-2 px-5">
+          <img src="/logo.svg" alt="" className="h-7 w-7" />
+          <span className="font-semibold tracking-tight">PriceWatch</span>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="ml-auto lg:hidden"
+            onClick={() => setMenuOpen(false)}
+          >
+            <X size={16} />
+          </Button>
+        </div>
+
+        <nav className="flex-1 space-y-0.5 px-3 py-2">
+          {NAV.map((item) => {
+            const Icon = item.icon
+            const active = isActive(item.to)
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={() => setMenuOpen(false)}
+                className={cn(
+                  'flex items-center gap-2.5 rounded-[var(--radius-control)] px-3 py-2 text-sm transition-colors',
+                  active
+                    ? 'bg-[var(--surface)] font-medium shadow-[var(--shadow-card)]'
+                    : 'muted hover:bg-[var(--surface-hover)] hover:text-[var(--text)]',
+                )}
+              >
+                <Icon size={16} className={active ? 'text-[var(--accent)]' : ''} />
+                {item.label}
+                {item.to === '/sources' && !!overview?.sources_attention && (
+                  <Badge tone="warn" className="ml-auto">
+                    {overview.sources_attention}
+                  </Badge>
+                )}
+              </Link>
+            )
+          })}
+        </nav>
+
+        <div className="border-t border-[var(--border)] px-3 py-3">
+          {overview && (
+            <div className="mb-3 space-y-1 px-2 text-xs muted">
+              <div className="flex justify-between">
+                <span>Tracked</span>
+                <span className="tnum">{overview.offers + overview.listings}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>New today</span>
+                <span className="tnum">{overview.new_last_24h}</span>
+              </div>
+            </div>
+          )}
+          <div className="flex items-center justify-between px-2">
+            <span className="text-xs faint">Theme</span>
+            <div className="flex gap-0.5">
+              {(
+                [
+                  ['light', Sun],
+                  ['dark', Moon],
+                  ['system', Activity],
+                ] as const
+              ).map(([value, Icon]) => (
+                <button
+                  key={value}
+                  onClick={() => setTheme(value)}
+                  aria-label={`${value} theme`}
+                  className={cn(
+                    'grid h-7 w-7 place-items-center rounded-md transition-colors',
+                    theme === value
+                      ? 'bg-[var(--surface)] text-[var(--accent)]'
+                      : 'faint hover:text-[var(--text)]',
+                  )}
+                >
+                  <Icon size={13} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {menuOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/30 lg:hidden"
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
+
+      {/* Mobile header */}
+      <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-[var(--border)] bg-[var(--bg)]/85 px-4 backdrop-blur lg:hidden">
+        <Button variant="ghost" size="icon" onClick={() => setMenuOpen(true)}>
+          <Menu size={18} />
+        </Button>
+        <img src="/logo.svg" alt="" className="h-6 w-6" /><span className="font-semibold">PriceWatch</span>
+      </header>
+
+      <main className="lg:pl-60">
+        <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
+      </main>
+    </div>
+  )
+}
+
+export function PageHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: string
+  description?: string
+  actions?: ReactNode
+}) {
+  return (
+    <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        {description && <p className="mt-1 text-sm muted">{description}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
+  )
+}

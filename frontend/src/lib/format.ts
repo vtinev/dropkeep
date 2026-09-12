@@ -1,0 +1,133 @@
+import { clsx, type ClassValue } from 'clsx'
+import { twMerge } from 'tailwind-merge'
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs))
+}
+
+const eur = new Intl.NumberFormat('bg-BG', {
+  style: 'currency',
+  currency: 'EUR',
+  maximumFractionDigits: 2,
+})
+const eurCompact = new Intl.NumberFormat('bg-BG', {
+  style: 'currency',
+  currency: 'EUR',
+  maximumFractionDigits: 0,
+})
+
+export function money(value: number | null | undefined, compact = false): string {
+  if (value === null || value === undefined) return '—'
+  return (compact ? eurCompact : eur).format(value)
+}
+
+export function num(value: number | null | undefined, digits = 0): string {
+  if (value === null || value === undefined) return '—'
+  return value.toLocaleString('bg-BG', { maximumFractionDigits: digits })
+}
+
+export function pct(value: number | null | undefined, digits = 1): string {
+  if (value === null || value === undefined) return '—'
+  return `${value > 0 ? '+' : ''}${value.toFixed(digits)}%`
+}
+
+/** Compact relative time: the exact timestamp is rarely what you want here. */
+export function ago(iso: string | null | undefined): string {
+  if (!iso) return 'never'
+  const then = new Date(iso).getTime()
+  const seconds = Math.round((Date.now() - then) / 1000)
+  if (Number.isNaN(seconds)) return '—'
+  if (seconds < 60) return 'just now'
+  const units: [number, string][] = [
+    [60, 'm'],
+    [3600, 'h'],
+    [86400, 'd'],
+    [604800, 'w'],
+  ]
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`
+  if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`
+  void units
+  return new Date(iso).toLocaleDateString('bg-BG', { day: 'numeric', month: 'short' })
+}
+
+export function dateLabel(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleDateString('bg-BG', { day: 'numeric', month: 'short' })
+}
+
+export const CONDITION_LABELS: Record<string, string> = {
+  new: 'New',
+  used: 'Used',
+  refurbished: 'Refurbished',
+  unknown: '',
+}
+
+export const PROPERTY_LABELS: Record<string, string> = {
+  apartment: 'Apartment',
+  studio: 'Studio',
+  maisonette: 'Maisonette',
+  house: 'House',
+  villa: 'Villa',
+  plot: 'Plot',
+  land: 'Land',
+  shop: 'Shop',
+  office: 'Office',
+  warehouse: 'Warehouse',
+  garage: 'Garage',
+  house_floor: 'Floor of a house',
+}
+
+export const STATUS_TONE: Record<string, string> = {
+  ok: 'text-[var(--color-down)]',
+  degraded: 'text-amber-500',
+  blocked: 'text-[var(--color-up)]',
+  error: 'text-[var(--color-up)]',
+  running: 'muted',
+}
+
+/*
+  Categorical series colours: a fixed, validated order, assigned by slot rather
+  than generated per series. Both columns pass CVD and normal-vision separation
+  against their own surface (checked with the palette validator), so a colour is
+  never invented for an extra series - past the eighth, series fold into "Other".
+*/
+const SERIES_LIGHT = [
+  '#2a78d6', '#eb6834', '#1baf7a', '#eda100',
+  '#e87ba4', '#008300', '#4a3aa7', '#e34948',
+]
+const SERIES_DARK = [
+  '#3987e5', '#d95926', '#199e70', '#c98500',
+  '#d55181', '#008300', '#9085e9', '#e66767',
+]
+export const SERIES_OTHER = { light: '#6b7280', dark: '#9ca3af' }
+
+export function seriesPalette(dark: boolean): string[] {
+  return dark ? SERIES_DARK : SERIES_LIGHT
+}
+
+/**
+ * Stable slug -> colour map.
+ *
+ * Built from the *complete* set of series so that hiding one in the legend
+ * never repaints the others: colour follows the entity, not its rank.
+ */
+export function buildColorMap(allSlugs: string[], dark: boolean): Record<string, string> {
+  const palette = seriesPalette(dark)
+  const other = dark ? SERIES_OTHER.dark : SERIES_OTHER.light
+  const map: Record<string, string> = {}
+  ;[...new Set(allSlugs)].sort().forEach((slug, index) => {
+    map[slug] = index < palette.length ? palette[index] : other
+  })
+  return map
+}
+
+export function initials(text: string): string {
+  return text
+    .split(/[\s.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('')
+}

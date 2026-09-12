@@ -1,0 +1,340 @@
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from pricewatch.adapters._bg_realestate import canonical_property_type, utility_availability
+from pricewatch.adapters.alo import AloBgAdapter
+from pricewatch.adapters.facebook import (
+    FacebookMarketplaceAdapter,
+    FacebookRealEstateAdapter,
+    parse_marketplace_html,
+)
+from pricewatch.adapters.homes import HomesBgAdapter
+from pricewatch.adapters.imot import ImotBgAdapter
+from pricewatch.adapters.imotinet import ImotiNetAdapter
+from pricewatch.adapters.pazaruvaj import PazaruvajAdapter, _item_from_box
+from pricewatch.adapters.retailers import TechnomarketAdapter
+from pricewatch.core.currency import to_eur
+from pricewatch.core.models import Listing, Offer, PricePoint, Watch
+from pricewatch.core.schemas import Filters
+from pricewatch.core.text import product_identity, search_relevance
+from pricewatch.llm.extraction import parse_query_regex
+from pricewatch.scraping.pipeline import HEARTBEAT, ChangeEvent, _should_record
+from pricewatch.watches.engine import (
+    listing_matches_criteria,
+    watch_matches_offer_event,
+    watch_matches_search_offer,
+)
+
+
+def test_fixed_bgn_conversion_does_not_need_live_fx_rates() -> None:
+    assert to_eur(195.583, "BGN") == Decimal("100.00")
+    assert to_eur(42, "EUR") == Decimal("42.00")
+
+
+def test_filters_reject_inverted_ranges() -> None:
+    with pytest.raises(ValidationError):
+        Filters(min_price_eur=200, max_price_eur=100)
+    with pytest.raises(ValidationError):
+        Filters(min_rooms=4, max_rooms=2)
+
+
+def test_shared_retailer_parser_prefers_eur_and_stable_skus() -> None:
+    fixture = (Path(__file__).parents[1] / "pricewatch/adapters/fixtures/retailer_search.html").read_text()
+    items = TechnomarketAdapter().parse_search(fixture, "https://www.technomarket.bg/search")
+    assert len(items) == 2
+    assert items[0].external_id == "12345"
+    assert items[0].price == 899.99 and items[0].currency == "EUR"
+    assert items[1].price == 199.0 and items[1].currency == "EUR"
+
+
+def test_imotinet_semantic_card_parser() -> None:
+    fixture = (Path(__file__).parents[1] / "pricewatch/adapters/fixtures/imotinet_search.html").read_text()
+    item = ImotiNetAdapter().parse_search(fixture)[0]
+    assert item.external_id == "77112233"
+    assert item.city == "София" and item.district == "Лозенец"
+    assert item.price == 175_000 and item.area_m2 == 68 and item.rooms == 2
+
+
+def test_price_history_records_only_changes_or_daily_heartbeat() -> None:
+    now = datetime.now(UTC)
+    point = PricePoint(
+        offer_id=1,
+        observed_at=now,
+        price=195.583,
+        currency="BGN",
+        price_eur=100.0,
+        in_stock=True,
+    )
+
+    assert not _should_record(point, 100.0, True, now + timedelta(hours=23))
+    assert _should_record(point, 90.0, True, now + timedelta(minutes=1))
+    assert _should_record(point, 100.0, False, now + timedelta(minutes=1))
+    assert _should_record(point, 100.0, True, now + HEARTBEAT)
+    assert _should_record(None, 100.0, True, now)
+
+
+def test_shipping_changes_are_price_history_changes() -> None:
+    now = datetime.now(UTC)
+    point = PricePoint(
+        offer_id=1,
+        observed_at=now,
+        price=100,
+        currency="EUR",
+        price_eur=100,
+        shipping_eur=5,
+        in_stock=True,
+    )
+    assert not _should_record(point, 100, True, now + timedelta(minutes=1), 5)
+    assert _should_record(point, 100, True, now + timedelta(minutes=1), 10)
+
+
+def test_price_drop_event_percentage() -> None:
+    event = ChangeEvent(kind="price_change", old_price_eur=100.0, new_price_eur=85.0)
+    assert event.drop_pct == 15.0
+    assert event.is_drop
+
+
+def test_search_relevance_enforces_gpu_model_capacity_and_product_type() -> None:
+    query = "Nvidia RTX 3090 24GB"
+    assert product_identity(query) == {"rtx3090", "24gb"}
+    assert search_relevance(query, "ASUS GeForce RTX 3090 OC 24GB") > 0.8
+    assert search_relevance(query, "Palit RTX3090 GamingPro 24 GB") > 0.7
+    assert search_relevance(query, "NVIDIA RTX 4090 24GB") == 0
+    assert search_relevance(query, "RTX 3090 12GB") == 0
+    assert search_relevance(query, "Waterblock for RTX 3090 24GB") == 0
+    assert search_relevance(query, "Gaming computer Ryzen 9, RTX 3090 24GB, 64GB RAM") == 0
+
+
+def test_property_adapters_honor_non_sofia_city_and_structured_filters() -> None:
+    assert canonical_property_type("2-стаен") == "apartment"
+    assert canonical_property_type("гарсониера") == "studio"
+    assert canonical_property_type("магазин") == "shop"
+    filters = Filters(
+        city="Пловдив",
+        min_price_eur=50_000,
+        max_price_eur=180_000,
+        min_area_m2=60,
+        max_area_m2=120,
+        min_rooms=2,
+        max_rooms=2,
+    )
+    imot = ImotBgAdapter()
+    assert imot._city_slug(filters.city) == "plovdiv"
+    assert "grad-plovdiv/dvustaen" in imot._list_url(
+        imot._city_slug(filters.city), imot._segment_for(filters), 1
+    )
+
+    homes = HomesBgAdapter()
+    url = homes._api_url("ApartmentSell", homes._location_id(filters.city), 2, filters, 0)
+    assert "locationId=2" in url
+    assert "priceFrom=50000" in url
+    assert "priceTo=180000" in url
+    assert "areaFrom=60" in url
+    assert "areaTo=120" in url
+
+    broad = Filters(city="Варна", limit=100)
+    assert imot._segments_for_crawl(broad) == (
+        None,
+        "kashta",
+        "vila",
+        "partsel",
+        "ofis",
+        "magazin",
+        "sklad",
+        "garazh-parkomyasto",
+        "hotel",
+    )
+    assert homes._type_ids_for_crawl(broad) == (
+        "ApartmentSell",
+        "HouseSell",
+        "LandParcel",
+        "LandAgro",
+    )
+    assert imot._segments_for_crawl(Filters(city="Варна", property_type="house")) == ("kashta",)
+    assert homes._type_ids_for_crawl(Filters(city="Варна", property_type="house")) == ("HouseSell",)
+
+
+def test_plot_utilities_are_detected_and_used_by_watch_criteria() -> None:
+    assert utility_availability("Парцел с ток и вода", None) == {
+        "water": True,
+        "electricity": True,
+    }
+    assert utility_availability("Парцел без ток и вода", None) == {
+        "water": False,
+        "electricity": False,
+    }
+    listing = Listing(
+        source_id=1,
+        external_id="plot-1",
+        url="https://example.com/plot-1",
+        title="УПИ с ток и вода на границата",
+        property_type="plot",
+        status="active",
+        attrs={},
+    )
+    assert listing_matches_criteria(
+        listing,
+        {"property_type": "plot", "has_water": True, "has_electricity": True},
+    )
+    listing.description = "Парцел без ток"
+    assert not listing_matches_criteria(listing, {"has_electricity": True})
+
+
+def test_watch_exclusions_and_product_source_scope() -> None:
+    listing = Listing(
+        source_id=1,
+        external_id="listing-1",
+        url="https://example.com/listing-1",
+        title="ThinkPad T14",
+        seller="Noisy Store",
+        status="active",
+        attrs={},
+    )
+    assert not listing_matches_criteria(listing, {"exclude_sellers": ["noisy"]})
+
+    offer = Offer(
+        source_id=7,
+        external_id="offer-1",
+        product_id=10,
+        url="https://example.com/offer-1",
+        title="ThinkPad T14 parts only",
+        seller="Good Store",
+        condition="new",
+    )
+    search_watch = Watch(
+        type="search",
+        name="ThinkPad",
+        query="ThinkPad T14",
+        criteria={"exclude_words": ["parts only"]},
+    )
+    assert not watch_matches_search_offer(search_watch, offer)
+
+    product_watch = Watch(
+        type="product",
+        name="Product",
+        product_id=10,
+        source_ids=[8],
+        notify_on="any_drop",
+        criteria={},
+    )
+    event = ChangeEvent(kind="price_change", old_price_eur=100, new_price_eur=80)
+    assert not watch_matches_offer_event(product_watch, event, offer)
+
+
+def test_search_watch_price_filter_uses_landed_price() -> None:
+    watch = Watch(
+        type="search",
+        name="Laptop",
+        query="ThinkPad T14",
+        criteria={"max_price_eur": 105},
+    )
+    offer = Offer(
+        source_id=1,
+        external_id="offer-landed",
+        url="https://example.com/offer",
+        title="ThinkPad T14",
+        condition="new",
+        current_price_eur=100,
+        shipping_eur=10,
+    )
+    assert not watch_matches_search_offer(watch, offer)
+
+
+def test_adapter_url_matching_rejects_parent_suffix_hosts() -> None:
+    adapter = TechnomarketAdapter()
+    assert adapter.handles_url("https://www.technomarket.bg/product/example")
+    assert not adapter.handles_url("http://bg/internal")
+
+
+def test_bulgarian_upper_price_bound_is_not_a_minimum() -> None:
+    query, filters = parse_query_regex("двустаен апартамент до 180000 евро")
+    assert query == "двустаен апартамент"
+    assert filters.max_price_eur == 180_000
+    assert filters.min_price_eur is None
+
+
+def test_pazaruvaj_product_box_uses_comparison_url_and_displayed_eur() -> None:
+    from selectolax.parser import HTMLParser
+
+    markup = """
+    <div id="product-list"><div id="dl-si-609024588"
+      data-dl-si='{"item":{"item_id":609024588,"item_name":"Palit RTX 3090 24GB",
+      "item_brand":"Palit","item_category":"Информатика","item_category3":"Видео карти",
+      "item_price_min":5423.32}}'></div>
+      <div class="product-box" data-akpid="p609024588">
+        <div class="image-link-container"><img src="https://img.example/gpu.jpg"></div>
+        <a class="ak-info hidden-xs" href="https://www.pazaruvaj.com/video-karti-c3142/palit/rtx-3090-p609024588/">Подробно</a>
+        <div class="name"><h2>Palit GeForce RTX 3090 24GB</h2></div>
+        <div class="description">GDDR6X video card</div>
+        <div class="top-right"><a class="price">2 772,90 €</a><a class="offer-num">shop.bg</a></div>
+      </div></div>"""
+    tree = HTMLParser(markup)
+    item = _item_from_box(tree, tree.css_first(".product-box"))
+    assert item is not None
+    assert item.external_id == "609024588"
+    assert item.url.endswith("rtx-3090-p609024588")
+    assert item.price == 2772.90
+    assert item.currency == "EUR"
+    assert item.brand == "Palit"
+    assert item.category == "Видео карти"
+    assert item.seller == "shop.bg"
+    assert PazaruvajAdapter()._search_url("RTX 3090 24GB").endswith("st=RTX+3090+24GB")
+    assert PazaruvajAdapter()._queries("Nvidia RTX 3090 24GB") == [
+        "Nvidia RTX 3090 24GB",
+        "RTX 3090",
+    ]
+
+
+def test_alo_property_card_extracts_price_area_and_city() -> None:
+    from selectolax.parser import HTMLParser
+
+    tree = HTMLParser(
+        """<div class="listtop-item" id="adrows_42"><a href="/flat-42"><h3 class="listtop-item-title">Двустаен апартамент</h3></a><div class="listtop-item-address">Чайка, Варна</div><div class="listtop-image"><img class="listtop-image-img" src="/x.jpg"></div><div class="ads-params-row"><div class="ads-param-title">Цена:</div><span class="ads-params-single">120 000 €</span></div><div class="ads-params-row"><div class="ads-param-title">Квадратура:</div><span class="ads-params-single">65 кв.м</span></div></div>"""
+    )
+    item = AloBgAdapter()._item(tree.css_first(".listtop-item"))
+    assert item is not None and item.external_id == "42"
+    assert item.price == 120000 and item.area_m2 == 65 and item.city == "Варна"
+
+
+def test_facebook_marketplace_parses_products_and_property_from_relay_json() -> None:
+    import json
+
+    payload = {
+        "require": [{
+            "marketplace_listing_title": "Двустаен апартамент 65 кв.м",
+            "id": "opaque-relay-id",
+            "story_url": "https://www.facebook.com/marketplace/item/123456/?ref=search",
+            "listing_price": {"formatted_amount": "120 000 €", "currency": "EUR"},
+            "primary_listing_photo": {"image": {"uri": "https://img.example/home.jpg"}},
+            "location": {"reverse_geocode": {"detailed_name": "София, Лозенец"}},
+            "redacted_description": {"text": "Обзаведен двустаен апартамент"},
+            "marketplace_listing_seller": {"name": "Seller"},
+        }]
+    }
+    html = f'<script type="application/json">{json.dumps(payload, ensure_ascii=False)}</script>'
+
+    product = parse_marketplace_html(html)[0]
+    assert product.external_id == "123456"
+    assert product.condition.value == "used"
+    assert product.price == 120_000 and product.currency == "EUR"
+
+    prop = parse_marketplace_html(html, real_estate=True)[0]
+    assert prop.city == "София" and prop.district == "Лозенец"
+    assert prop.area_m2 == 65 and prop.rooms == 2
+    assert prop.property_type == "apartment"
+
+
+def test_facebook_product_and_property_urls_use_separate_categories() -> None:
+    filters = Filters(city="Пловдив", min_price_eur=50_000, max_price_eur=200_000)
+    product_url = FacebookMarketplaceAdapter()._search_url("iphone", filters)
+    property_url = FacebookRealEstateAdapter()._search_url("апартамент", filters)
+
+    assert "/marketplace/plovdiv/?" in product_url
+    assert "/marketplace/plovdiv/propertyforsale/?" in property_url
+    assert "minPrice=50000" in property_url and "maxPrice=200000" in property_url
+    assert FacebookMarketplaceAdapter.spec.opt_in
+    assert FacebookRealEstateAdapter.spec.opt_in

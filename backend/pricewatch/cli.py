@@ -1,0 +1,387 @@
+"""`pricewatch` command line: run the app, exercise adapters, inspect state."""
+
+from __future__ import annotations
+
+import asyncio
+import secrets
+from pathlib import Path
+from typing import Any
+
+import typer
+from rich.console import Console
+from rich.table import Table
+
+from pricewatch.config import REPO_ROOT, settings
+
+app = typer.Typer(help="PriceWatch: product & real-estate price tracking", no_args_is_help=True)
+adapter_app = typer.Typer(help="Develop and test source adapters", no_args_is_help=True)
+llm_app = typer.Typer(help="Local LLM setup", no_args_is_help=True)
+db_app = typer.Typer(help="Database maintenance", no_args_is_help=True)
+app.add_typer(adapter_app, name="adapter")
+app.add_typer(llm_app, name="llm")
+app.add_typer(db_app, name="db")
+
+console = Console()
+
+
+def _run(coro):
+    return asyncio.run(coro)
+
+
+# --------------------------------------------------------------------------
+# Setup & services
+# --------------------------------------------------------------------------
+@app.command()
+def init(force: bool = typer.Option(False, help="Overwrite an existing .env")) -> None:
+    """Create the database, seed sources and write a .env with a fresh token."""
+
+    async def work():
+        from pricewatch.adapters.base import load_adapters
+        from pricewatch.core.db import init_db, session_scope
+        from pricewatch.tasks.runner import sync_sources
+
+        await init_db()
+        load_adapters()
+        async with session_scope() as session:
+            created = await sync_sources(session)
+        return created
+
+    env_path = REPO_ROOT / ".env"
+    if not env_path.exists() or force:
+        token = secrets.token_urlsafe(32)
+        env_path.write_text(
+            "# PriceWatch configuration. Everything here is optional except the\n"
+            "# API token, which is generated for you.\n"
+            f"PW_API_TOKEN={token}\n"
+            "\n# Telegram (create a bot with @BotFather, then pair from Settings)\n"
+            "PW_TELEGRAM_BOT_TOKEN=\n"
+            "\n# Local LLM (optional - everything degrades gracefully without it)\n"
+            "PW_OLLAMA_URL=http://127.0.0.1:11434\n"
+            "PW_LLM_MODEL=qwen3:8b\n"
+            "PW_EMBED_MODEL=bge-m3\n"
+            "\n# Notifications\n"
+            "PW_DIGEST_HOUR=8\n"
+            "PW_DIGEST_MINUTE=30\n"
+            "PW_QUIET_HOURS_START=22\n"
+            "PW_QUIET_HOURS_END=8\n"
+        )
+        env_path.chmod(0o600)
+        console.print(f"[green]Wrote {env_path}[/green]")
+        console.print(f"API token: [bold]{token}[/bold]")
+    else:
+        console.print(f"[yellow]{env_path} exists; leaving it alone (use --force to replace)[/yellow]")
+
+    created = _run(work())
+    from pricewatch.core.db import secure_storage_permissions
+
+    secure_storage_permissions()
+    console.print(f"[green]Database ready. Registered {created} new sources.[/green]")
+
+
+@app.command()
+def serve(
+    host: str = typer.Option(None), port: int = typer.Option(None), reload: bool = False
+) -> None:
+    """Run the API, the scheduler and the web UI in one process."""
+    import uvicorn
+
+    uvicorn.run(
+        "pricewatch.api.app:app",
+        host=host or settings.api_host,
+        port=port or settings.api_port,
+        reload=reload,
+    )
+
+
+@app.command()
+def worker() -> None:
+    """Run only the scheduler (when the API runs with PW_RUN_SCHEDULER=0)."""
+    from pricewatch.tasks.scheduler import run_forever
+
+    _run(run_forever())
+
+
+@app.command()
+def bot() -> None:
+    """Run the Telegram bot."""
+    from pricewatch.bot.main import run_bot
+
+    _run(run_bot())
+
+
+# --------------------------------------------------------------------------
+# Adapters
+# --------------------------------------------------------------------------
+@adapter_app.command("list")
+def adapter_list() -> None:
+    """Show every registered adapter."""
+    from pricewatch.adapters.base import all_adapters
+
+    table = Table("slug", "name", "kind", "produces", "tier", "rps", "every")
+    for slug, adapter in sorted(all_adapters().items()):
+        spec = adapter.spec
+        table.add_row(
+            slug,
+            spec.name,
+            spec.kind.value,
+            adapter.listing_kind.value if adapter.listing_kind else "offers",
+            spec.default_tier.value,
+            f"{spec.rate_limit_rps:g}",
+            f"{spec.schedule_minutes}m",
+        )
+    console.print(table)
+
+
+@adapter_app.command("test")
+def adapter_test(
+    slug: str,
+    query: str = typer.Option(None, "--query", "-q"),
+    url: str = typer.Option(None, "--url", help="Test fetch_item on one URL instead"),
+    limit: int = 5,
+    crawl: bool = typer.Option(False, help="Use crawl() instead of search()"),
+) -> None:
+    """Run an adapter against the live site and print what it parsed."""
+
+    async def work() -> list[Any]:
+        from pricewatch.adapters.base import get_adapter
+        from pricewatch.core.schemas import Filters
+
+        adapter = get_adapter(slug)
+        if adapter is None:
+            console.print(f"[red]No adapter '{slug}'[/red]")
+            raise typer.Exit(2)
+
+        if url:
+            item = await adapter.fetch_item(url)
+            return [item] if item else []
+
+        filters = Filters(limit=limit, max_pages=1)
+        items = []
+        generator = adapter.crawl(query, filters) if crawl else adapter.search(query or "", filters)
+        async for item in generator:
+            items.append(item)
+            if len(items) >= limit:
+                break
+        return items
+
+    items = _run(work())
+    if not items:
+        console.print("[red]No items parsed.[/red] The selectors may be stale or the site blocked us.")
+        raise typer.Exit(1)
+
+    table = Table("id", "title", "price", "extra", show_lines=False)
+    for item in items:
+        extra = []
+        if item.location:
+            extra.append(item.location)
+        if item.area_m2:
+            extra.append(f"{item.area_m2:g} m²")
+        if item.rooms:
+            extra.append(f"{item.rooms} rooms")
+        table.add_row(
+            item.external_id[:18],
+            item.title[:58],
+            f"{item.price} {item.currency}" if item.price is not None else "—",
+            " · ".join(extra)[:30],
+        )
+    console.print(table)
+    console.print(f"[green]{len(items)} items parsed.[/green]")
+
+
+@adapter_app.command("validate")
+def adapter_validate() -> None:
+    """Lint every declarative YAML adapter."""
+    import yaml
+
+    from pricewatch.adapters.declarative_engine import DECLARATIVE_DIR, validate_declarative
+
+    problems = 0
+    for path in sorted(DECLARATIVE_DIR.glob("*.y*ml")):
+        config = yaml.safe_load(path.read_text()) or {}
+        issues = validate_declarative(config)
+        if issues:
+            problems += 1
+            console.print(f"[red]{path.name}[/red]")
+            for issue in issues:
+                console.print(f"  • {issue}")
+        else:
+            console.print(f"[green]{path.name}[/green] ok")
+    raise typer.Exit(1 if problems else 0)
+
+
+@adapter_app.command("snapshot")
+def adapter_snapshot(slug: str, query: str = "test", name: str = None) -> None:
+    """Save a live page as a test fixture."""
+
+    async def work() -> str | None:
+        from pricewatch.adapters.base import get_adapter
+
+        adapter = get_adapter(slug)
+        if adapter is None:
+            console.print(f"[red]No adapter '{slug}'[/red]")
+            raise typer.Exit(2)
+        urls = []
+        if hasattr(adapter, "_search_urls"):
+            from pricewatch.core.schemas import Filters
+
+            urls = adapter._search_urls(query, Filters(max_pages=1))
+        if not urls:
+            urls = [adapter.spec.base_url]
+        result = await adapter.fetch(urls[0], use_cache=False)
+        if not result.ok:
+            console.print(f"[red]Fetch failed: status={result.status} blocked={result.blocked}[/red]")
+            raise typer.Exit(1)
+        target = Path(__file__).parent / "adapters" / "fixtures" / (name or f"{slug}_search.html")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(result.text)
+        return str(target)
+
+    console.print(f"[green]Wrote {_run(work())}[/green]")
+
+
+@adapter_app.command("run")
+def adapter_run(slug: str, query: str = typer.Option(None, "-q")) -> None:
+    """Do a full run: fetch, store, match, evaluate watches."""
+    from pricewatch.tasks.runner import run_source
+
+    result = _run(run_source(slug, query=query, trigger="manual"))
+    console.print(result)
+
+
+# --------------------------------------------------------------------------
+# LLM
+# --------------------------------------------------------------------------
+@llm_app.command("status")
+def llm_status() -> None:
+    """Report whether Ollama is reachable and which models are installed."""
+
+    async def work():
+        from pricewatch.llm.embeddings import describe_backend
+
+        return await describe_backend()
+
+    info = _run(work())
+    if info["ollama_available"]:
+        console.print(f"[green]Ollama reachable at {settings.ollama_url}[/green]")
+        console.print(f"Models: {', '.join(info['installed_models']) or '(none pulled)'}")
+    else:
+        console.print(f"[yellow]Ollama not reachable at {settings.ollama_url}[/yellow]")
+    if info["using_fallback"]:
+        console.print(
+            "[yellow]Using local hashed embeddings.[/yellow] Matching still works, but is "
+            "lexical rather than semantic. Run `pricewatch llm setup` for the full quality."
+        )
+    else:
+        console.print(f"[green]Embeddings: {info['embed_model']}[/green]")
+
+
+@llm_app.command("setup")
+def llm_setup() -> None:
+    """Pull the chat and embedding models."""
+
+    async def work():
+        from pricewatch.llm.client import llm
+
+        if not await llm.available(force=True):
+            console.print(
+                f"[red]Ollama is not running at {settings.ollama_url}.[/red]\n"
+                "Install it from https://ollama.com, then re-run this command."
+            )
+            raise typer.Exit(1)
+        for model in (settings.llm_model, settings.embed_model):
+            if await llm.has_model(model):
+                console.print(f"[green]{model} already installed[/green]")
+                continue
+            console.print(f"Pulling {model}…")
+            if not await llm.pull(model):
+                console.print(f"[red]Failed to pull {model}[/red]")
+
+    _run(work())
+
+
+@llm_app.command("reindex")
+def llm_reindex(limit: int = 2000) -> None:
+    """Recompute embeddings (run this after installing Ollama)."""
+
+    async def work():
+        from pricewatch.api.routers.system import reindex_embeddings
+        from pricewatch.core.db import session_scope
+
+        async with session_scope() as session:
+            return await reindex_embeddings(session, limit)
+
+    console.print(_run(work()))
+
+
+# --------------------------------------------------------------------------
+# Database & ops
+# --------------------------------------------------------------------------
+@db_app.command("sync-sources")
+def db_sync_sources() -> None:
+    """Create source rows for any newly added adapters."""
+
+    async def work():
+        from pricewatch.adapters.base import load_adapters
+        from pricewatch.core.db import session_scope
+        from pricewatch.tasks.runner import sync_sources
+
+        load_adapters(force=True)
+        async with session_scope() as session:
+            return await sync_sources(session)
+
+    console.print(f"[green]Created {_run(work())} sources[/green]")
+
+
+@db_app.command("backup")
+def db_backup() -> None:
+    from pricewatch.tasks.runner import backup_database
+
+    path = _run(backup_database())
+    console.print(f"[green]{path}[/green]" if path else "[yellow]Nothing to back up[/yellow]")
+
+
+@db_app.command("housekeeping")
+def db_housekeeping() -> None:
+    from pricewatch.tasks.runner import housekeeping
+
+    console.print(_run(housekeeping()))
+
+
+@app.command()
+def status() -> None:
+    """Summarise what is being tracked."""
+
+    async def work():
+        from pricewatch.analytics.queries import overview
+        from pricewatch.core.db import session_scope
+
+        async with session_scope() as session:
+            return await overview(session)
+
+    stats = _run(work())
+    table = Table("metric", "value")
+    for key, value in stats.items():
+        table.add_row(key.replace("_", " "), str(value))
+    console.print(table)
+
+
+@app.command()
+def digest(force: bool = True) -> None:
+    """Build and send the digest now."""
+
+    async def work():
+        from pricewatch.core.db import session_scope
+        from pricewatch.notify.digest import build_digest, send_digest
+
+        async with session_scope() as session:
+            text, has_content = await build_digest(session)
+            console.print(text)
+            if force:
+                return await send_digest(session, force=True)
+            return has_content
+
+    console.print(f"sent={_run(work())}")
+
+
+if __name__ == "__main__":
+    app()

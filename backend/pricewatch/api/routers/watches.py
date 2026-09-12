@@ -1,0 +1,214 @@
+"""Watch CRUD, dry-run testing and manual triggering."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Any
+
+import sqlalchemy as sa
+from fastapi import APIRouter, HTTPException
+from pydantic import ValidationError
+
+from pricewatch.api.deps import Auth, Paging, Session
+from pricewatch.core.enums import WatchType
+from pricewatch.core.models import Notification, Product, Watch, utcnow
+from pricewatch.core.schemas import Filters, NotificationOut, WatchCreate, WatchOut, WatchUpdate
+from pricewatch.watches.engine import backfill_watch, dry_run
+
+router = APIRouter(tags=["watches"], dependencies=[Auth])
+
+
+def _validate_criteria(criteria: dict[str, Any]) -> None:
+    try:
+        Filters.model_validate(criteria)
+    except ValidationError as exc:
+        raise HTTPException(422, detail=exc.errors(include_context=False)) from exc
+
+
+def _default_name(payload: WatchCreate, product: Product | None) -> str:
+    if payload.name:
+        return payload.name
+    if product is not None:
+        return product.title[:120]
+    if payload.query:
+        return payload.query[:120]
+    criteria = payload.criteria or {}
+    bits = [
+        criteria.get("city"),
+        ", ".join(criteria.get("districts") or []) or None,
+        criteria.get("property_type"),
+        f"≤ €{criteria['max_price_eur']:,.0f}" if criteria.get("max_price_eur") else None,
+    ]
+    return " · ".join(str(b) for b in bits if b)[:120] or "Untitled watch"
+
+
+async def _reschedule() -> None:
+    """Push schedule changes to the running scheduler, if there is one."""
+    try:
+        from pricewatch.tasks.scheduler import scheduler, sync_watch_jobs
+
+        if scheduler.running:
+            await sync_watch_jobs()
+    except Exception:  # the API can run without the scheduler in-process
+        pass
+
+
+@router.get("/watches", response_model=list[WatchOut])
+async def list_watches(session: Session, type: str | None = None, enabled: bool | None = None):
+    stmt = sa.select(Watch)
+    if type:
+        stmt = stmt.where(Watch.type == type)
+    if enabled is not None:
+        stmt = stmt.where(Watch.enabled.is_(enabled))
+    return list((await session.execute(stmt.order_by(Watch.created_at.desc()))).scalars())
+
+
+@router.post("/watches", response_model=WatchOut, status_code=201)
+async def create_watch(session: Session, payload: WatchCreate):
+    product = None
+    if payload.type == WatchType.PRODUCT:
+        if payload.product_id is None:
+            raise HTTPException(400, "product_id is required for a product watch")
+        product = await session.get(Product, payload.product_id)
+        if product is None:
+            raise HTTPException(404, "Product not found")
+    elif payload.type == WatchType.SEARCH and not payload.query:
+        raise HTTPException(400, "query is required for a search watch")
+    if payload.type != WatchType.PRODUCT:
+        _validate_criteria(payload.criteria)
+
+    watch = Watch(
+        type=payload.type.value,
+        name=_default_name(payload, product),
+        product_id=payload.product_id,
+        target_price_eur=payload.target_price_eur,
+        notify_on=payload.notify_on,
+        drop_threshold_pct=payload.drop_threshold_pct,
+        query=payload.query,
+        source_ids=payload.source_ids,
+        criteria=payload.criteria,
+        notify_instant=payload.notify_instant,
+        include_in_digest=payload.include_in_digest,
+        check_interval_minutes=payload.check_interval_minutes,
+    )
+    session.add(watch)
+    await session.flush()
+
+    # Alert on already-stored matches so a new watch is not silent until the
+    # next crawl.
+    if watch.type != WatchType.PRODUCT.value:
+        await backfill_watch(session, watch)
+    await session.commit()
+    await _reschedule()
+    return watch
+
+
+@router.get("/watches/{watch_id}", response_model=WatchOut)
+async def get_watch(session: Session, watch_id: int):
+    watch = await session.get(Watch, watch_id)
+    if watch is None:
+        raise HTTPException(404, "Watch not found")
+    return watch
+
+
+@router.patch("/watches/{watch_id}", response_model=WatchOut)
+async def update_watch(session: Session, watch_id: int, payload: WatchUpdate):
+    watch = await session.get(Watch, watch_id)
+    if watch is None:
+        raise HTTPException(404, "Watch not found")
+    if payload.criteria is not None and watch.type != WatchType.PRODUCT.value:
+        _validate_criteria(payload.criteria)
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(watch, field, value)
+    await session.commit()
+    await _reschedule()
+    return watch
+
+
+@router.delete("/watches/{watch_id}", status_code=204)
+async def delete_watch(session: Session, watch_id: int):
+    watch = await session.get(Watch, watch_id)
+    if watch is None:
+        raise HTTPException(404, "Watch not found")
+    await session.delete(watch)
+    await session.commit()
+    await _reschedule()
+
+
+@router.post("/watches/{watch_id}/mute")
+async def mute_watch(session: Session, watch_id: int, hours: int = 24) -> dict[str, Any]:
+    from datetime import timedelta
+
+    watch = await session.get(Watch, watch_id)
+    if watch is None:
+        raise HTTPException(404, "Watch not found")
+    watch.muted_until = utcnow() + timedelta(hours=hours) if hours > 0 else None
+    await session.commit()
+    return {"muted_until": watch.muted_until.isoformat() if watch.muted_until else None}
+
+
+@router.post("/watches/{watch_id}/test")
+async def test_watch(session: Session, watch_id: int, limit: int = 25):
+    """What this watch would match right now. Sends nothing."""
+    watch = await session.get(Watch, watch_id)
+    if watch is None:
+        raise HTTPException(404, "Watch not found")
+    return await dry_run(session, watch, limit=limit)
+
+
+@router.post("/watches/{watch_id}/run")
+async def run_watch_now(session: Session, watch_id: int) -> dict[str, Any]:
+    """Trigger this watch's crawl in the background."""
+    watch = await session.get(Watch, watch_id)
+    if watch is None:
+        raise HTTPException(404, "Watch not found")
+    from pricewatch.tasks.runner import run_watch
+
+    asyncio.create_task(run_watch(watch_id))
+    return {"started": True, "watch_id": watch_id}
+
+
+# --------------------------------------------------------------------------
+# Notification log
+# --------------------------------------------------------------------------
+@router.get("/notifications", response_model=list[NotificationOut])
+async def list_notifications(
+    session: Session,
+    paging: Paging,
+    watch_id: int | None = None,
+    status: str | None = None,
+    browser: bool = False,
+):
+    stmt = sa.select(Notification)
+    if browser:
+        stmt = stmt.join(Watch, Watch.id == Notification.watch_id).where(
+            Watch.enabled.is_(True),
+            Watch.notify_instant.is_(True),
+            sa.or_(Watch.muted_until.is_(None), Watch.muted_until <= utcnow()),
+            Notification.status.in_(["pending", "sent"]),
+        )
+    if watch_id:
+        stmt = stmt.where(Notification.watch_id == watch_id)
+    if status:
+        stmt = stmt.where(Notification.status == status)
+    stmt = stmt.order_by(Notification.created_at.desc()).limit(paging.limit).offset(paging.offset)
+    return list((await session.execute(stmt)).scalars())
+
+
+@router.post("/notifications/flush")
+async def flush_now(session: Session) -> dict[str, Any]:
+    """Send pending notifications immediately, ignoring quiet hours."""
+    from pricewatch.notify.telegram import flush_outbox
+
+    sent = await flush_outbox(session, respect_quiet=False)
+    await session.commit()
+    return {"sent": sent}
+
+
+@router.post("/notifications/digest")
+async def send_digest_now(session: Session) -> dict[str, Any]:
+    from pricewatch.notify.digest import send_digest
+
+    ok = await send_digest(session, force=True)
+    await session.commit()
+    return {"sent": ok}

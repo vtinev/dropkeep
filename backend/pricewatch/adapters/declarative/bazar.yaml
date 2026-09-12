@@ -1,0 +1,44 @@
+slug: bazar
+name: Bazar.bg
+kind: marketplace
+listing_kind: secondhand
+base_url: https://bazar.bg
+country: BG
+tier: http                      # plain httpx works too, but curl_cffi is cheap insurance
+currency: EUR                   # site displays € (Bulgaria's post-2026 legal tender)
+rate_limit_rps: 0.2
+schedule_minutes: 60
+cache_ttl_seconds: 1800
+default_condition: used
+# https://bazar.bg/obiava-55466216/lenovo-thinkpad-... -> stable numeric ad id.
+# `list.external_id` reads data-id directly on search pages; this is the
+# fallback id_pattern used on detail pages (which have no data-id attribute
+# to read), so a watched item's external_id stays the same either way.
+id_pattern: "obiava-(\\d+)"
+
+search:
+  url: "https://bazar.bg/obiavi?q={query}&page={page}"
+  page_start: 1
+  max_pages: 5
+
+list:                                          # verified against a live "thinkpad" search
+  item: ".listItemContainer"
+  title: {selector: "a", attr: title}
+  url: {selector: "a", attr: href}
+  external_id: {selector: "a", attr: "data-id"}
+  price: "span.price"
+  image: {selector: "img", attr: "data-src||src"}
+  location: "span.location"
+
+detail:                                        # verified against a live ad page
+  # title deliberately omitted: h1.classifiedTitle's text also contains a
+  # nested "Обява <id>" span with no way to exclude it via a CSS selector -
+  # the JSON-LD Product fallback (tried automatically by fetch_item) gives a
+  # clean title instead.
+  price: ".adPrice .current-price"
+  description: ".clearfix.text.show-more-height"
+  seller: ".adSeller .usrName"
+  location: {selector: "a.location", attr: title}
+  # images deliberately omitted: .bigGallery mixes large/thumb variants of the
+  # same photo with no clean way to dedupe via selectors alone; the JSON-LD
+  # Product fallback already lists each original-size photo once.
