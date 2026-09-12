@@ -19,7 +19,7 @@ const DealsPage = lazy(() => import('@/routes/DealsPage').then((module) => ({ de
 
 export default function App() {
   const [authState, setAuthState] = useState<'checking' | 'authorised' | 'required'>(() => getToken() ? 'checking' : 'required')
-  const { path } = useRouter()
+  const { path, query } = useRouter()
   const product = useMatch('/product/:id')
 
   useEffect(() => {
@@ -55,8 +55,8 @@ export default function App() {
 
   let page
   if (product) page = <ProductPage id={Number(product.id)} />
-  else if (path === '/') page = <SearchPage />
-  else if (path === '/watches') page = <WatchesPage />
+  else if (path === '/') page = <SearchPage key={query.get('q') ?? ''} />
+  else if (path === '/watches') page = <WatchesPage key={query.get('new') ?? ''} />
   else if (path === '/sources') page = <SourcesPage />
   else if (path === '/property') page = <PropertyPage />
   else if (path === '/analytics') page = <AnalyticsPage />

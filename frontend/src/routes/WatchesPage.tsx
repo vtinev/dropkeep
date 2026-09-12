@@ -8,7 +8,7 @@ import type { Watch, WatchTestResult } from '@/lib/api'
 import { ago, money } from '@/lib/format'
 
 export function WatchesPage() {
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState(() => new URLSearchParams(location.search).get('new') === '1')
   const [editing, setEditing] = useState<Watch | null>(null)
   const [testing, setTesting] = useState<Watch | null>(null)
   const client = useQueryClient()

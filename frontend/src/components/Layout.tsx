@@ -17,6 +17,8 @@ import {
 import { Link, useRouter } from '@/lib/router'
 import { cn } from '@/lib/format'
 import { Badge, Button } from '@/components/ui'
+import { CommandPalette, isMac } from '@/components/CommandPalette'
+import type { Theme } from '@/components/CommandPalette'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 
@@ -29,8 +31,6 @@ const NAV = [
   { to: '/sources', label: 'Sources', icon: Radio },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]
-
-type Theme = 'light' | 'dark' | 'system'
 
 function useTheme() {
   const [theme, setTheme] = useState<Theme>(
@@ -49,6 +49,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const { path } = useRouter()
   const { theme, setTheme } = useTheme()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
 
   const { data: overview } = useQuery({
     queryKey: ['overview'],
@@ -79,6 +80,18 @@ export function Layout({ children }: { children: ReactNode }) {
           >
             <X size={16} />
           </Button>
+        </div>
+
+        <div className="px-3 pb-1">
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            className="flex w-full items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-left text-[13px] muted transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
+          >
+            <Search size={14} />
+            <span className="flex-1">Jump to…</span>
+            <kbd className="rounded border border-[var(--border)] px-1.5 py-0.5 text-[10px] faint">{isMac ? '⌘' : 'Ctrl'} K</kbd>
+          </button>
         </div>
 
         <nav className="flex-1 space-y-0.5 px-3 py-2">
@@ -164,7 +177,12 @@ export function Layout({ children }: { children: ReactNode }) {
           <Menu size={18} />
         </Button>
         <img src="/logo.svg" alt="" className="h-6 w-6" /><span className="font-semibold">PriceWatch</span>
+        <Button variant="ghost" size="icon" className="ml-auto" onClick={() => setPaletteOpen(true)} aria-label="Open command palette">
+          <Search size={18} />
+        </Button>
       </header>
+
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} theme={theme} setTheme={setTheme} />
 
       <main className="lg:pl-60">
         <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
