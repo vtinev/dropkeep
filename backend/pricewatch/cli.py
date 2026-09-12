@@ -340,6 +340,64 @@ def db_backup() -> None:
     console.print(f"[green]{path}[/green]" if path else "[yellow]Nothing to back up[/yellow]")
 
 
+@db_app.command("restore")
+def db_restore(
+    backup: Path = typer.Argument(..., exists=True, dir_okay=False, help="Backup .db to restore"),
+    yes: bool = typer.Option(False, "--yes", "-y", help="Skip the confirmation prompt"),
+) -> None:
+    """Replace the live SQLite database with a backup. Stop `pricewatch serve` first."""
+    import shutil
+    import sqlite3
+    from datetime import datetime
+
+    from sqlalchemy.engine import make_url
+
+    if not settings.is_sqlite:
+        raise typer.BadParameter("restore only supports the SQLite backend")
+
+    def counts(path: Path) -> dict[str, int]:
+        with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as conn:
+            return {
+                t: conn.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
+                for t in ("products", "offers", "listings", "price_points", "watches")
+            }
+
+    with sqlite3.connect(f"file:{backup}?mode=ro", uri=True) as conn:
+        verdict = conn.execute("PRAGMA integrity_check").fetchone()[0]
+    if verdict != "ok":
+        console.print(f"[red]Backup failed integrity check: {verdict}[/red]")
+        raise typer.Exit(1)
+
+    db_path = Path(make_url(settings.database_url).database)
+    wal = Path(f"{db_path}-wal")
+    if wal.exists() and wal.stat().st_size > 0:
+        console.print("[yellow]A non-empty WAL exists - the server is probably still running.[/yellow]")
+    if not yes and not typer.confirm(f"Replace {db_path} with {backup}?"):
+        raise typer.Abort()
+
+    if db_path.exists():
+        backups = settings.data_dir / "backups"
+        backups.mkdir(exist_ok=True, mode=0o700)
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        safety = backups / f"pricewatch-pre-restore-{stamp}.db"
+        # The backup API folds any pending WAL into the copy, unlike a plain file copy.
+        with sqlite3.connect(db_path) as src, sqlite3.connect(safety) as dst:
+            src.backup(dst)
+        safety.chmod(0o600)
+        console.print(f"Saved current database to {safety}")
+    for side in (wal, Path(f"{db_path}-shm")):
+        side.unlink(missing_ok=True)
+    shutil.copy2(backup, db_path)
+    db_path.chmod(0o600)
+
+    table = Table("table", "rows")
+    for name, value in counts(db_path).items():
+        table.add_row(name, str(value))
+    console.print(f"[green]Restored {backup} -> {db_path}[/green]")
+    console.print(table)
+    console.print("Run `uv run alembic upgrade head` if the backup predates the current schema.")
+
+
 @db_app.command("housekeeping")
 def db_housekeeping() -> None:
     from pricewatch.tasks.runner import housekeeping

@@ -47,4 +47,4 @@ uv run alembic revision --autogenerate -m "describe change"
 
 Existing databases created before migrations should be backed up and marked at the baseline once with `uv run alembic stamp 0001_initial`. Fresh databases can run `upgrade head` directly.
 
-See [Adding a source](docs/ADDING_A_SOURCE.md) and [Facebook Marketplace](docs/FACEBOOK_MARKETPLACE.md) for adapter-specific guidance.
+See [Adding a source](docs/ADDING_A_SOURCE.md) and [Facebook Marketplace](docs/FACEBOOK_MARKETPLACE.md) for adapter-specific guidance, and [Backup and restore](docs/BACKUP_RESTORE.md) for the nightly backups and `pricewatch db restore`.
