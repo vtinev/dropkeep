@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BellRing, Bot, Cpu, Database, Download, KeyRound, RefreshCw } from 'lucide-react'
 import { PageHeader } from '@/components/Layout'
 import { Badge, Button, ErrorNote, Input, Select, Skeleton, Toggle, useToast } from '@/components/ui'
-import { api, getToken, setToken } from '@/lib/api'
+import { api, getToken, setToken, usesHubSession } from '@/lib/api'
 import { browserNotificationsEnabled, browserNotificationsSupported, canInstallPwa, disableBrowserNotifications, enableBrowserNotifications, installPwa, showBrowserNotification } from '@/lib/pwa'
 
 export function SettingsPage() {
@@ -72,10 +72,11 @@ export function SettingsPage() {
   if (settings.error) {
     return (
       <>
-        <PageHeader title="Connect PriceWatch" description="Enter the shared token generated during setup." />
+        <PageHeader title="Could not load settings" description="Check your connection and try again." />
         <div className="max-w-xl space-y-4">
-          <TokenCard apiToken={apiToken} setApiToken={setApiToken} />
+          {!usesHubSession && <TokenCard apiToken={apiToken} setApiToken={setApiToken} />}
           <ErrorNote error={settings.error} />
+          <Button onClick={() => { void settings.refetch() }}>Try again</Button>
         </div>
       </>
     )
@@ -84,7 +85,7 @@ export function SettingsPage() {
     <>
       <PageHeader title="Settings" description="Authentication, alerts, and local intelligence." />
       <div className="grid gap-5 xl:grid-cols-2">
-        <TokenCard apiToken={apiToken} setApiToken={setApiToken} />
+        {!usesHubSession && <TokenCard apiToken={apiToken} setApiToken={setApiToken} />}
         <section className="surface p-5">
           <div className="mb-1 flex items-center justify-between"><h2 className="flex items-center gap-2 font-semibold"><Bot size={17} /> Telegram</h2><Badge tone={telegram.data?.paired ? 'down' : telegram.data?.configured ? 'warn' : 'neutral'}>{telegram.data?.paired ? 'paired' : telegram.data?.configured ? 'token saved' : 'not configured'}</Badge></div>
           <p className="mb-4 text-sm muted">Create a bot with @BotFather, paste its token here, then pair your private chat.</p>

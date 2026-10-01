@@ -70,7 +70,7 @@ export function Layout({ children }: { children: ReactNode }) {
         )}
       >
         <div className="flex h-14 items-center gap-2 px-5">
-          <img src="/logo.svg" alt="" className="h-7 w-7" />
+          <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="h-7 w-7" />
           <span className="font-semibold tracking-tight">PriceWatch</span>
           <Button
             variant="ghost"
@@ -176,7 +176,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <Button variant="ghost" size="icon" onClick={() => setMenuOpen(true)}>
           <Menu size={18} />
         </Button>
-        <img src="/logo.svg" alt="" className="h-6 w-6" /><span className="font-semibold">PriceWatch</span>
+        <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="h-6 w-6" /><span className="font-semibold">PriceWatch</span>
         <Button variant="ghost" size="icon" className="ml-auto" onClick={() => setPaletteOpen(true)} aria-label="Open command palette">
           <Search size={18} />
         </Button>

@@ -4,6 +4,9 @@ import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
 
 export default defineConfig({
+  // Set when the app is served under a path — the Tin AI Hub relays it at
+  // /modules/pricewatch/app. Unset, it builds for the origin root as before.
+  base: process.env.VITE_BASE_PATH ? `${process.env.VITE_BASE_PATH}/` : '/',
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },

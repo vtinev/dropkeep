@@ -3,6 +3,10 @@ WORKDIR /build/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
+# The hub serves this app under a path; the SPA has to be built for it. Empty builds for
+# the origin root exactly as before.
+ARG VITE_BASE_PATH=""
+ENV VITE_BASE_PATH=$VITE_BASE_PATH
 RUN npm run build
 
 FROM python:3.12-slim

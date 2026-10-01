@@ -6,11 +6,16 @@
  * token you paste once.
  */
 
-const BASE = '/api/v1'
+// Derived from the base the app was built for, so the same code works at the origin root
+// and under a reverse-proxy path.
+const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/v1`
 const TOKEN_KEY = 'pricewatch.token'
 
+// This build is reached through the hub session; its relay supplies the bearer.
+export const usesHubSession = import.meta.env.BASE_URL.replace(/\/$/, '') === '/modules/pricewatch/app'
+
 export function getToken(): string {
-  return localStorage.getItem(TOKEN_KEY) ?? ''
+  return usesHubSession ? '' : (localStorage.getItem(TOKEN_KEY) ?? '')
 }
 
 export function setToken(token: string) {
@@ -32,7 +37,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     ...init,
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${getToken()}`,
+      ...(!usesHubSession ? { Authorization: `Bearer ${getToken()}` } : {}),
       ...(init.headers ?? {}),
     },
   })
@@ -461,7 +466,7 @@ function streamSse(
   void (async () => {
     try {
       const response = await fetch(`${BASE}${path}`, {
-        headers: { Authorization: `Bearer ${getToken()}`, Accept: 'text/event-stream' },
+        headers: { ...(!usesHubSession ? { Authorization: `Bearer ${getToken()}` } : {}), Accept: 'text/event-stream' },
         signal: controller.signal,
       })
       if (!response.ok || !response.body) throw new Error(`Stream failed (${response.status})`)

@@ -43,6 +43,13 @@ class OllamaClient:
             else settings.ollama_url.rstrip("/")
         )
 
+    @property
+    def headers(self) -> dict[str, str]:
+        """Authorization for an OpenAI-compatible endpoint that requires it."""
+        if self.provider == "lm_studio" and settings.lm_studio_api_key:
+            return {"Authorization": f"Bearer {settings.lm_studio_api_key}"}
+        return {}
+
     def reset(self) -> None:
         self._available = None
         self._checked_at = 0.0
@@ -59,7 +66,7 @@ class OllamaClient:
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
                 endpoint = "/v1/models" if self.provider == "lm_studio" else "/api/tags"
-                resp = await client.get(f"{self.url}{endpoint}")
+                resp = await client.get(f"{self.url}{endpoint}", headers=self.headers)
                 resp.raise_for_status()
                 rows = resp.json().get("data", []) if self.provider == "lm_studio" else resp.json().get("models", [])
                 self._models = [m.get("id") or m.get("name") for m in rows if m.get("id") or m.get("name")]
@@ -114,6 +121,10 @@ class OllamaClient:
                 "temperature": temperature,
                 "max_tokens": 2048,
                 "stream": False,
+                # Same intent as Ollama's think=False below: short structured
+                # extraction, no reasoning preamble. Servers without chat
+                # templates ignore it.
+                "chat_template_kwargs": {"enable_thinking": False},
             }
             endpoint = "/v1/chat/completions"
         else:
@@ -132,7 +143,7 @@ class OllamaClient:
         async with self._semaphore:
             try:
                 async with httpx.AsyncClient(timeout=settings.llm_timeout_seconds) as client:
-                    resp = await client.post(f"{self.url}{endpoint}", json=payload)
+                    resp = await client.post(f"{self.url}{endpoint}", json=payload, headers=self.headers)
                     resp.raise_for_status()
                     data = resp.json()
                     body = (
@@ -168,7 +179,7 @@ class OllamaClient:
             try:
                 async with httpx.AsyncClient(timeout=settings.llm_timeout_seconds) as client:
                     endpoint = "/v1/embeddings" if self.provider == "lm_studio" else "/api/embed"
-                    resp = await client.post(f"{self.url}{endpoint}", json={"model": model, "input": texts})
+                    resp = await client.post(f"{self.url}{endpoint}", json={"model": model, "input": texts}, headers=self.headers)
                     resp.raise_for_status()
                     data = resp.json()
                     if self.provider == "lm_studio":

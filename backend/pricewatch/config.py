@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     ollama_url: str = "http://127.0.0.1:11434"
     llm_provider: Literal["ollama", "lm_studio"] = "ollama"
     lm_studio_url: str = "http://127.0.0.1:1234"
+    # Bearer token for an OpenAI-compatible endpoint that requires one — the Tin AI Hub's
+    # model gateway issues one per module. Empty sends no Authorization header, as before.
+    lm_studio_api_key: str = ""
     llm_model: str = "qwen3:8b"
     embed_model: str = "bge-m3"
     llm_enabled: bool = True

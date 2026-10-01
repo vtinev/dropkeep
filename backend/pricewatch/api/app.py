@@ -21,7 +21,14 @@ from pricewatch.core.db import dispose_engine, init_db, session_scope
 # whole system. Set PW_RUN_SCHEDULER=0 to split them into separate processes.
 RUN_SCHEDULER = os.environ.get("PW_RUN_SCHEDULER", "1") not in ("0", "false", "no")
 RUN_TELEGRAM = os.environ.get("PW_RUN_TELEGRAM", "1") not in ("0", "false", "no")
-FRONTEND_DIST = Path(__file__).resolve().parents[3] / "frontend" / "dist"
+# Derived from this file's location by default, which breaks when the package is imported
+# from an installed copy rather than the source tree — the built SPA then appears missing
+# and only the API is served. PW_FRONTEND_DIST states it outright.
+FRONTEND_DIST = (
+    Path(os.environ["PW_FRONTEND_DIST"])
+    if os.environ.get("PW_FRONTEND_DIST")
+    else Path(__file__).resolve().parents[3] / "frontend" / "dist"
+)
 
 
 @asynccontextmanager
@@ -120,7 +127,10 @@ app.add_middleware(
 async def security_headers(request, call_next):
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers.setdefault("X-Frame-Options", "DENY")
+    # SAMEORIGIN rather than DENY: the Tin AI Hub relays this app on its own origin, so
+    # the only thing that can frame it is the site it is being served by. Anything else
+    # is still refused, by this header and by frame-ancestors below.
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
     response.headers.setdefault(
         "Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()"
@@ -129,11 +139,15 @@ async def security_headers(request, call_next):
         "Content-Security-Policy",
         "default-src 'self'; connect-src 'self'; img-src 'self' data: https:; "
         "style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; "
-        "base-uri 'self'; frame-ancestors 'none'",
+        "base-uri 'self'; frame-ancestors 'self'",
     )
     return response
 
-API_PREFIX = "/api/v1"
+# When the app is served under a path by a reverse proxy — the Tin AI Hub relays it at
+# /modules/pricewatch/app — every route it serves and every asset it emits has to carry
+# that prefix. Unset, this is empty and the app serves from the origin root as before.
+BASE_PATH = os.environ.get("PW_BASE_PATH", "").rstrip("/")
+API_PREFIX = f"{BASE_PATH}/api/v1"
 for router in (
     search.router,
     catalog.router,
@@ -161,9 +175,13 @@ async def healthz() -> dict[str, object]:
 
 # Serve the built SPA when it exists, so one process serves the whole app.
 if FRONTEND_DIST.exists():
-    app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
+    app.mount(
+        f"{BASE_PATH}/assets",
+        StaticFiles(directory=FRONTEND_DIST / "assets"),
+        name="assets",
+    )
 
-    @app.get("/{full_path:path}", include_in_schema=False)
+    @app.get(f"{BASE_PATH}/{{full_path:path}}", include_in_schema=False)
     async def spa(full_path: str):
         root = FRONTEND_DIST.resolve()
         candidate = (root / full_path).resolve()

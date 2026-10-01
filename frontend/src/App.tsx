@@ -4,7 +4,7 @@ import { KeyRound, Loader2 } from 'lucide-react'
 import { Layout } from '@/components/Layout'
 import { useMatch, useRouter } from '@/lib/router'
 import { Button, EmptyState, Input } from '@/components/ui'
-import { api, getToken, setToken } from '@/lib/api'
+import { api, ApiError, getToken, setToken, usesHubSession } from '@/lib/api'
 import { browserNotificationsEnabled, deliverNewNotifications } from '@/lib/pwa'
 import { useQuery } from '@tanstack/react-query'
 
@@ -18,7 +18,7 @@ const WatchesPage = lazy(() => import('@/routes/WatchesPage').then((module) => (
 const DealsPage = lazy(() => import('@/routes/DealsPage').then((module) => ({ default: module.DealsPage })))
 
 export default function App() {
-  const [authState, setAuthState] = useState<'checking' | 'authorised' | 'required'>(() => getToken() ? 'checking' : 'required')
+  const [authState, setAuthState] = useState<'checking' | 'authorised' | 'required' | 'unavailable'>(() => usesHubSession || getToken() ? 'checking' : 'required')
   const { path, query } = useRouter()
   const product = useMatch('/product/:id')
 
@@ -30,9 +30,13 @@ export default function App() {
 
   useEffect(() => {
     if (authState !== 'checking') return
+    let active = true
     api.sources({ enabled: true })
-      .then(() => setAuthState('authorised'))
-      .catch(() => setAuthState('required'))
+      .then(() => { if (active) setAuthState('authorised') })
+      .catch((error: unknown) => {
+        if (active) setAuthState(error instanceof ApiError && error.status === 401 ? 'required' : 'unavailable')
+      })
+    return () => { active = false }
   }, [authState])
 
   useEffect(() => {
@@ -50,6 +54,14 @@ export default function App() {
 
   if (authState === 'checking') {
     return <main className="grid min-h-dvh place-items-center"><Loader2 className="animate-spin faint" aria-label="Connecting to PriceWatch" /></main>
+  }
+  if (authState === 'unavailable' || (usesHubSession && authState === 'required')) {
+    return <main className="grid min-h-dvh place-items-center px-4"><section className="surface w-full max-w-md p-6 sm:p-8">
+      <h1 className="text-2xl font-semibold tracking-tight">{authState === 'required' ? 'Reconnect through Tin AI Hub' : 'Could not connect to PriceWatch'}</h1>
+      <p role="alert" className="mt-2 text-sm muted">{authState === 'required' ? 'Open PriceWatch again from the hub. If this continues after signing in, the server connection needs attention.' : 'The connection was interrupted or the service is still starting. Try again shortly.'}</p>
+      <Button className="mt-4" onClick={() => setAuthState('checking')}>Try again</Button>
+      {usesHubSession && <a className="mt-4 block underline" href="/modules/pricewatch" target="_blank" rel="noopener noreferrer">Open Tin AI Hub in a new tab</a>}
+    </section></main>
   }
   if (authState === 'required') return <AccessScreen onConnect={() => setAuthState('authorised')} />
 
@@ -126,7 +138,7 @@ function AccessScreen({ onConnect }: { onConnect: () => void }) {
           }
         }}
       >
-        <img src="/logo.svg" alt="" className="mb-5 h-11 w-11" />
+        <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="mb-5 h-11 w-11" />
         <h1 className="text-2xl font-semibold tracking-tight">Connect to PriceWatch</h1>
         <p className="mt-2 text-sm muted">Enter the API token from your PriceWatch configuration. It stays in this browser.</p>
         <label className="mt-6 block space-y-1.5">
