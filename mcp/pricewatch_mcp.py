@@ -34,7 +34,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 API_URL = os.environ.get(
-    "PRICEWATCH_URL", "http://127.0.0.1:8010/api/v1"
+    "PRICEWATCH_URL", "http://127.0.0.1:18010/api/v1"
 ).rstrip("/")
 API_TOKEN = os.environ.get("PRICEWATCH_API_TOKEN", "")
 # Tool output goes straight into a model's context; cap it rather than let one

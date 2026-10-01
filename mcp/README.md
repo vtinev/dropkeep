@@ -28,7 +28,7 @@ plus the two env vars). Both stacks join the external Docker network
 
 ```sh
 # stdio, deps resolved by uv
-PRICEWATCH_URL=http://127.0.0.1:8010/api/v1 \
+PRICEWATCH_URL=http://127.0.0.1:18010/api/v1 \
 PRICEWATCH_API_TOKEN=... uv run mcp/pricewatch_mcp.py
 
 # streamable HTTP on 127.0.0.1:8765 (no auth of its own — keep it local)
