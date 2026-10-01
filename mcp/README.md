@@ -6,7 +6,7 @@ reaches the API.
 
 | Env | Meaning |
 | --- | --- |
-| `PRICEWATCH_URL` | API root incl. `/api/v1`, e.g. `http://pricewatch:8000/modules/pricewatch/app/api/v1` |
+| `PRICEWATCH_URL` | API root incl. `/api/v1`, e.g. `http://pricewatch:8000/api/v1` |
 | `PRICEWATCH_API_TOKEN` | the instance's `PW_API_TOKEN` |
 | `PRICEWATCH_MCP_MAX_CHARS` | cap on a tool result's size (default 30000) |
 
@@ -28,7 +28,7 @@ plus the two env vars). Both stacks join the external Docker network
 
 ```sh
 # stdio, deps resolved by uv
-PRICEWATCH_URL=http://127.0.0.1:8000/modules/pricewatch/app/api/v1 \
+PRICEWATCH_URL=http://127.0.0.1:8010/api/v1 \
 PRICEWATCH_API_TOKEN=... uv run mcp/pricewatch_mcp.py
 
 # streamable HTTP on 127.0.0.1:8765 (no auth of its own — keep it local)

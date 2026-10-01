@@ -1,10 +1,9 @@
 services:
   pricewatch:
-    build:
-      context: .
-      args:
-        # Served by the Tin AI Hub at this path; the backend is told the same below.
-        VITE_BASE_PATH: /modules/pricewatch/app
+    # Served from the origin root (https://pricewatch.tinsoftwaresolutions.link via the
+    # Cloudflare tunnel). To serve under a sub-path instead, set the build arg
+    # VITE_BASE_PATH and PW_BASE_PATH to the same value.
+    build: .
     restart: unless-stopped
     ports:
       # Localhost only (see README); remote access goes through a tunnel, not the LAN.
@@ -15,7 +14,6 @@ services:
     extra_hosts: ["host.docker.internal:host-gateway"]
     env_file: .env
     environment:
-      PW_BASE_PATH: /modules/pricewatch/app
       PW_FRONTEND_DIST: /app/frontend/dist
       # config.py derives the data dir from the package location, which in the image is
       # site-packages (/usr/local/lib/python3.12/data) — outside the ./data volume. Pin it.

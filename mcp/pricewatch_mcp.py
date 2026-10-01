@@ -11,7 +11,7 @@ authenticated HTTP call, so it runs anywhere that can reach the API.
 
 Configuration (environment):
     PRICEWATCH_URL        API root up to and including /api/v1,
-                          e.g. http://pricewatch:8000/modules/pricewatch/app/api/v1
+                          e.g. http://pricewatch:8000/api/v1
     PRICEWATCH_API_TOKEN  the PW_API_TOKEN of that instance
 
 Run:
@@ -34,7 +34,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 API_URL = os.environ.get(
-    "PRICEWATCH_URL", "http://127.0.0.1:8000/modules/pricewatch/app/api/v1"
+    "PRICEWATCH_URL", "http://127.0.0.1:8010/api/v1"
 ).rstrip("/")
 API_TOKEN = os.environ.get("PRICEWATCH_API_TOKEN", "")
 # Tool output goes straight into a model's context; cap it rather than let one
