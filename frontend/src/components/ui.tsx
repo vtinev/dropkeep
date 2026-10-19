@@ -175,14 +175,19 @@ export function Checkbox({
   checked,
   onChange,
   label,
+  title,
 }: {
   checked: boolean
   onChange: (v: boolean) => void
   label: string
+  title?: string
 }) {
   return (
     <button
       type="button"
+      role="checkbox"
+      aria-checked={checked}
+      title={title}
       onClick={() => onChange(!checked)}
       className="flex items-center gap-2 text-sm"
     >

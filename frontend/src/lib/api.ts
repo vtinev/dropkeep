@@ -480,6 +480,15 @@ export type Promotion = {
   valid_from: string | null
   valid_to: string | null
   first_seen_at: string
+  /** How this price compares with the chain's earlier promotions of the product. */
+  insight?: PriceInsight | null
+}
+
+export type PriceInsight = {
+  kind: 'best' | 'same' | 'worse' | 'inflated'
+  label: string
+  lowest_eur: number
+  lowest_on: string
 }
 
 export type Brochure = {
@@ -517,11 +526,15 @@ export type PromoSchedule = { mode: 'daily' | 'weekly' | 'interval'; times: stri
 
 export type PromoCriteria = {
   keywords: string[]
+  /** Leave out offers whose title matches any of these. */
+  exclude: string[]
   chains: string[]
   categories: string[]
   min_discount: number | null
   max_price_eur: number | null
   hide_card_only: boolean
+  /** Skip offers whose price history says the discount is not real. */
+  skip_suspicious: boolean
   only_new: boolean
   schedule: PromoSchedule
 }

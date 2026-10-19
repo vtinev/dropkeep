@@ -59,14 +59,42 @@ async def get_session() -> AsyncIterator[AsyncSession]:
         yield session
 
 
-async def init_db() -> None:
-    """Create any missing tables.
+MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "migrations"
+BASELINE_REVISION = "0001_initial"
 
-    Alembic owns schema *changes*; this covers first boot so a fresh clone runs
-    without a migration step.
+
+def _migrate(connection: sa.Connection) -> None:
+    """Bring the schema to the latest Alembic revision.
+
+    - fresh database: create every table, then mark it as up to date
+    - database from before migrations ran at startup: mark it as the
+      baseline, then apply everything after it
+    - otherwise: apply pending migrations
     """
+    from alembic import command
+    from alembic.config import Config
+
+    cfg = Config()
+    cfg.set_main_option("script_location", str(MIGRATIONS_DIR))
+    cfg.attributes["connection"] = connection
+
+    tables = set(sa.inspect(connection).get_table_names())
+    if "alembic_version" not in tables:
+        if "sources" not in tables:
+            Base.metadata.create_all(connection)
+            command.stamp(cfg, "head")
+            return
+        command.stamp(cfg, BASELINE_REVISION)
+    command.upgrade(cfg, "head")
+    # Safety net for a table added to the models without a migration.
+    Base.metadata.create_all(connection)
+
+
+async def init_db() -> None:
+    """Create or upgrade the schema on startup, so neither a fresh clone nor an
+    existing install needs a manual migration step."""
     async with _engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+        await conn.run_sync(_migrate)
 
 
 def secure_storage_permissions() -> None:

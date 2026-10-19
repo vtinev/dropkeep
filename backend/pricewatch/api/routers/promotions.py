@@ -13,7 +13,7 @@ from pricewatch.adapters.base import all_adapters
 from pricewatch.api.deps import Auth, Session
 from pricewatch.core.enums import PromoCategory, SourceKind
 from pricewatch.core.models import Brochure, Promotion, Source
-from pricewatch.promos import service
+from pricewatch.promos import history, service
 from pricewatch.promos.chains import CHAINS, SEGMENTS, chain_name
 from pricewatch.promos.query import adapter_breadth as _adapter_breadth
 from pricewatch.promos.query import base_conditions as _base_conditions
@@ -142,7 +142,12 @@ async def list_promotions(
             .offset(offset)
         )
     ).scalars()
-    return {"total": total, "items": [_promotion_out(row) for row in rows]}
+    rows = list(rows)
+    verdicts = await history.insights(session, rows, service.today())
+    return {
+        "total": total,
+        "items": [{**_promotion_out(row), "insight": verdicts.get(row.id)} for row in rows],
+    }
 
 
 @router.get("/promotions/facets")

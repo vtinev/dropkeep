@@ -97,6 +97,8 @@ async def format_notification(session: AsyncSession, notification: Notification)
         from pricewatch.promos.watch import format_promotions
 
         return format_promotions(payload), None
+    if notification.event == "source_health":
+        return f"⚙️ <b>PriceWatch</b>\n{payload.get('text') or ''}", None
     site = await source_name(session, payload.get("source_id"))
     title = _esc(payload.get("title") or "(untitled)")
     price_eur = payload.get("price_eur")

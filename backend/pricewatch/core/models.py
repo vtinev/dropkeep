@@ -476,9 +476,33 @@ class PromotionAlert(Base):
     )
 
 
+class PromoPriceHistory(Base):
+    """What a chain has charged for a product in its promotions over time.
+
+    One row per spell at one price: a new row starts when the price (or the
+    "was" price) changes, otherwise `last_seen` moves forward. Kept far longer
+    than promotions themselves, so a "−40%" can be checked against what the
+    chain asked in earlier weeks. `product_key` is the normalized title, with
+    " #card" appended for loyalty-card prices.
+    """
+
+    __tablename__ = "promo_price_history"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    chain: Mapped[str] = mapped_column(sa.String(48))
+    product_key: Mapped[str] = mapped_column(sa.String(520))
+    price_eur: Mapped[float] = mapped_column()
+    old_price_eur: Mapped[float | None] = mapped_column(default=None)
+    first_seen: Mapped[date] = mapped_column(sa.Date)
+    last_seen: Mapped[date] = mapped_column(sa.Date, index=True)
+
+    __table_args__ = (sa.Index("ix_promo_history_product", "chain", "product_key", "last_seen"),)
+
+
 __all__ = [
     "Base",
     "Brochure",
+    "PromoPriceHistory",
     "PromotionAlert",
     "Promotion",
     "Listing",

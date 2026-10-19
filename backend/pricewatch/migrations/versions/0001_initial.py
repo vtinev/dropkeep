@@ -5,6 +5,7 @@ Revises:
 """
 
 from alembic import op
+
 from pricewatch.core.models import Base
 
 revision = "0001_initial"

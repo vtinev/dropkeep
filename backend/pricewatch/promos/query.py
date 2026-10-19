@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import timedelta
 from typing import Literal
 
@@ -96,13 +97,62 @@ def base_conditions(when: When) -> list[sa.ColumnElement[bool]]:
     return conditions
 
 
+_TOKEN = re.compile(r'(-?)"([^"]*)"?|(-?)(\S+)')
+
+
+def _like_escape(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _word(word: str, *, exact: bool) -> sa.ColumnElement[bool]:
+    """`word` starts a word of the title ("кафе" finds "кафе мляно" and
+    "кафеварка", never "декафеинизирано"); `exact` needs the whole word."""
+    title = Promotion.normalized_title
+    w = _like_escape(word)
+    if exact:
+        return sa.or_(
+            title == word,
+            title.like(f"{w} %", escape="\\"),
+            title.like(f"% {w}", escape="\\"),
+            title.like(f"% {w} %", escape="\\"),
+        )
+    return sa.or_(title.like(f"{w}%", escape="\\"), title.like(f"% {w}%", escape="\\"))
+
+
+def parse_terms(q: str | None) -> tuple[list[sa.ColumnElement[bool]], list[sa.ColumnElement[bool]]]:
+    """Split a search into (must match, must not match) conditions.
+    `-word` excludes, `"word"` matches the whole word only."""
+    include: list[sa.ColumnElement[bool]] = []
+    exclude: list[sa.ColumnElement[bool]] = []
+    for m in _TOKEN.finditer(q or ""):
+        negative = bool(m.group(1) or m.group(3))
+        exact = m.group(2) is not None
+        raw = m.group(2) if exact else m.group(4)
+        words = normalize(raw, drop_stopwords=False).split()
+        if not words:
+            continue
+        cond = sa.and_(*(_word(w, exact=exact) for w in words))
+        (exclude if negative else include).append(cond)
+    return include[:6], exclude[:10]
+
+
 def text_conditions(q: str | None) -> list[sa.ColumnElement[bool]]:
-    """Every word of `q` must appear in the title."""
-    words = normalize(q, drop_stopwords=False).split() if q else []
-    return [Promotion.normalized_title.contains(word) for word in words[:6]]
+    """Every term of `q` must match, and no `-term` may."""
+    include, exclude = parse_terms(q)
+    return include + [sa.not_(cond) for cond in exclude]
 
 
 def any_keyword(keywords: list[str]) -> sa.ColumnElement[bool] | None:
-    """Any keyword matches; within one keyword every word must appear."""
+    """Any keyword matches; within one keyword every term must match."""
     clauses = [sa.and_(*conds) for kw in keywords if (conds := text_conditions(kw))]
     return sa.or_(*clauses) if clauses else None
+
+
+def none_of(words: list[str]) -> list[sa.ColumnElement[bool]]:
+    """Titles matching any of these words are left out."""
+    out: list[sa.ColumnElement[bool]] = []
+    for word in words:
+        include, _ = parse_terms(word.lstrip("-"))
+        if include:
+            out.append(sa.not_(sa.and_(*include)))
+    return out

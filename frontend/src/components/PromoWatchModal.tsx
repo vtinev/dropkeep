@@ -40,6 +40,27 @@ export const CATEGORY_ICONS: Record<string, ComponentType<{ size?: number; class
   other: Package,
 }
 
+/** "кафе, -кафеварка" → keywords ["кафе"], exclude ["кафеварка"]. */
+function splitTerms(raw: string): { keywords: string[]; exclude: string[] } {
+  const parts = raw.split(',').map((part) => part.trim()).filter(Boolean)
+  return {
+    keywords: parts.filter((p) => !/^[-−]/.test(p)),
+    exclude: parts.filter((p) => /^[-−]/.test(p)).map((p) => p.replace(/^[-−]+/, '').trim()).filter(Boolean),
+  }
+}
+
+function merge(list: string[], extra: string[]): string[] {
+  const seen = new Set(list.map((k) => k.toLowerCase()))
+  const out = [...list]
+  for (const item of extra) {
+    if (!seen.has(item.toLowerCase())) {
+      seen.add(item.toLowerCase())
+      out.push(item)
+    }
+  }
+  return out.slice(0, 20)
+}
+
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const DEFAULT_SCHEDULE: PromoSchedule = { mode: 'daily', times: ['08:00'], days: [0, 1, 2, 3, 4, 5, 6] }
 
@@ -47,11 +68,13 @@ function toCriteria(raw: Partial<PromoCriteria> | Record<string, unknown> | unde
   const c = (raw ?? {}) as Partial<PromoCriteria>
   return {
     keywords: c.keywords ?? [],
+    exclude: c.exclude ?? [],
     chains: c.chains ?? [],
     categories: c.categories ?? [],
     min_discount: c.min_discount ?? null,
     max_price_eur: c.max_price_eur ?? null,
     hide_card_only: c.hide_card_only ?? false,
+    skip_suspicious: c.skip_suspicious ?? false,
     only_new: c.only_new ?? true,
     schedule: { ...DEFAULT_SCHEDULE, ...(c.schedule ?? {}) },
   }
@@ -132,25 +155,30 @@ function PromoWatchForm({ onClose, watch, initial }: { onClose: () => void; watc
   const toggle = (list: string[], value: string) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value])
 
   const addKeyword = (raw: string) => {
-    const parts = raw.split(',').map((part) => part.trim()).filter(Boolean)
-    if (!parts.length) return
-    const existing = new Set(criteria.keywords.map((k) => k.toLowerCase()))
-    patch({ keywords: [...criteria.keywords, ...parts.filter((p) => !existing.has(p.toLowerCase()))].slice(0, 20) })
+    const { keywords, exclude } = splitTerms(raw)
+    if (!keywords.length && !exclude.length) return
+    patch({ keywords: merge(criteria.keywords, keywords), exclude: merge(criteria.exclude, exclude) })
     setDraftKeyword('')
   }
   const onKeywordKey = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter' || event.key === ',') {
       event.preventDefault()
       addKeyword(draftKeyword)
-    } else if (event.key === 'Backspace' && !draftKeyword && criteria.keywords.length) {
-      patch({ keywords: criteria.keywords.slice(0, -1) })
+    } else if (event.key === 'Backspace' && !draftKeyword) {
+      if (criteria.exclude.length) patch({ exclude: criteria.exclude.slice(0, -1) })
+      else if (criteria.keywords.length) patch({ keywords: criteria.keywords.slice(0, -1) })
     }
   }
 
   // Include a half-typed keyword so the preview and Save never silently drop it.
   const effective = useMemo<PromoCriteria>(() => {
-    const pending = draftKeyword.split(',').map((p) => p.trim()).filter(Boolean)
-    return pending.length ? { ...criteria, keywords: [...criteria.keywords, ...pending] } : criteria
+    const pending = splitTerms(draftKeyword)
+    if (!pending.keywords.length && !pending.exclude.length) return criteria
+    return {
+      ...criteria,
+      keywords: merge(criteria.keywords, pending.keywords),
+      exclude: merge(criteria.exclude, pending.exclude),
+    }
   }, [criteria, draftKeyword])
   const hasTarget = !!(effective.keywords.length || effective.chains.length || effective.categories.length)
 
@@ -194,12 +222,24 @@ function PromoWatchForm({ onClose, watch, initial }: { onClose: () => void; watc
           save.mutate()
         }}
       >
-        <Section title="What to look for" hint="Any of these words or products. Each keyword can be several words, e.g. “кафе на зърна”.">
+        <Section
+          title="What to look for"
+          hint="Any of these words or products; a keyword can be several words, e.g. “кафе на зърна”. Start with − to leave matches out (−кафеварка), or use quotes for the whole word only (“кафе”)."
+        >
           <div className="flex min-h-9.5 flex-wrap items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 focus-within:border-[var(--accent)]">
             {criteria.keywords.map((keyword) => (
               <span key={keyword} className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] py-0.5 pl-2.5 pr-1 text-xs font-medium text-[var(--accent)]">
                 {keyword}
                 <button type="button" aria-label={`Remove ${keyword}`} onClick={() => patch({ keywords: criteria.keywords.filter((k) => k !== keyword) })} className="grid h-4 w-4 place-items-center rounded-full hover:bg-[var(--accent)]/15">
+                  <X size={11} />
+                </button>
+              </span>
+            ))}
+            {criteria.exclude.map((word) => (
+              <span key={`-${word}`} className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-subtle)] py-0.5 pl-2.5 pr-1 text-xs font-medium text-[var(--text-muted)] ring-1 ring-[var(--border)]" title="Offers with this word are left out">
+                <span aria-hidden>−</span>
+                <span className="line-through decoration-1">{word}</span>
+                <button type="button" aria-label={`Stop excluding ${word}`} onClick={() => patch({ exclude: criteria.exclude.filter((w) => w !== word) })} className="grid h-4 w-4 place-items-center rounded-full hover:bg-[var(--surface-hover)]">
                   <X size={11} />
                 </button>
               </span>
@@ -312,6 +352,12 @@ function PromoWatchForm({ onClose, watch, initial }: { onClose: () => void; watc
           <div className="flex flex-wrap gap-4 pt-1">
             <Checkbox checked={criteria.only_new} onChange={(only_new) => patch({ only_new })} label="Only offers I haven't been sent yet" />
             <Checkbox checked={criteria.hide_card_only} onChange={(hide_card_only) => patch({ hide_card_only })} label="Skip card-only prices" />
+            <Checkbox
+              checked={criteria.skip_suspicious}
+              onChange={(skip_suspicious) => patch({ skip_suspicious })}
+              label="Skip suspicious discounts"
+              title="Leave out offers that were cheaper in an earlier promotion, or whose “was” price was raised"
+            />
           </div>
         </Section>
 

@@ -24,6 +24,7 @@ from pricewatch.core.db import session_scope
 from pricewatch.core.enums import RunStatus
 from pricewatch.core.models import Brochure, Promotion, ScrapeRun, Source, utcnow
 from pricewatch.core.text import normalize
+from pricewatch.promos import history
 from pricewatch.promos.categorize import categorize
 from pricewatch.promos.chains import CHAINS
 from pricewatch.promos.schemas import BrochureItem, PromoItem
@@ -96,6 +97,7 @@ async def ingest_promotions(
         ).scalars()
     }
     seen: set[str] = set()
+    prices: list[history.Seen] = []
     new = changed = 0
     cutoff = today()
     for item in items:
@@ -106,6 +108,14 @@ async def ingest_promotions(
             continue  # already over; never worth a new row
         seen.add(key)
         values = promotion_values(item)
+        prices.append(
+            history.Seen(
+                chain=item.chain,
+                key=history.product_key(values["normalized_title"], values["loyalty"]),
+                price_eur=values["price_eur"],
+                old_price_eur=values["old_price_eur"],
+            )
+        )
         row = existing.get(key)
         if row is None:
             session.add(Promotion(source_id=source.id, external_id=key, **values))
@@ -125,7 +135,14 @@ async def ingest_promotions(
         if (complete and key not in seen) or (row.valid_to is not None and row.valid_to < cutoff):
             row.is_active = False
             retired += 1
-    return {"found": len(seen), "new": new, "changed": changed, "retired": retired}
+    price_changes = await history.record(session, prices, cutoff)
+    return {
+        "found": len(seen),
+        "new": new,
+        "changed": changed,
+        "retired": retired,
+        "price_changes": price_changes,
+    }
 
 
 async def ingest_brochures(
@@ -272,6 +289,10 @@ async def run_chain_source(slug: str, *, trigger: str = "schedule") -> dict[str,
             source.consecutive_blocks = 0
             source.cooldown_until = None
         source.needs_attention = status is RunStatus.DEGRADED
+        await session.flush()
+        from pricewatch.tasks.health import check_source_health
+
+        await check_source_health(session, source)
 
     result = {
         "source": slug,

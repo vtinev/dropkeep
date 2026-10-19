@@ -389,6 +389,10 @@ async def run_source(
             source.consecutive_blocks = 0
             source.cooldown_until = None
         source.needs_attention = adapter.degraded
+        await session.flush()
+        from pricewatch.tasks.health import check_source_health
+
+        await check_source_health(session, source)
 
         result = {
             "source": slug,
@@ -753,14 +757,50 @@ async def housekeeping() -> dict[str, Any]:
             stale_offers += await pipeline.mark_stale_offers(session, source)
             stale_listings += await pipeline.mark_stale_listings(session, source)
 
+    async with _write_lock, session_scope() as session:
+        pruned = await prune_promotions(session)
+
     purged = cache.purge()
     backup = await backup_database()
     return {
         "stale_offers": stale_offers,
         "stale_listings": stale_listings,
+        "pruned": pruned,
         "cache_files_purged": purged,
         "backup": backup,
     }
+
+
+PROMO_KEEP_DAYS = 90
+ALERT_KEEP_DAYS = 30
+
+
+async def prune_promotions(session: AsyncSession) -> dict[str, int]:
+    """Drop promotions and brochures that ended long ago. Their prices live on
+    in the compact price history, which is pruned on its own, slower clock."""
+    from pricewatch.core.models import Brochure, Promotion, PromotionAlert
+    from pricewatch.promos import history
+    from pricewatch.promos.service import today
+
+    cutoff = (utcnow() - timedelta(days=PROMO_KEEP_DAYS)).replace(tzinfo=None)
+    counts = {}
+    for name, model in (("promotions", Promotion), ("brochures", Brochure)):
+        result = await session.execute(
+            sa.delete(model).where(model.is_active.is_(False), model.last_seen_at < cutoff)
+        )
+        counts[name] = result.rowcount or 0
+    result = await session.execute(
+        sa.delete(PromotionAlert).where(
+            sa.or_(
+                PromotionAlert.valid_to < today() - timedelta(days=ALERT_KEEP_DAYS),
+                # Undated offers: forget after half a year.
+                PromotionAlert.created_at < cutoff - timedelta(days=90),
+            )
+        )
+    )
+    counts["promotion_alerts"] = result.rowcount or 0
+    counts["price_history"] = await history.prune(session, today())
+    return counts
 
 
 async def recover_stale_runs(hours: int = 2) -> int:

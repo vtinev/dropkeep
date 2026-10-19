@@ -93,13 +93,15 @@ function WatchRow({ watch, busy, onToggle, onEdit, onTest, onRun, onMute, onDele
 }
 
 function promoSummary(watch: Watch): string {
-  const c = watch.criteria as { keywords?: string[]; chains?: string[]; categories?: string[]; min_discount?: number | null; max_price_eur?: number | null }
+  const c = watch.criteria as { keywords?: string[]; exclude?: string[]; skip_suspicious?: boolean; chains?: string[]; categories?: string[]; min_discount?: number | null; max_price_eur?: number | null }
   const bits = [
     c.keywords?.length ? c.keywords.join(', ') : 'Any product',
+    c.exclude?.length ? `not ${c.exclude.join(', ')}` : null,
     c.chains?.length ? `${c.chains.length} store${c.chains.length === 1 ? '' : 's'}` : 'all stores',
     c.categories?.length ? c.categories.join(', ') : null,
     c.min_discount ? `≥ ${c.min_discount}% off` : null,
     c.max_price_eur != null ? `≤ ${money(c.max_price_eur)}` : null,
+    c.skip_suspicious ? 'real discounts only' : null,
   ]
   return bits.filter(Boolean).join(' · ')
 }

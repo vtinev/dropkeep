@@ -4,20 +4,23 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import {
   BellPlus,
   BookOpen,
+  CircleAlert,
   CreditCard,
   FileText,
   LayoutGrid,
   Package,
   RefreshCw,
+  Repeat,
   Search,
   Tag,
+  TrendingDown,
   X,
 } from 'lucide-react'
 import { PageHeader } from '@/components/Layout'
 import { CATEGORY_ICONS, PromoWatchModal } from '@/components/PromoWatchModal'
 import { Button, EmptyState, ErrorNote, Input, SegmentedControl, Select, Skeleton, Toggle, useToast } from '@/components/ui'
 import { api } from '@/lib/api'
-import type { Brochure, PromoFacets, PromoStore, Promotion } from '@/lib/api'
+import type { Brochure, PriceInsight, PromoFacets, PromoStore, Promotion } from '@/lib/api'
 import { ago, cn, money } from '@/lib/format'
 
 const PAGE = 48
@@ -229,7 +232,7 @@ export function PromotionsPage() {
               ref={searchRef}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
-              placeholder={tab === 'offers' ? 'Search offers — coffee, drill, pillow…' : 'Search is for offers; brochures are listed by store'}
+              placeholder={tab === 'offers' ? 'Search offers — coffee, drill…  (-word leaves it out)' : 'Search is for offers; brochures are listed by store'}
               disabled={tab === 'brochures'}
               className="pl-9 pr-9"
               aria-label="Search promotions"
@@ -365,7 +368,7 @@ export function PromotionsPage() {
         open={alertOpen}
         onClose={() => setAlertOpen(false)}
         initial={{
-          keywords: q ? [q] : [],
+          ...splitSearch(q),
           chains: stores,
           categories: category ? [category] : [],
           min_discount: minDiscount ? Number(minDiscount) : null,
@@ -373,6 +376,32 @@ export function PromotionsPage() {
         }}
       />
     </>
+  )
+}
+
+/** Search text → alert keywords: "-word" terms become exclusions. */
+function splitSearch(q: string): { keywords: string[]; exclude: string[] } {
+  const terms = q.trim().split(/\s+/).filter(Boolean)
+  const include = terms.filter((t) => !t.startsWith('-'))
+  const exclude = terms.filter((t) => t.startsWith('-')).map((t) => t.slice(1)).filter(Boolean)
+  return { keywords: include.length ? [include.join(' ')] : [], exclude }
+}
+
+const INSIGHT_STYLE: Record<PriceInsight['kind'], { icon: typeof Repeat; className: string; hint: string }> = {
+  best: { icon: TrendingDown, className: 'font-medium text-down', hint: 'Cheaper than any earlier promotion of this product at this store.' },
+  same: { icon: Repeat, className: 'faint', hint: 'This store has offered the same price before; it comes around regularly.' },
+  worse: { icon: CircleAlert, className: 'font-medium text-amber-600 dark:text-amber-400', hint: 'This store sold it cheaper in an earlier promotion.' },
+  inflated: { icon: CircleAlert, className: 'font-medium text-amber-600 dark:text-amber-400', hint: 'The “was” price is higher than in earlier promotions, so the discount looks bigger than it is.' },
+}
+
+function InsightNote({ insight }: { insight: PriceInsight }) {
+  const style = INSIGHT_STYLE[insight.kind]
+  const Icon = style.icon
+  return (
+    <p className={cn('mt-1 flex items-start gap-1 text-xs leading-snug', style.className)} title={style.hint}>
+      <Icon size={12} className="mt-px shrink-0" aria-hidden />
+      <span>{insight.label}</span>
+    </p>
   )
 }
 
@@ -537,6 +566,7 @@ const PromoCard = memo(function PromoCard({ item, store }: { item: Promotion; st
           {item.old_price_eur != null && <s className="text-xs faint tnum">{money(item.old_price_eur)}</s>}
           {item.unit && <span className="text-xs faint">{item.unit}</span>}
         </div>
+        {item.insight && <InsightNote insight={item.insight} />}
         {when && (
           <p
             className={cn(

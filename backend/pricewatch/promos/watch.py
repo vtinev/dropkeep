@@ -2,7 +2,8 @@
 delivered as one grouped Telegram message per check.
 
 Criteria live in `Watch.criteria` (no extra columns):
-    {"keywords": ["кафе", "parkside"], "chains": ["lidl"], "categories": ["diy"],
+    {"keywords": ["кафе", "parkside"], "exclude": ["кафеварка"],
+     "chains": ["lidl"], "categories": ["diy"], "skip_suspicious": false,
      "min_discount": 20, "max_price_eur": 50, "hide_card_only": false,
      "only_new": true,
      "schedule": {"mode": "daily" | "weekly" | "interval",
@@ -25,11 +26,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from pricewatch.core.db import session_scope
 from pricewatch.core.enums import NotificationStatus, PromoCategory, SourceKind
 from pricewatch.core.models import Notification, Promotion, PromotionAlert, Source, Watch, utcnow
-from pricewatch.promos import service
+from pricewatch.promos import history, service
 from pricewatch.promos.chains import CHAINS, chain_name
-from pricewatch.promos.query import any_keyword, base_conditions, primary_sources
+from pricewatch.promos.query import any_keyword, base_conditions, none_of, primary_sources
 
 SOFIA = "Europe/Sofia"
+# Price-history verdicts that mean "this discount is not what it claims".
+SUSPICIOUS = {"inflated", "worse"}
+INSIGHT_ICONS = {"best": "✅", "same": "🔁", "worse": "⚠️", "inflated": "⚠️"}
 DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 MESSAGE_ITEMS = 20
 MESSAGE_BUDGET = 3800  # Telegram caps a message at 4096 characters
@@ -69,15 +73,17 @@ class PromoSchedule(BaseModel):
 
 class PromoCriteria(BaseModel):
     keywords: list[str] = Field(default_factory=list, max_length=20)
+    exclude: list[str] = Field(default_factory=list, max_length=20)
     chains: list[str] = Field(default_factory=list)
     categories: list[str] = Field(default_factory=list)
     min_discount: float | None = Field(default=None, ge=0, le=99)
     max_price_eur: float | None = Field(default=None, ge=0)
     hide_card_only: bool = False
+    skip_suspicious: bool = False
     only_new: bool = True
     schedule: PromoSchedule = Field(default_factory=PromoSchedule)
 
-    @field_validator("keywords")
+    @field_validator("keywords", "exclude")
     @classmethod
     def _keywords(cls, value: list[str]) -> list[str]:
         out: list[str] = []
@@ -100,6 +106,12 @@ class PromoCriteria(BaseModel):
 
     @model_validator(mode="after")
     def _something_to_match(self) -> PromoCriteria:
+        # "-кафеварка" typed as a keyword means "leave these out".
+        moved = [k.lstrip("-").strip() for k in self.keywords if k.startswith("-")]
+        if moved:
+            self.keywords = [k for k in self.keywords if not k.startswith("-")]
+            known = {e.lower() for e in self.exclude}
+            self.exclude = self.exclude + [m for m in moved if m and m.lower() not in known]
         if not (self.keywords or self.chains or self.categories):
             raise ValueError("add a keyword, a store or a category")
         return self
@@ -162,6 +174,7 @@ async def match(
         conditions.append(Promotion.price_eur <= criteria.max_price_eur)
     if criteria.hide_card_only:
         conditions.append(Promotion.loyalty.is_(None))
+    conditions.extend(none_of(criteria.exclude))
     total = (
         await session.execute(sa.select(sa.func.count()).select_from(Promotion).where(*conditions))
     ).scalar_one()
@@ -179,6 +192,11 @@ async def match(
             )
         ).scalars()
     )
+    if criteria.skip_suspicious and rows:
+        verdicts = await history.insights(session, rows, service.today())
+        kept = [p for p in rows if verdicts.get(p.id, {}).get("kind") not in SUSPICIOUS]
+        total -= len(rows) - len(kept)
+        rows = kept
     return total, rows
 
 
@@ -187,8 +205,9 @@ def alert_key(promotion: Promotion) -> str:
     return f"{promotion.external_id}:{promotion.valid_to or ''}"[:300]
 
 
-def item_payload(p: Promotion) -> dict[str, Any]:
+def item_payload(p: Promotion, insight: dict[str, Any] | None = None) -> dict[str, Any]:
     return {
+        "insight": {"kind": insight["kind"], "label": insight["label"]} if insight else None,
         "title": p.title,
         "chain": chain_name(p.chain),
         "url": p.url,
@@ -272,6 +291,7 @@ async def run_promotion_watch(
         report = rows if (manual or not criteria.only_new) else fresh
         if not report:
             return {"watch_id": watch_id, "matches": total, "new": 0, "sent": False}
+        verdicts = await history.insights(session, report[:MESSAGE_ITEMS], service.today())
 
         for p in fresh:
             session.add(PromotionAlert(watch_id=watch_id, promotion_key=alert_key(p), valid_to=p.valid_to))
@@ -286,7 +306,7 @@ async def run_promotion_watch(
                 "new": len(fresh),
                 "shown": len(report),
                 "only_new": criteria.only_new and not manual,
-                "items": [item_payload(p) for p in report[:MESSAGE_ITEMS]],
+                "items": [item_payload(p, verdicts.get(p.id)) for p in report[:MESSAGE_ITEMS]],
             },
             status=NotificationStatus.PENDING.value,
         )
@@ -353,6 +373,9 @@ def format_promotions(payload: dict[str, Any]) -> str:
             _, month, day = item["valid_to"].split("-")
             extra.append(f"until {day}.{month}")
         line = f"• {title}\n   {price} · {' · '.join(e for e in extra if e)}"
+        if insight := item.get("insight"):
+            icon = INSIGHT_ICONS.get(insight.get("kind"), "ℹ️")
+            line += f"\n   {icon} {_esc(insight.get('label') or '')}"
         if used + len(line) > MESSAGE_BUDGET:
             break
         lines.append(line)
