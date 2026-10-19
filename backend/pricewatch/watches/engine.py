@@ -118,6 +118,8 @@ def listing_matches_criteria(listing: Listing, criteria: dict[str, Any]) -> bool
 
 
 def watch_matches_listing(watch: Watch, listing: Listing) -> bool:
+    if watch.type == WatchType.PROMOTION.value:
+        return False  # promotion watches only look at chain promotions
     if watch.source_ids and listing.source_id not in watch.source_ids:
         return False
     if listing.status != ListingStatus.ACTIVE.value:
@@ -405,6 +407,23 @@ async def _dry_run_listings(session: AsyncSession, watch: Watch, limit: int) -> 
 
 async def dry_run(session: AsyncSession, watch: Watch, limit: int = 25) -> list[dict[str, Any]]:
     """Unified preview of stored listings or offers covered by a watch."""
+    if watch.type == WatchType.PROMOTION.value:
+        from pricewatch.promos.chains import chain_name
+        from pricewatch.promos.watch import criteria_of, match
+
+        _, rows = await match(session, criteria_of(watch), limit=limit)
+        return [
+            {
+                "kind": "promotion",
+                "id": p.id,
+                "title": p.title,
+                "url": p.url,
+                "price_eur": p.price_eur,
+                "source_name": chain_name(p.chain),
+                "seller": f"−{round(p.discount_pct)}%" if p.discount_pct else None,
+            }
+            for p in rows
+        ]
     source_names = {
         source_id: name
         for source_id, name in (await session.execute(sa.select(Source.id, Source.name))).all()

@@ -79,12 +79,64 @@ def test_recaptcha_script_include_is_not_a_block_challenge() -> None:
     assert looks_blocked(403, "")
 
 
-def test_imotinet_semantic_card_parser() -> None:
+def test_imotinet_parses_real_search_page() -> None:
     fixture = (Path(__file__).parents[1] / "pricewatch/adapters/fixtures/imotinet_search.html").read_text()
-    item = ImotiNetAdapter().parse_search(fixture)[0]
-    assert item.external_id == "77112233"
-    assert item.city == "София" and item.district == "Лозенец"
-    assert item.price == 175_000 and item.area_m2 == 68 and item.rooms == 2
+    items = ImotiNetAdapter().parse_search(fixture)
+    assert len(items) >= 20
+    assert len({item.external_id for item in items}) == len(items)
+    for item in items:
+        assert item.url.startswith("https://www.imoti.net/bg/obiava/") and "?" not in item.url
+        assert item.url.endswith("/" + item.external_id)
+        assert item.price and item.price > 0 and item.currency == "EUR"
+        assert item.city == "Варна" and item.district
+        assert item.area_m2 and item.area_m2 > 0
+        assert item.property_type
+    first = items[0]
+    assert first.external_id == "6297302"
+    assert first.price == 92_900 and first.area_m2 == 40 and first.rooms == 2
+    assert first.district == "Владиславово" and first.property_type == "apartment"
+    assert (first.floor, first.total_floors) == (11, 16)
+    assert first.image_url and first.image_url.startswith("https://www.imoti.net/web/files/")
+    assert any(item.property_type == "office" for item in items)
+
+
+def test_imotinet_parses_real_listing_page() -> None:
+    fixture = (Path(__file__).parents[1] / "pricewatch/adapters/fixtures/imotinet_item.html").read_text()
+    url = "https://www.imoti.net/bg/obiava/prodava/varna/vladislavovo/dvustaen/6297302"
+    item = ImotiNetAdapter().parse_item(fixture, url)
+    assert item is not None
+    assert item.external_id == "6297302" and item.url == url
+    assert item.price == 92_900 and item.currency == "EUR"
+    assert item.city == "Варна" and item.district == "Владиславово"
+    assert item.area_m2 == 40 and item.rooms == 2 and item.property_type == "apartment"
+    assert (item.floor, item.total_floors, item.year_built) == (11, 16, 1980)
+    assert item.images and item.description and len(item.description) > 300
+
+
+def test_imotinet_url_builder_maps_city_type_and_page() -> None:
+    adapter = ImotiNetAdapter()
+    assert adapter.city_slug("София") == "sofia"
+    assert adapter.city_slug("Велико Търново") == "tarnovo"
+    assert adapter.city_slug("гр. Стара Загора") == "stara-zagora"
+    with pytest.raises(ValueError):
+        adapter.city_slug("Несебър")
+    assert adapter.list_url("varna", None) == "https://www.imoti.net/bg/obiavi/r/prodava/varna/"
+    house = Filters(city="Пловдив", property_type="house")
+    assert (
+        adapter.list_url(adapter.city_slug(house.city), adapter.segment_for(house), 3)
+        == "https://www.imoti.net/bg/obiavi/r/prodava/plovdiv/kashta/?page=3"
+    )
+    assert adapter.segment_for(Filters(property_type="парцел")) == "parcel"
+    # "apartment" has no single path slug; an exact room count does.
+    assert adapter.segment_for(Filters(property_type="apartment")) is None
+    assert adapter.segment_for(Filters(property_type="apartment", min_rooms=2, max_rooms=2)) == "dvustaen"
+    assert adapter._segments_for_crawl(Filters()) == (None, "kashta", "parcel")
+    # Price ranges / multi-type searches go through the site's POST form.
+    assert adapter.form_data("varna", "kashta", Filters(), None) is None
+    form = adapter.form_data("varna", None, Filters(min_price_eur=50_000, max_price_eur=90_000), "apartment")
+    assert form is not None
+    assert ("world_area_id", "13") in form and ("price-range-to", "90000") in form
+    assert [v for k, v in form if k == "property_type_id[]"] == ["5", "6", "9", "27", "10"]
 
 
 def test_price_history_records_only_changes_or_daily_heartbeat() -> None:

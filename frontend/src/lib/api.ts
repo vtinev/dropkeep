@@ -176,7 +176,7 @@ export type Listing = {
 
 export type Watch = {
   id: number
-  type: 'product' | 'search' | 'real_estate'
+  type: 'product' | 'search' | 'real_estate' | 'promotion'
   name: string
   enabled: boolean
   product_id: number | null
@@ -196,7 +196,7 @@ export type Watch = {
 }
 
 export type WatchTestResult = {
-  kind: 'offer' | 'listing'
+  kind: 'offer' | 'listing' | 'promotion'
   id: number
   title: string
   url: string
@@ -379,7 +379,12 @@ export const api = {
   muteWatch: (id: number, hours: number) =>
     request<{ muted_until: string | null }>(`/watches/${id}/mute${qs({ hours })}`, { method: 'POST' }),
   testWatch: (id: number) => request<WatchTestResult[]>(`/watches/${id}/test`, { method: 'POST' }),
-  runWatch: (id: number) => request<{ started: boolean }>(`/watches/${id}/run`, { method: 'POST' }),
+  runWatch: (id: number) =>
+    request<{ started: boolean; matches?: number; new?: number; sent?: boolean; skipped?: string }>(`/watches/${id}/run`, { method: 'POST' }),
+  previewPromotionWatch: (criteria: PromoCriteria) =>
+    request<{ total: number; items: { id: number; title: string; chain: string; price_eur: number | null; discount_pct: number | null; image_url: string | null }[] }>(
+      '/promotion-watches/preview', { method: 'POST', body: JSON.stringify(criteria) },
+    ),
 
   sources: (params: Record<string, unknown> = {}) => request<Source[]>(`/sources${qs(params)}`),
   sourcesHealth: () => request<SourceHealth[]>('/sources/health'),
@@ -447,6 +452,84 @@ export const api = {
   jobs: () => request<{ id: string; name: string; next_run: string | null; trigger: string }[]>('/jobs'),
   backup: () => request<{ backup: string | null }>('/maintenance/backup', { method: 'POST' }),
   housekeeping: () => request<Record<string, unknown>>('/maintenance/housekeeping', { method: 'POST' }),
+
+  promotions: (params: Record<string, unknown>) =>
+    request<{ total: number; items: Promotion[] }>(`/promotions${qs(params)}`),
+  promotionFacets: (params: Record<string, unknown>) => request<PromoFacets>(`/promotions/facets${qs(params)}`),
+  promotionStatus: () => request<PromoStatus>('/promotions/status'),
+  refreshPromotions: () =>
+    request<{ started: boolean; already_running: boolean; sources: string[] }>('/promotions/refresh', { method: 'POST' }),
+  brochures: (params: Record<string, unknown>) => request<Brochure[]>(`/brochures${qs(params)}`),
+}
+
+// ---------------------------------------------------------------- promotions
+export type Promotion = {
+  id: number
+  chain: string
+  chain_name: string
+  title: string
+  brand: string | null
+  url: string | null
+  image_url: string | null
+  price_eur: number | null
+  old_price_eur: number | null
+  discount_pct: number | null
+  unit: string | null
+  category: string
+  loyalty: string | null
+  valid_from: string | null
+  valid_to: string | null
+  first_seen_at: string
+}
+
+export type Brochure = {
+  id: number
+  chain: string
+  chain_name: string
+  title: string
+  url: string
+  pdf_url: string | null
+  cover_url: string | null
+  page_count: number | null
+  valid_from: string | null
+  valid_to: string | null
+  upcoming: boolean
+}
+
+export type PromoStore = {
+  slug: string
+  name: string
+  segment: string
+  website: string
+  color: string
+  count: number
+  has_brochures: boolean
+  has_offers: boolean
+}
+
+export type PromoStatus = {
+  refreshing: boolean
+  last_updated: string | null
+  sources: { slug: string; name: string; enabled: boolean; last_run_at: string | null; last_status: string | null }[]
+}
+
+export type PromoSchedule = { mode: 'daily' | 'weekly' | 'interval'; times: string[]; days: number[] }
+
+export type PromoCriteria = {
+  keywords: string[]
+  chains: string[]
+  categories: string[]
+  min_discount: number | null
+  max_price_eur: number | null
+  hide_card_only: boolean
+  only_new: boolean
+  schedule: PromoSchedule
+}
+
+export type PromoFacets = PromoStatus & {
+  categories: { key: string; label: string; count: number }[]
+  stores: PromoStore[]
+  segments: { key: string; label: string }[]
 }
 
 // ---------------------------------------------------------------- SSE search

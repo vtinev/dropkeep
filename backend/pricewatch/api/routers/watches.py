@@ -25,6 +25,21 @@ def _validate_criteria(criteria: dict[str, Any]) -> None:
         raise HTTPException(422, detail=exc.errors(include_context=False)) from exc
 
 
+def _promo_criteria(criteria: dict[str, Any]):
+    from pricewatch.promos.watch import PromoCriteria
+
+    try:
+        return PromoCriteria.model_validate(criteria)
+    except ValidationError as exc:
+        raise HTTPException(422, detail=exc.errors(include_context=False)) from exc
+
+
+def promo_default_name(criteria) -> str:
+    from pricewatch.promos.watch import default_name
+
+    return default_name(criteria)
+
+
 def _default_name(payload: WatchCreate, product: Product | None) -> str:
     if payload.name:
         return payload.name
@@ -74,7 +89,14 @@ async def create_watch(session: Session, payload: WatchCreate):
             raise HTTPException(404, "Product not found")
     elif payload.type == WatchType.SEARCH and not payload.query:
         raise HTTPException(400, "query is required for a search watch")
-    if payload.type != WatchType.PRODUCT:
+    promo = None
+    if payload.type == WatchType.PROMOTION:
+        promo = _promo_criteria(payload.criteria)
+        payload.criteria = promo.model_dump()
+        payload.name = payload.name or promo_default_name(promo)
+        payload.include_in_digest = False  # it already is a scheduled summary
+        payload.check_interval_minutes = max(60, payload.check_interval_minutes)
+    elif payload.type != WatchType.PRODUCT:
         _validate_criteria(payload.criteria)
 
     watch = Watch(
@@ -96,7 +118,7 @@ async def create_watch(session: Session, payload: WatchCreate):
 
     # Alert on already-stored matches so a new watch is not silent until the
     # next crawl.
-    if watch.type != WatchType.PRODUCT.value:
+    if watch.type not in (WatchType.PRODUCT.value, WatchType.PROMOTION.value):
         await backfill_watch(session, watch)
     await session.commit()
     await _reschedule()
@@ -116,8 +138,12 @@ async def update_watch(session: Session, watch_id: int, payload: WatchUpdate):
     watch = await session.get(Watch, watch_id)
     if watch is None:
         raise HTTPException(404, "Watch not found")
-    if payload.criteria is not None and watch.type != WatchType.PRODUCT.value:
+    if payload.criteria is not None and watch.type == WatchType.PROMOTION.value:
+        payload.criteria = _promo_criteria(payload.criteria).model_dump()
+    elif payload.criteria is not None and watch.type != WatchType.PRODUCT.value:
         _validate_criteria(payload.criteria)
+    if watch.type == WatchType.PROMOTION.value and payload.check_interval_minutes is not None:
+        payload.check_interval_minutes = max(60, payload.check_interval_minutes)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(watch, field, value)
     await session.commit()
@@ -162,10 +188,38 @@ async def run_watch_now(session: Session, watch_id: int) -> dict[str, Any]:
     watch = await session.get(Watch, watch_id)
     if watch is None:
         raise HTTPException(404, "Watch not found")
+    if watch.type == WatchType.PROMOTION.value:
+        # Wait for it: the user wants to see the Telegram message now.
+        from pricewatch.promos.watch import run_promotion_watch
+
+        result = await run_promotion_watch(watch_id, manual=True, refresh=False)
+        return {"started": True, **result}
     from pricewatch.tasks.runner import run_watch
 
     asyncio.create_task(run_watch(watch_id))
     return {"started": True, "watch_id": watch_id}
+
+
+@router.post("/promotion-watches/preview")
+async def preview_promotion_watch(session: Session, criteria: dict[str, Any]) -> dict[str, Any]:
+    """How many current promotions a promotion watch would report, before saving."""
+    from pricewatch.promos.watch import match
+
+    total, rows = await match(session, _promo_criteria(criteria), limit=6)
+    return {
+        "total": total,
+        "items": [
+            {
+                "id": p.id,
+                "title": p.title,
+                "chain": p.chain,
+                "price_eur": p.price_eur,
+                "discount_pct": p.discount_pct,
+                "image_url": p.image_url,
+            }
+            for p in rows
+        ],
+    }
 
 
 # --------------------------------------------------------------------------

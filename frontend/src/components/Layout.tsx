@@ -12,6 +12,7 @@ import {
   Search,
   Settings,
   Sun,
+  Tag,
   X,
 } from 'lucide-react'
 import { Link, useRouter } from '@/lib/router'
@@ -27,6 +28,7 @@ const NAV = [
   { to: '/watches', label: 'Watches', icon: Bell },
   { to: '/property', label: 'Property', icon: Building2 },
   { to: '/analytics', label: 'Analytics', icon: LineChart },
+  { to: '/promotions', label: 'Promotions', icon: Tag },
   { to: '/deals', label: 'Deals', icon: Flame },
   { to: '/sources', label: 'Sources', icon: Radio },
   { to: '/settings', label: 'Settings', icon: Settings },

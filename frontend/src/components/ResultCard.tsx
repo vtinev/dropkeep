@@ -6,13 +6,13 @@ import { Link } from '@/lib/router'
 
 function Thumb({ src, alt }: { src: string | null; alt: string }) {
   return (
-    <div className="relative aspect-square w-full overflow-hidden rounded-t-[var(--radius-card)] bg-[var(--bg-subtle)]">
+    <div className="relative aspect-square w-full shrink-0 overflow-hidden rounded-t-[var(--radius-card)] bg-[var(--bg-subtle)]">
       {src ? (
         <img
           src={src}
           alt={alt}
           loading="lazy"
-          className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+          className="absolute inset-0 h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
           onError={(e) => {
             e.currentTarget.style.display = 'none'
           }}

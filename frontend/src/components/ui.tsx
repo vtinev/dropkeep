@@ -6,7 +6,7 @@
  * bundle small.
  */
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, ComponentPropsWithRef, ReactNode, SelectHTMLAttributes } from 'react'
 import { Check, ChevronDown, Loader2, X } from 'lucide-react'
 import { cn } from '@/lib/format'
 
@@ -54,7 +54,7 @@ export function Button({
 }
 
 // ------------------------------------------------------------------ Input
-export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ className, ...props }: ComponentPropsWithRef<'input'>) {
   return (
     <input
       {...props}

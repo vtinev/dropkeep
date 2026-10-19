@@ -15,6 +15,24 @@ class SourceKind(StrEnum):
     MARKETPLACE = "marketplace"  # secondhand / classifieds
     AGGREGATOR = "aggregator"  # price comparison sites
     REAL_ESTATE = "real_estate"
+    CHAIN = "chain"  # store-chain promotions and brochures
+
+
+class PromoCategory(StrEnum):
+    """Quick-filter buckets for chain promotions (ordered as shown in the UI)."""
+
+    GROCERIES = "groceries"
+    DRINKS = "drinks"
+    HOUSEHOLD = "household"  # cleaning, cosmetics, hygiene
+    DIY = "diy"  # tools, building materials, "направи си сам"
+    GARDEN = "garden"
+    HOME = "home"  # furniture, decor, kitchenware, textiles
+    ELECTRONICS = "electronics"  # appliances and gadgets
+    CLOTHING = "clothing"
+    KIDS = "kids"
+    PETS = "pets"
+    AUTO = "auto"
+    OTHER = "other"
 
 
 class ListingKind(StrEnum):
@@ -39,6 +57,7 @@ class WatchType(StrEnum):
     PRODUCT = "product"
     SEARCH = "search"
     REAL_ESTATE = "real_estate"
+    PROMOTION = "promotion"  # chain offers matching keywords, sent on a schedule
 
 
 class NotifyOn(StrEnum):

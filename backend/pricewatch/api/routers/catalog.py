@@ -503,9 +503,10 @@ async def list_listings(
 
     order = {
         "newest": Listing.first_seen_at.desc(),
-        "price_asc": Listing.price_eur.asc(),
-        "price_desc": Listing.price_eur.desc(),
-        "ppm_asc": Listing.price_per_m2_eur.asc(),
+        "price_asc": Listing.price_eur.asc().nulls_last(),
+        "price_desc": Listing.price_eur.desc().nulls_last(),
+        # Listings without an area have no €/m²; SQLite would sort them first.
+        "ppm_asc": Listing.price_per_m2_eur.asc().nulls_last(),
     }[sort]
     stmt = stmt.order_by(order).limit(paging.limit).offset(paging.offset)
     return list((await session.execute(stmt)).scalars())

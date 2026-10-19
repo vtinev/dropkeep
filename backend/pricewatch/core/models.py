@@ -13,7 +13,7 @@ Portability notes:
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 import sqlalchemy as sa
@@ -384,8 +384,103 @@ class MatchCandidate(Base):
     )
 
 
+# --------------------------------------------------------------------------
+# Store-chain promotions and brochures
+# --------------------------------------------------------------------------
+class Promotion(Base):
+    """One promoted product from a chain's weekly offers or brochure.
+
+    Promotions are short-lived and dated, so they live apart from offers: no
+    product matching, no price history, just "what is cheap this week".
+    `chain` is the store (lidl, kaufland...) while `source_id` is the adapter
+    that collected it, since one aggregator may cover several chains.
+    """
+
+    __tablename__ = "promotions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_id: Mapped[int] = mapped_column(sa.ForeignKey("sources.id", ondelete="CASCADE"), index=True)
+    chain: Mapped[str] = mapped_column(sa.String(48), index=True)
+    external_id: Mapped[str] = mapped_column(sa.String(256))
+    title: Mapped[str] = mapped_column(sa.String(512))
+    normalized_title: Mapped[str] = mapped_column(sa.String(512), default="", index=True)
+    brand: Mapped[str | None] = mapped_column(sa.String(128), default=None)
+    description: Mapped[str | None] = mapped_column(sa.Text, default=None)
+    url: Mapped[str | None] = mapped_column(sa.String(1024), default=None)
+    image_url: Mapped[str | None] = mapped_column(sa.String(1024), default=None)
+
+    price: Mapped[float | None] = mapped_column(default=None)
+    currency: Mapped[str] = mapped_column(sa.String(8), default="EUR")
+    price_eur: Mapped[float | None] = mapped_column(default=None, index=True)
+    old_price_eur: Mapped[float | None] = mapped_column(default=None)
+    discount_pct: Mapped[float | None] = mapped_column(default=None, index=True)
+    unit: Mapped[str | None] = mapped_column(sa.String(64), default=None)
+
+    category: Mapped[str] = mapped_column(sa.String(32), index=True, default="other")
+    raw_category: Mapped[str | None] = mapped_column(sa.String(256), default=None)
+    # Loyalty-programme name when the price needs a card/app (Lidl Plus...).
+    loyalty: Mapped[str | None] = mapped_column(sa.String(64), default=None)
+    valid_from: Mapped[date | None] = mapped_column(sa.Date, default=None, index=True)
+    valid_to: Mapped[date | None] = mapped_column(sa.Date, default=None, index=True)
+
+    is_active: Mapped[bool] = mapped_column(default=True, index=True)
+    first_seen_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
+    last_seen_at: Mapped[datetime] = mapped_column(default=utcnow)
+    raw: Mapped[dict[str, Any]] = mapped_column(default=dict)
+
+    __table_args__ = (
+        sa.UniqueConstraint("source_id", "external_id", name="uq_promotion_source_external"),
+        sa.Index("ix_promotions_browse", "is_active", "category", "chain"),
+    )
+
+
+class Brochure(Base):
+    """A chain's leaflet/catalogue (viewer link or PDF) for a date range."""
+
+    __tablename__ = "brochures"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_id: Mapped[int] = mapped_column(sa.ForeignKey("sources.id", ondelete="CASCADE"), index=True)
+    chain: Mapped[str] = mapped_column(sa.String(48), index=True)
+    external_id: Mapped[str] = mapped_column(sa.String(256))
+    title: Mapped[str] = mapped_column(sa.String(512))
+    url: Mapped[str] = mapped_column(sa.String(1024))
+    pdf_url: Mapped[str | None] = mapped_column(sa.String(1024), default=None)
+    cover_url: Mapped[str | None] = mapped_column(sa.String(1024), default=None)
+    page_count: Mapped[int | None] = mapped_column(default=None)
+    valid_from: Mapped[date | None] = mapped_column(sa.Date, default=None, index=True)
+    valid_to: Mapped[date | None] = mapped_column(sa.Date, default=None, index=True)
+    is_active: Mapped[bool] = mapped_column(default=True, index=True)
+    first_seen_at: Mapped[datetime] = mapped_column(default=utcnow)
+    last_seen_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    __table_args__ = (
+        sa.UniqueConstraint("source_id", "external_id", name="uq_brochure_source_external"),
+    )
+
+
+class PromotionAlert(Base):
+    """Which promotions a promotion watch has already reported, so scheduled
+    messages carry only offers the user has not been told about."""
+
+    __tablename__ = "promotion_alerts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    watch_id: Mapped[int] = mapped_column(sa.ForeignKey("watches.id", ondelete="CASCADE"), index=True)
+    promotion_key: Mapped[str] = mapped_column(sa.String(300))
+    valid_to: Mapped[date | None] = mapped_column(sa.Date, default=None)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    __table_args__ = (
+        sa.UniqueConstraint("watch_id", "promotion_key", name="uq_promotion_alert"),
+    )
+
+
 __all__ = [
     "Base",
+    "Brochure",
+    "PromotionAlert",
+    "Promotion",
     "Listing",
     "ListingKind",
     "MatchCandidate",

@@ -15,6 +15,7 @@ const SearchPage = lazy(() => import('@/routes/SearchPage').then((module) => ({ 
 const SettingsPage = lazy(() => import('@/routes/SettingsPage').then((module) => ({ default: module.SettingsPage })))
 const SourcesPage = lazy(() => import('@/routes/SourcesPage').then((module) => ({ default: module.SourcesPage })))
 const WatchesPage = lazy(() => import('@/routes/WatchesPage').then((module) => ({ default: module.WatchesPage })))
+const PromotionsPage = lazy(() => import('@/routes/PromotionsPage').then((module) => ({ default: module.PromotionsPage })))
 const DealsPage = lazy(() => import('@/routes/DealsPage').then((module) => ({ default: module.DealsPage })))
 
 export default function App() {
@@ -47,6 +48,7 @@ export default function App() {
       '/property': 'Property search',
       '/analytics': 'Price analytics',
       '/deals': 'Recent deals',
+      '/promotions': 'Store promotions',
       '/settings': 'Settings',
     }
     document.title = `${product ? 'Product details' : (titles[path] ?? 'Page not found')} · PriceWatch`
@@ -73,6 +75,7 @@ export default function App() {
   else if (path === '/property') page = <PropertyPage />
   else if (path === '/analytics') page = <AnalyticsPage />
   else if (path === '/deals') page = <DealsPage />
+  else if (path === '/promotions') page = <PromotionsPage />
   else if (path === '/settings') page = <SettingsPage />
   else page = <EmptyState title="Page not found" description="This section has not been built yet." />
 

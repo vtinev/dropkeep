@@ -338,8 +338,15 @@ class ImotBgAdapter(BaseAdapter):
         return not (filters.max_rooms and item.rooms and item.rooms > filters.max_rooms)
 
     async def _crawl_url(
-        self, city_slug: str, segment: str | None, filters: Filters
+        self, city_slug: str, segment: str | None, filters: Filters, empty_first: list[str] | None = None
     ) -> AsyncIterator[RawItem]:
+        """Yield one category's listings.
+
+        imot.bg renders an exhausted or empty category as a normal page with no
+        cards, so an empty page is the end of results, not breakage. A first
+        page with no cards is reported through `empty_first`; the caller flags
+        the run degraded only if every category came back empty.
+        """
         seen: set[str] = set()
         count = 0
         pages = max(1, filters.max_pages)
@@ -353,8 +360,12 @@ class ImotBgAdapter(BaseAdapter):
             tree = P.parse_html(result.text)
             nodes = tree.css('div[id^="ida"]')
             if not nodes:
-                self.degraded = True
-                logger.warning("imot: selector matched nothing on {}", url)
+                if page == 1:
+                    if empty_first is None:
+                        self.degraded = True
+                        logger.warning("imot: selector matched nothing on {}", url)
+                    else:
+                        empty_first.append(url)
                 break
             for node in nodes:
                 item = self._item_from_node(node)
@@ -386,12 +397,20 @@ class ImotBgAdapter(BaseAdapter):
         quota = max(1, (filters.limit + len(segments) - 1) // len(segments))
         sliced = filters.model_copy(update={"limit": quota})
         seen: set[str] = set()
+        empty_first: list[str] = []
         for segment in segments:
-            async for item in self._crawl_url(city_slug, segment, sliced):
+            async for item in self._crawl_url(city_slug, segment, sliced, empty_first):
                 if item.external_id in seen:
                     continue
                 seen.add(item.external_id)
                 yield item
+        if len(segments) > 1 and len(empty_first) == len(segments):
+            self.degraded = True
+            logger.warning("imot: selector matched nothing on any category, e.g. {}", empty_first[0])
+        elif len(segments) == 1 and empty_first:
+            # A single requested category may legitimately be empty in a small
+            # city; note it without flagging the source as broken.
+            logger.info("imot: no listings on {}", empty_first[0])
 
     async def fetch_item(self, url: str) -> RawItem | None:
         result = await self._fetch(url, ttl=0)

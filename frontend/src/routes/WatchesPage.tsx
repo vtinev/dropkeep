@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, BellOff, FlaskConical, Pencil, Play, Plus, Trash2 } from 'lucide-react'
+import { Bell, BellOff, BellPlus, FlaskConical, Pencil, Play, Plus, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/Layout'
+import { PromoWatchModal, scheduleLabel } from '@/components/PromoWatchModal'
 import { Badge, Button, Checkbox, EmptyState, ErrorNote, Input, Modal, Select, Toggle, useToast } from '@/components/ui'
 import { api } from '@/lib/api'
-import type { Watch, WatchTestResult } from '@/lib/api'
+import type { PromoSchedule, Watch, WatchTestResult } from '@/lib/api'
 import { ago, money } from '@/lib/format'
 
 export function WatchesPage() {
   const [creating, setCreating] = useState(() => new URLSearchParams(location.search).get('new') === '1')
   const [editing, setEditing] = useState<Watch | null>(null)
   const [testing, setTesting] = useState<Watch | null>(null)
+  const [promoAlert, setPromoAlert] = useState<{ watch?: Watch } | null>(null)
   const client = useQueryClient()
   const toast = useToast()
   const watches = useQuery({ queryKey: ['watches'], queryFn: () => api.watches() })
@@ -21,12 +23,22 @@ export function WatchesPage() {
     onError: (error) => toast(error.message, 'error'),
   })
   const remove = useMutation({ mutationFn: api.deleteWatch, onSuccess: () => { refresh(); toast('Watch deleted') }, onError: (error) => toast(error.message, 'error') })
-  const run = useMutation({ mutationFn: api.runWatch, onSuccess: () => toast('Watch run started'), onError: (error) => toast(error.message, 'error') })
+  const run = useMutation({
+    mutationFn: api.runWatch,
+    onSuccess: (result) => {
+      refresh()
+      if (result.sent === undefined) toast('Watch run started')
+      else if (result.sent) toast(`Sent ${result.matches} matching offer${result.matches === 1 ? '' : 's'} to Telegram`)
+      else if (!result.matches) toast('No current offers match this alert')
+      else toast('Could not send to Telegram — check pairing in Settings', 'error')
+    },
+    onError: (error) => toast(error.message, 'error'),
+  })
   const mute = useMutation({ mutationFn: ({ id, hours }: { id: number; hours: number }) => api.muteWatch(id, hours), onSuccess: () => { refresh(); toast('Mute updated') }, onError: (error) => toast(error.message, 'error') })
 
   return (
     <>
-      <PageHeader title="Watches" description="Price drops, restocks, and newly matching listings." actions={<Button variant="primary" onClick={() => setCreating(true)}><Plus size={15} /> New watch</Button>} />
+      <PageHeader title="Watches" description="Price drops, restocks, and newly matching listings." actions={<><Button onClick={() => setPromoAlert({})}><BellPlus size={15} /> Promotion alert</Button><Button variant="primary" onClick={() => setCreating(true)}><Plus size={15} /> New watch</Button></>} />
       {watches.isPending && <div className="surface h-40 animate-pulse" />}
       {watches.error && <ErrorNote error={watches.error} />}
       {watches.data?.length ? (
@@ -37,7 +49,7 @@ export function WatchesPage() {
               watch={watch}
               busy={run.isPending && run.variables === watch.id}
               onToggle={(enabled) => update.mutate({ id: watch.id, body: { enabled } })}
-              onEdit={() => setEditing(watch)}
+              onEdit={() => (watch.type === 'promotion' ? setPromoAlert({ watch }) : setEditing(watch))}
               onTest={() => setTesting(watch)}
               onRun={() => run.mutate(watch.id)}
               onMute={() => mute.mutate({ id: watch.id, hours: watch.muted_until ? 0 : 24 })}
@@ -51,6 +63,7 @@ export function WatchesPage() {
       <CreateWatch open={creating} onClose={() => setCreating(false)} onCreated={() => { setCreating(false); refresh(); toast('Watch created') }} />
       {editing && <EditWatchModal key={editing.id} watch={editing} onClose={() => setEditing(null)} onSave={(body) => update.mutate({ id: editing.id, body }, { onSuccess: () => setEditing(null) })} saving={update.isPending} />}
       {testing && <TestWatchModal watch={testing} onClose={() => setTesting(null)} />}
+      <PromoWatchModal open={!!promoAlert} watch={promoAlert?.watch} onClose={() => setPromoAlert(null)} />
     </>
   )
 }
@@ -63,8 +76,8 @@ function WatchRow({ watch, busy, onToggle, onEdit, onTest, onRun, onMute, onDele
       <div className="flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2"><h2 className="truncate font-medium">{watch.name}</h2><Badge tone={watch.type === 'product' ? 'accent' : 'neutral'}>{watch.type.replace('_', ' ')}</Badge>{muted && <Badge tone="warn">Muted until {new Date(watch.muted_until!).toLocaleString()}</Badge>}</div>
-          <p className="mt-1 text-sm muted">{watch.query || (watch.target_price_eur ? `Target ${money(watch.target_price_eur)}` : `${watch.drop_threshold_pct}% drop`)}{bounds && ` · ${bounds}`}</p>
-          <p className="mt-1 text-xs faint">Every {watch.check_interval_minutes < 60 ? `${watch.check_interval_minutes} min` : `${watch.check_interval_minutes / 60} h`}{watch.last_checked_at ? ` · checked ${ago(watch.last_checked_at)}` : ' · not checked yet'}{watch.last_triggered_at ? ` · triggered ${ago(watch.last_triggered_at)}` : ''}</p>
+          <p className="mt-1 text-sm muted">{watch.type === 'promotion' ? promoSummary(watch) : <>{watch.query || (watch.target_price_eur ? `Target ${money(watch.target_price_eur)}` : `${watch.drop_threshold_pct}% drop`)}{bounds && ` · ${bounds}`}</>}</p>
+          <p className="mt-1 text-xs faint">{watch.type === 'promotion' ? `${scheduleLabel(watch.criteria.schedule as PromoSchedule | undefined, watch.check_interval_minutes)} via Telegram` : `Every ${watch.check_interval_minutes < 60 ? `${watch.check_interval_minutes} min` : `${watch.check_interval_minutes / 60} h`}`}{watch.last_checked_at ? ` · checked ${ago(watch.last_checked_at)}` : ' · not checked yet'}{watch.last_triggered_at ? ` · triggered ${ago(watch.last_triggered_at)}` : ''}</p>
         </div>
         <Toggle checked={watch.enabled} onChange={onToggle} label={`Enable ${watch.name}`} />
       </div>
@@ -77,6 +90,18 @@ function WatchRow({ watch, busy, onToggle, onEdit, onTest, onRun, onMute, onDele
       </div>
     </article>
   )
+}
+
+function promoSummary(watch: Watch): string {
+  const c = watch.criteria as { keywords?: string[]; chains?: string[]; categories?: string[]; min_discount?: number | null; max_price_eur?: number | null }
+  const bits = [
+    c.keywords?.length ? c.keywords.join(', ') : 'Any product',
+    c.chains?.length ? `${c.chains.length} store${c.chains.length === 1 ? '' : 's'}` : 'all stores',
+    c.categories?.length ? c.categories.join(', ') : null,
+    c.min_discount ? `≥ ${c.min_discount}% off` : null,
+    c.max_price_eur != null ? `≤ ${money(c.max_price_eur)}` : null,
+  ]
+  return bits.filter(Boolean).join(' · ')
 }
 
 function EditWatchModal({ watch, onClose, onSave, saving }: { watch: Watch; onClose: () => void; onSave: (body: Record<string, unknown>) => void; saving: boolean }) {
@@ -110,7 +135,7 @@ function EditWatchModal({ watch, onClose, onSave, saving }: { watch: Watch; onCl
 function TestWatchModal({ watch, onClose }: { watch: Watch; onClose: () => void }) {
   const test = useQuery({ queryKey: ['watch-test', watch.id], queryFn: () => api.testWatch(watch.id) })
   return <Modal open onClose={onClose} title={`Matches for ${watch.name}`} wide>
-    {test.isPending && <p className="text-sm muted">Checking stored listings…</p>}
+    {test.isPending && <p className="text-sm muted">Checking stored {watch.type === 'promotion' ? 'promotions' : 'listings'}…</p>}
     {test.error && <ErrorNote error={test.error} />}
     {test.data && !test.data.length && <EmptyState title="No current matches" description="The watch is valid; no stored listing currently satisfies every criterion." />}
     <div className="space-y-2">{test.data?.map((result: WatchTestResult) => <a key={`${result.kind}:${result.id}`} href={result.url} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border)] p-3 hover:bg-[var(--surface-hover)]"><span className="min-w-0"><span className="line-clamp-2 text-sm">{result.title}</span><span className="text-xs faint">{result.source_name}{result.seller ? ` · ${result.seller}` : ''} · {result.kind}</span></span><strong className="shrink-0 text-sm">{money(result.price_eur)}</strong></a>)}</div>

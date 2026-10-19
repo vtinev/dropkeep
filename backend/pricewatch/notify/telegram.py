@@ -93,6 +93,10 @@ async def source_name(session: AsyncSession, source_id: int | None) -> str:
 async def format_notification(session: AsyncSession, notification: Notification) -> tuple[str, str | None]:
     """Returns (HTML message, image url)."""
     payload = notification.payload or {}
+    if notification.event == "promotions":
+        from pricewatch.promos.watch import format_promotions
+
+        return format_promotions(payload), None
     site = await source_name(session, payload.get("source_id"))
     title = _esc(payload.get("title") or "(untitled)")
     price_eur = payload.get("price_eur")

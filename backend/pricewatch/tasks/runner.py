@@ -171,6 +171,94 @@ async def _collect(
     return items, error
 
 
+# One writer at a time. SQLite has a single write lock; letting parallel
+# sources queue here is cheaper than having them hit busy_timeout and fail.
+_write_lock = asyncio.Lock()
+_EMBED_BATCH = 32
+
+
+def _embedding_text(item: RawItem, kind: ListingKind | None) -> str:
+    # Must match what detect_repost / match_offer would embed themselves.
+    if kind is None:
+        return item.title
+    return f"{item.title} {item.description or ''}"[:2000]
+
+
+async def _prime_embeddings(
+    source_id: int, items: list[RawItem], kind: ListingKind | None
+) -> dict[str, bytes]:
+    """Embed not-yet-stored items before the write transaction opens.
+
+    Repost detection and product matching need an embedding per new row. Doing
+    that lazily inside the ingest transaction meant one local-model call per
+    listing while SQLite's write lock was held, which stalled every other
+    writer (and failed them after busy_timeout). One batched call up front,
+    outside any transaction, keeps the write itself short.
+    """
+    from pricewatch.llm.embeddings import embed_texts
+
+    if not items:
+        return {}
+    model = Offer if kind is None else Listing
+    ids = [item.external_id for item in items]
+    async with session_scope() as session:
+        known = set(
+            (
+                await session.execute(
+                    sa.select(model.external_id).where(
+                        model.source_id == source_id, model.external_id.in_(ids)
+                    )
+                )
+            ).scalars()
+        )
+    fresh = [item for item in items if item.external_id not in known]
+    out: dict[str, bytes] = {}
+    for start in range(0, len(fresh), _EMBED_BATCH):
+        batch = fresh[start : start + _EMBED_BATCH]
+        try:
+            blobs, _ = await embed_texts([_embedding_text(item, kind) for item in batch])
+        except Exception:
+            logger.exception("Batch embedding failed; rows will embed lazily")
+            continue
+        out.update(zip((item.external_id for item in batch), blobs, strict=True))
+    return out
+
+
+def _apply_embeddings(rows: list[Any], embeddings: dict[str, bytes]) -> None:
+    for row in rows:
+        if row.embedding is None and row.external_id in embeddings:
+            row.embedding = embeddings[row.external_id]
+
+
+# Total time one source refresh may spend waiting on the local model. After
+# that, the remaining items get deterministic extraction only, so a slow or
+# broken model server makes results less rich rather than never arriving.
+_ENRICH_BUDGET_SECONDS = 45.0
+
+
+async def _enrich_listings(items: list[RawItem]) -> None:
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + _ENRICH_BUDGET_SECONDS
+    for item in items:
+        # Search/category pages usually contain only a short summary. Asking
+        # the LLM to invent absent floor/year fields for every card is slow and
+        # cannot improve on the adapter's structured city/type/area data.
+        # Reserve AI for genuinely rich advert text; deterministic Bulgarian
+        # extraction still always runs.
+        remaining = deadline - loop.time()
+        use_llm = len(item.description or "") >= 300 and remaining > 0
+        try:
+            if use_llm:
+                try:
+                    await asyncio.wait_for(enrich_listing_item(item, use_llm=True), remaining)
+                    continue
+                except TimeoutError:
+                    logger.warning("AI enrichment budget spent; using rules for the rest")
+            await enrich_listing_item(item, use_llm=False)
+        except Exception:
+            logger.exception("Enrichment failed for {}", item.external_id)
+
+
 async def run_source(
     slug: str,
     *,
@@ -185,6 +273,10 @@ async def run_source(
     adapter = get_adapter(slug)
     if adapter is None:
         return {"error": f"no adapter '{slug}'"}
+    if adapter.spec.kind is SourceKind.CHAIN:
+        from pricewatch.promos.service import run_chain_source
+
+        return await run_chain_source(slug, trigger=trigger)
 
     async with session_scope() as session:
         source = await get_source(session, slug)
@@ -219,19 +311,11 @@ async def run_source(
     # Real-estate items get their structured fields filled in before storage so
     # criteria filtering has something to match on.
     if kind is ListingKind.REAL_ESTATE:
-        for item in items:
-            try:
-                # Search/category pages usually contain only a short summary.
-                # Asking the LLM to invent absent floor/year fields for every
-                # card is slow and cannot improve on the adapter's structured
-                # city/type/area data. Reserve AI for genuinely rich advert
-                # text; deterministic Bulgarian extraction still always runs.
-                use_llm = len(item.description or "") >= 300
-                await enrich_listing_item(item, use_llm=use_llm)
-            except Exception:
-                logger.exception("Enrichment failed for {}", item.external_id)
+        await _enrich_listings(items)
 
-    async with session_scope() as session:
+    embeddings = await _prime_embeddings(source_id, items, kind)
+
+    async with _write_lock, session_scope() as session:
         source = await session.get(Source, source_id)
         run = await session.get(ScrapeRun, run_id)
         stats = pipeline.IngestStats()
@@ -244,6 +328,7 @@ async def run_source(
             for offer_id in new_offer_ids:
                 offer = await session.get(Offer, offer_id)
                 if offer is not None:
+                    _apply_embeddings([offer], embeddings)
                     try:
                         await match_offer(session, offer)
                     except Exception:
@@ -258,6 +343,7 @@ async def run_source(
                         await session.execute(sa.select(Listing).where(Listing.id.in_(new_ids)))
                     ).scalars()
                 )
+                _apply_embeddings(listings, embeddings)
                 reposts = await mark_reposts(session, listings)
                 if reposts:
                     logger.info("{}: suppressed {} reposts", slug, reposts)
@@ -336,7 +422,7 @@ async def _sources_for_watch(session: AsyncSession, watch: Watch) -> list[str]:
     elif watch.type == WatchType.REAL_ESTATE.value:
         stmt = stmt.where(Source.kind == SourceKind.REAL_ESTATE.value)
     else:
-        stmt = stmt.where(Source.kind != SourceKind.REAL_ESTATE.value)
+        stmt = stmt.where(Source.kind.not_in((SourceKind.REAL_ESTATE.value, SourceKind.CHAIN.value)))
     return list((await session.execute(stmt)).scalars())
 
 
@@ -353,6 +439,10 @@ async def run_watch(watch_id: int) -> dict[str, Any]:
 
     if watch.type == WatchType.PRODUCT.value:
         return await refresh_product_watch(watch_id)
+    if watch.type == WatchType.PROMOTION.value:
+        from pricewatch.promos.watch import run_promotion_watch
+
+        return await run_promotion_watch(watch_id)
 
     results = []
     for slug in slugs:
@@ -526,6 +616,48 @@ def _to_result(item: RawItem, source: Source, query: str = "") -> SearchResult:
     )
 
 
+# Background persistence of live-search results. Holding references keeps the
+# tasks from being garbage-collected mid-flight; the lock serialises writers
+# so parallel sources do not fight over SQLite's single write lock.
+_background: set[asyncio.Task[Any]] = set()
+
+
+def _spawn(coro) -> asyncio.Task[Any]:
+    task = asyncio.create_task(coro)
+    _background.add(task)
+    task.add_done_callback(_background.discard)
+    return task
+
+
+async def _persist_search_items(slug: str, adapter: BaseAdapter, items: list[RawItem]) -> None:
+    try:
+        kind = adapter.listing_kind
+        async with session_scope() as session:
+            source = await get_source(session, slug)
+            if source is None:
+                return
+            source_id = source.id
+        embeddings = await _prime_embeddings(source_id, items, kind)
+        async with _write_lock, session_scope() as session:
+            source = await session.get(Source, source_id)
+            stats = await pipeline.ingest(session, source, items, kind)
+            if kind is None:
+                new_offer_ids = [
+                    event.offer_id
+                    for event in stats.events
+                    if event.kind == "new_offer" and event.offer_id
+                ]
+                for offer_id in new_offer_ids:
+                    offer = await session.get(Offer, offer_id)
+                    if offer is not None:
+                        _apply_embeddings([offer], embeddings)
+                        await match_offer(session, offer)
+            if stats.events:
+                await evaluate_events(session, stats.events)
+    except Exception:
+        logger.exception("Persisting search results failed for {}", slug)
+
+
 async def search_source(
     slug: str, query: str, filters: Filters
 ) -> tuple[str, list[SearchResult], str | None]:
@@ -552,27 +684,11 @@ async def search_source(
     ]
 
     # Persist opportunistically: a search is free data collection, and it means
-    # the next visit already has history for these items.
+    # the next visit already has history for these items. Saving (and product
+    # matching, which may call the LLM) runs in the background so the browser
+    # gets this source's results as soon as the portal answers.
     if items:
-        try:
-            async with session_scope() as session:
-                source = await get_source(session, slug)
-                kind = adapter.listing_kind
-                stats = await pipeline.ingest(session, source, items, kind)
-                if kind is None:
-                    new_offer_ids = [
-                        event.offer_id
-                        for event in stats.events
-                        if event.kind == "new_offer" and event.offer_id
-                    ]
-                    for offer_id in new_offer_ids:
-                        offer = await session.get(Offer, offer_id)
-                        if offer is not None:
-                            await match_offer(session, offer)
-                if stats.events:
-                    await evaluate_events(session, stats.events)
-        except Exception:
-            logger.exception("Persisting search results failed for {}", slug)
+        _spawn(_persist_search_items(slug, adapter, items))
 
     return slug, results, error
 
@@ -588,7 +704,7 @@ async def federated_search(
         elif filters.kind == ListingKind.REAL_ESTATE:
             stmt = stmt.where(Source.kind == SourceKind.REAL_ESTATE.value)
         else:
-            stmt = stmt.where(Source.kind != SourceKind.REAL_ESTATE.value)
+            stmt = stmt.where(Source.kind.not_in((SourceKind.REAL_ESTATE.value, SourceKind.CHAIN.value)))
         targets = list((await session.execute(stmt)).scalars())
 
     gathered = await asyncio.gather(

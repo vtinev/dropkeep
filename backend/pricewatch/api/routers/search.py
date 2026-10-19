@@ -49,7 +49,7 @@ async def _target_slugs(session: Session, sources: str | None, kind: str | None)
     elif kind == ListingKind.REAL_ESTATE.value:
         stmt = stmt.where(Source.kind == SourceKind.REAL_ESTATE.value)
     else:
-        stmt = stmt.where(Source.kind != SourceKind.REAL_ESTATE.value)
+        stmt = stmt.where(Source.kind.not_in((SourceKind.REAL_ESTATE.value, SourceKind.CHAIN.value)))
     return list((await session.execute(stmt)).scalars())
 
 

@@ -19,6 +19,12 @@ from loguru import logger
 from pricewatch.config import settings
 
 _AVAILABILITY_TTL = 60.0
+# A server that lists models but errors on every call (wrong model id, model
+# not loaded) passes the health check. After this many failures in a row, stop
+# calling that endpoint for a while so callers fall back instantly instead of
+# paying for dozens of doomed requests per refresh.
+_BREAKER_THRESHOLD = 3
+_BREAKER_COOLDOWN = 300.0
 
 
 class OllamaClient:
@@ -28,6 +34,23 @@ class OllamaClient:
         self._available: bool | None = None
         self._checked_at = 0.0
         self._models: list[str] = []
+        self._failures: dict[str, int] = {}
+        self._open_until: dict[str, float] = {}
+
+    def _breaker_open(self, kind: str) -> bool:
+        return time.monotonic() < self._open_until.get(kind, 0.0)
+
+    def _record(self, kind: str, ok: bool) -> None:
+        if ok:
+            self._failures[kind] = 0
+            return
+        self._failures[kind] = self._failures.get(kind, 0) + 1
+        if self._failures[kind] >= _BREAKER_THRESHOLD and not self._breaker_open(kind):
+            self._open_until[kind] = time.monotonic() + _BREAKER_COOLDOWN
+            logger.warning(
+                "{} {} failed {} times in a row; using fallbacks for {:.0f}s",
+                self.provider, kind, self._failures[kind], _BREAKER_COOLDOWN,
+            )
 
     @property
     def provider(self) -> str:
@@ -54,6 +77,8 @@ class OllamaClient:
         self._available = None
         self._checked_at = 0.0
         self._models = []
+        self._failures = {}
+        self._open_until = {}
 
     # -- availability ----------------------------------------------------
     async def available(self, force: bool = False) -> bool:
@@ -103,7 +128,7 @@ class OllamaClient:
         Returns None when the model is unavailable or the output is unusable, so
         callers must always have a fallback path.
         """
-        if not await self.available():
+        if self._breaker_open("generate") or not await self.available():
             return None
         model = model or settings.llm_model
         if self.provider == "lm_studio":
@@ -142,7 +167,11 @@ class OllamaClient:
 
         async with self._semaphore:
             try:
-                async with httpx.AsyncClient(timeout=settings.llm_timeout_seconds) as client:
+                # httpx's timeout is per network step, so a server that trickles
+                # bytes can hold this slot forever; enforce a total deadline.
+                async with asyncio.timeout(settings.llm_timeout_seconds), httpx.AsyncClient(
+                    timeout=settings.llm_timeout_seconds
+                ) as client:
                     resp = await client.post(f"{self.url}{endpoint}", json=payload, headers=self.headers)
                     resp.raise_for_status()
                     data = resp.json()
@@ -152,8 +181,10 @@ class OllamaClient:
                         else data.get("response", "")
                     )
             except Exception as exc:
-                logger.warning("LLM generate failed ({}): {}", model, exc)
+                self._record("generate", ok=False)
+                logger.warning("LLM generate failed ({}): {!r}", model, exc)
                 return None
+        self._record("generate", ok=True)
 
         if not body:
             return None
@@ -172,22 +203,28 @@ class OllamaClient:
 
     async def embed(self, texts: list[str], model: str | None = None) -> list[list[float]] | None:
         """Batch embeddings. None means unavailable - caller uses the local fallback."""
-        if not texts or not await self.available():
+        if not texts or self._breaker_open("embed") or not await self.available():
             return None
         model = model or settings.embed_model
         async with self._semaphore:
             try:
-                async with httpx.AsyncClient(timeout=settings.llm_timeout_seconds) as client:
+                async with asyncio.timeout(settings.llm_timeout_seconds), httpx.AsyncClient(
+                    timeout=settings.llm_timeout_seconds
+                ) as client:
                     endpoint = "/v1/embeddings" if self.provider == "lm_studio" else "/api/embed"
                     resp = await client.post(f"{self.url}{endpoint}", json={"model": model, "input": texts}, headers=self.headers)
                     resp.raise_for_status()
                     data = resp.json()
                     if self.provider == "lm_studio":
-                        return [row["embedding"] for row in sorted(data.get("data", []), key=lambda row: row.get("index", 0))]
-                    return data.get("embeddings")
+                        vectors = [row["embedding"] for row in sorted(data.get("data", []), key=lambda row: row.get("index", 0))]
+                    else:
+                        vectors = data.get("embeddings")
             except Exception as exc:
-                logger.warning("Embedding failed ({}): {}", model, exc)
+                self._record("embed", ok=False)
+                logger.warning("Embedding failed ({}): {!r}", model, exc)
                 return None
+        self._record("embed", ok=True)
+        return vectors
 
     async def pull(self, model: str) -> bool:
         """Pull a model (used by `pricewatch llm setup`)."""

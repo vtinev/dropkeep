@@ -13,7 +13,15 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from loguru import logger
 
-from pricewatch.api.routers import analytics, catalog, search, sources, system, watches
+from pricewatch.api.routers import (
+    analytics,
+    catalog,
+    promotions,
+    search,
+    sources,
+    system,
+    watches,
+)
 from pricewatch.config import settings
 from pricewatch.core.db import dispose_engine, init_db, session_scope
 
@@ -154,6 +162,7 @@ for router in (
     watches.router,
     sources.router,
     analytics.router,
+    promotions.router,
     system.router,
 ):
     app.include_router(router, prefix=API_PREFIX)

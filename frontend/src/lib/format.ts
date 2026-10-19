@@ -32,9 +32,14 @@ export function pct(value: number | null | undefined, digits = 1): string {
 }
 
 /** Compact relative time: the exact timestamp is rarely what you want here. */
+/** The API stores UTC without a zone suffix; without this, browsers read it as local time. */
+export function parseApiDate(iso: string): Date {
+  return new Date(/T\d{2}:\d{2}/.test(iso) && !/(Z|[+-]\d{2}:?\d{2})$/.test(iso) ? `${iso}Z` : iso)
+}
+
 export function ago(iso: string | null | undefined): string {
   if (!iso) return 'never'
-  const then = new Date(iso).getTime()
+  const then = parseApiDate(iso).getTime()
   const seconds = Math.round((Date.now() - then) / 1000)
   if (Number.isNaN(seconds)) return '—'
   if (seconds < 60) return 'just now'

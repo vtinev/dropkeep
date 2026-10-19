@@ -19,6 +19,7 @@ from loguru import logger
 
 from pricewatch.config import settings
 from pricewatch.core.db import session_scope
+from pricewatch.core.enums import WatchType
 from pricewatch.core.models import Watch, utcnow
 from pricewatch.notify.digest import send_digest
 from pricewatch.notify.telegram import flush_outbox
@@ -96,19 +97,37 @@ async def sync_watch_jobs() -> int:
                 )
             ).scalars()
         )
-        wanted = {
-            f"{WATCH_JOB_PREFIX}{w.id}": max(10, w.check_interval_minutes) for w in watches
-        }
+        # job id -> (watch id, trigger, run immediately on creation)
+        wanted: dict[str, tuple[int, Any, bool]] = {}
+        for w in watches:
+            if w.type == WatchType.PROMOTION.value:
+                from pricewatch.promos.watch import triggers
+
+                try:
+                    promo_triggers = triggers(w)
+                except Exception:
+                    logger.exception("Promotion watch {} has an invalid schedule", w.id)
+                    continue
+                # Promotion watches fire at the user's chosen times only.
+                for i, trigger in enumerate(promo_triggers):
+                    suffix = f":{i}" if i else ""
+                    wanted[f"{WATCH_JOB_PREFIX}{w.id}{suffix}"] = (w.id, trigger, False)
+                continue
+            minutes = max(10, w.check_interval_minutes)
+            wanted[f"{WATCH_JOB_PREFIX}{w.id}"] = (
+                w.id,
+                IntervalTrigger(minutes=minutes, jitter=int(minutes * 6)),
+                True,
+            )
 
     for job in list(scheduler.get_jobs()):
         if job.id.startswith(WATCH_JOB_PREFIX) and job.id not in wanted:
             job.remove()
 
-    for job_id, minutes in wanted.items():
-        watch_id = int(job_id.removeprefix(WATCH_JOB_PREFIX))
+    for job_id, (watch_id, trigger, immediate) in wanted.items():
         existing = scheduler.get_job(job_id)
-        trigger = IntervalTrigger(minutes=minutes, jitter=int(minutes * 6))
         if existing is None:
+            extra = {"next_run_time": utcnow()} if immediate else {}
             scheduler.add_job(
                 _run_watch_job,
                 trigger=trigger,
@@ -116,7 +135,7 @@ async def sync_watch_jobs() -> int:
                 args=[watch_id],
                 name=f"watch {watch_id}",
                 # Stagger first runs so restarting does not fire every watch at once.
-                next_run_time=utcnow(),
+                **extra,
             )
         else:
             existing.reschedule(trigger=trigger)
