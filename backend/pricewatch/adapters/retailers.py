@@ -61,7 +61,14 @@ class _RetailerAdapter(BaseAdapter):
         match = _SKU.search(url)
         matched_id = next((value for value in match.groups() if value), None) if match else None
         external_id = sku or matched_id or P.id_from_url(url)
-        image = P.select_attr(node, _IMAGE, "src") or P.select_attr(node, _IMAGE, "data-src")
+        image = (
+            P.select_attr(node, _IMAGE, "data-src")
+            or P.select_attr(node, _IMAGE, "data-aload")
+            or P.select_attr(node, _IMAGE, "src")
+        )
+        # Some shops render a loader until a separate request supplies the photo.
+        if image and re.search(r"/loading\d*\.gif(?:\?|$)", image, re.I):
+            image = None
         return RawItem(
             external_id=str(external_id),
             url=url,

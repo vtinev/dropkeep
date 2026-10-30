@@ -49,7 +49,7 @@ def _item_from_box(tree: HTMLParser, box: Node) -> RawItem | None:
     data = _metadata(tree, product_id).get("item") or {}
 
     title = P.select_text(box, ".name h2") or str(data.get("item_name") or "")
-    detail_url = P.select_attr(box, "a.ak-info.hidden-xs || a.ak-info", "href")
+    detail_url = P.select_attr(box, "a.ak-info.hidden-xs || a.ak-info || .name h2 a", "href")
     if not title or not detail_url:
         return None
 

@@ -1,25 +1,36 @@
 import { ExternalLink, EyeOff, ImageOff, MapPin, Plus } from 'lucide-react'
+import { useState } from 'react'
 import type { SearchResult } from '@/lib/api'
 import { CONDITION_LABELS, cn, money } from '@/lib/format'
 import { Badge, Button } from '@/components/ui'
 import { Link } from '@/lib/router'
 
 function Thumb({ src, alt }: { src: string | null; alt: string }) {
+  const [loaded, setLoaded] = useState(false)
+  const [failed, setFailed] = useState(false)
+  // Older stored results can still contain a shop's loading placeholder.
+  const hasImage = src && !/\/loading\d*\.gif(?:\?|$)/i.test(src) && !failed
   return (
     <div className="relative aspect-square w-full shrink-0 overflow-hidden rounded-t-[var(--radius-card)] bg-[var(--bg-subtle)]">
-      {src ? (
-        <img
-          src={src}
-          alt={alt}
-          loading="lazy"
-          className="absolute inset-0 h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
-          onError={(e) => {
-            e.currentTarget.style.display = 'none'
-          }}
-        />
+      {hasImage ? (
+        <>
+          {!loaded && <div role="status" className="product-image-loading absolute inset-0 flex flex-col items-center justify-center gap-3">
+            <span aria-hidden="true" className="product-image-loader"><i /><i /><i /></span>
+            <span className="text-[11px] tracking-wide muted">Loading image</span>
+          </div>}
+          <img
+            src={src}
+            alt={alt}
+            loading="lazy"
+            className={`absolute inset-0 h-full w-full object-contain transition-[opacity,transform] duration-300 group-hover:scale-[1.03] ${loaded ? 'opacity-100' : 'opacity-0'}`}
+            onLoad={() => setLoaded(true)}
+            onError={() => setFailed(true)}
+          />
+        </>
       ) : (
-        <div className="grid h-full place-items-center faint">
-          <ImageOff size={22} />
+        <div className="flex h-full flex-col items-center justify-center gap-3 faint">
+          <ImageOff size={24} strokeWidth={1.25} aria-hidden="true" />
+          <span className="text-[11px]">Image unavailable</span>
         </div>
       )}
     </div>
@@ -43,7 +54,7 @@ export function ResultCard({
   return (
     <article className="surface group flex flex-col overflow-hidden transition-shadow hover:shadow-[var(--shadow-pop)]">
       <a href={result.url} target="_blank" rel="noreferrer noopener">
-        <Thumb src={result.image_url} alt={result.title} />
+        <Thumb key={result.image_url} src={result.image_url} alt={result.title} />
       </a>
 
       <div className="flex flex-1 flex-col gap-2 p-3.5">
