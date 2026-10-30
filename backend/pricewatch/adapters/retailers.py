@@ -18,6 +18,7 @@ from pricewatch.adapters.base import BaseAdapter, SourceSpec
 from pricewatch.core.enums import Condition, FetchTier, SourceKind
 from pricewatch.core.schemas import Filters, RawItem
 from pricewatch.scraping import parse as P
+from pricewatch.scraping.fetcher import default_headers
 
 _CARD_SELECTORS = (
     '[itemtype*="schema.org/Product"], [itemtype*="Product"], '
@@ -154,6 +155,28 @@ class ArdesAdapter(_RetailerAdapter):
 class JarComputersAdapter(_RetailerAdapter):
     spec = SourceSpec(slug="jarcomputers", name="JAR Computers", kind=SourceKind.RETAILER, base_url="https://www.jarcomputers.com", default_tier=FetchTier.HTTP, schedule_minutes=240, notes="Large public catalogue; conservative request schedule.")
     search_template = "https://www.jarcomputers.com/search?q={query}&page={page}"
+
+    async def search(self, query: str, filters: Filters) -> AsyncIterator[RawItem]:
+        async for item in super().search(query, filters):
+            if item.image_url is None:
+                # Match the shop's AJAX photo lookup. Include the SKU in the URL
+                # because the shared response cache is keyed by URL, not POST body.
+                result = await self.fetch(
+                    f"{self.spec.base_url}/ajax/product_details?code={quote_plus(item.external_id)}",
+                    method="POST",
+                    data={"code": item.external_id},
+                    headers={**default_headers(item.url), "X-Requested-With": "XMLHttpRequest"},
+                    escalate=False,
+                )
+                if result.ok:
+                    try:
+                        data = result.json()
+                    except ValueError:
+                        data = None
+                    image = data.get("thumb") if isinstance(data, dict) else None
+                    if isinstance(image, str) and image.strip():
+                        item.image_url = P.absolute_url(self.spec.base_url, image)
+            yield item
 
 
 class PlesioAdapter(_RetailerAdapter):
