@@ -1,0 +1,2 @@
+# Optional transport; the core application remains installed from uv.lock.
+pywebpush==2.5.0

@@ -238,3 +238,64 @@
   background: var(--surface);
   color: var(--text);
 }
+
+/* Property map: area clusters and single-listing price labels. The icon box is
+   0x0 at the point; the label centres itself on it. */
+/* Muted base map so the markers carry the colour. */
+.pw-tiles {
+  filter: grayscale(0.85) brightness(1.04) contrast(0.92);
+}
+.pw-marker {
+  background: none;
+  border: 0;
+}
+.pw-cluster,
+.pw-price {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  white-space: nowrap;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+  transition: transform 120ms ease;
+}
+.pw-cluster {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  background: #123f7a;
+  color: #fff;
+  font-size: 12px;
+}
+.pw-cluster-md {
+  width: 36px;
+  height: 36px;
+  font-size: 13px;
+}
+.pw-cluster-lg {
+  width: 44px;
+  height: 44px;
+  font-size: 13px;
+}
+.pw-cluster-city {
+  background: #6b7280;
+  border-style: dashed;
+}
+.pw-price {
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: #fff;
+  color: #1e2a4a;
+  font-size: 12.5px;
+  border: 1px solid rgb(0 0 0 / 0.12);
+}
+.pw-cluster:hover,
+.pw-price:hover {
+  transform: translate(-50%, -50%) scale(1.08);
+}

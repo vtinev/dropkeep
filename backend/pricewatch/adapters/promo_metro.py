@@ -9,7 +9,7 @@ Verified against the live sites, 2026-10:
   - ``/searchdiscover/articlesearch/search?storeId=00010&country=BG&language=bg-BG
     &query=*&filter=promotion:true&rows=100&page=N`` -> ``resultIds`` (variant ids
     such as ``BTY-X3486380032``), ``amount`` and ``totalPages``. ~370 promoted
-    articles, so four pages.
+    articles in 2026-10, 659 (seven pages) by 2026-11.
   - ``/evaluate.article.v1/betty-variants?storeIds=00010&country=BG&locale=bg-BG
     &ids=..&ids=..`` -> article details per store (max 40 ids per call): name,
     brand, image, category paths and ``sellingPriceInfo`` with the VAT-inclusive
@@ -24,6 +24,10 @@ Verified against the live sites, 2026-10:
   &collection_id=6377&metatags[]=channel=website`` -> name, viewer URL
   (catalogues.metro.bg, a Publitas custom domain), cover, validFrom/validTo.
   Publitas ``data.json`` adds the PDF link and page count for the newest few.
+* Brochure products: the catalogues carry many products the shop's promotion
+  search never lists (about half of the weekly food and fish brochures). The
+  PDFs have a real text layer, so `promos.brochure_extract` reads them with
+  `_metro_brochure` (positions, no model), once per PDF.
 """
 
 from __future__ import annotations
@@ -31,9 +35,12 @@ from __future__ import annotations
 import json
 from collections.abc import AsyncIterator
 from datetime import date, datetime
-from typing import Any
-from zoneinfo import ZoneInfo
+from typing import TYPE_CHECKING, Any
 
+from loguru import logger
+
+from pricewatch.adapters import _metro_brochure
+from pricewatch.adapters._dates import SOFIA
 from pricewatch.adapters._promo import ChainAdapter
 from pricewatch.adapters.base import SourceSpec
 from pricewatch.adapters.promo_billa import parse_publitas_data, publitas_data_url
@@ -41,18 +48,21 @@ from pricewatch.core.enums import SourceKind
 from pricewatch.promos.schemas import BrochureItem, PromoItem
 from pricewatch.scraping import parse as P
 
+if TYPE_CHECKING:
+    from pricewatch.core.models import Brochure
+
 BASE = "https://www.metro.bg"
 SHOP = "https://shop.metro.bg"
 STORE_ID = "00010"
 ROWS = 100
-MAX_PAGES = 6
+# Safety cap only; the count grows with seasonal ranges (659 articles in 2026-11).
+MAX_PAGES = 20
 BATCH = 40  # the variants API rejects more than 40 ids per call
 MAX_PUBLITAS = 8
 CATALOG_API = (
     "https://components.me-catalogues.metronom.com/api/catalog-filter?resolution=600"
     "&feeds=metro-blghariia&collection_id=6377&metatags[]=channel=website"
 )
-_SOFIA = ZoneInfo("Europe/Sofia")
 # Category trees that duplicate the merchandise tree; prefer the real one.
 _SECONDARY_TREES = ("ownBrands", "bigCustomerBasket")
 
@@ -99,7 +109,7 @@ def _local_date(raw: str | None) -> date | None:
         return None
     if moment.tzinfo is None:
         return moment.date()
-    return moment.astimezone(_SOFIA).date()
+    return moment.astimezone(SOFIA).date()
 
 
 def _category(categories: list[dict]) -> str | None:
@@ -171,7 +181,7 @@ def _bundle_item(
         url=f"{SHOP}/shop/pv/{article_id}/{variant_no}/{bundle_no}",
         image_url=bundle.get("imageUrl") or None,
         price=price,
-        old_price=old_price if old_price and old_price > price else None,
+        old_price=old_price,
         currency=spi.get("currency") or "EUR",
         unit=f"{size} бр." if size and size > 1 else None,
         brand=brand,
@@ -187,17 +197,14 @@ def _bundle_item(
     )
 
 
-def parse_catalogs(text: str | dict, today: date | None = None) -> list[BrochureItem]:
+def parse_catalogs(text: str | dict) -> list[BrochureItem]:
     data = _load(text)
-    today = today or date.today()
     out: list[BrochureItem] = []
     for item in (data or {}).get("items") or [] if isinstance(data, dict) else []:
         url, name = item.get("url"), P.clean_text(item.get("name"))
         if not url or not name or not item.get("id"):
             continue
         valid_to = _local_date(item.get("validTo"))
-        if valid_to and valid_to < today:
-            continue
         out.append(
             BrochureItem(
                 chain="metro",
@@ -228,12 +235,31 @@ class MetroPromoAdapter(ChainAdapter):
         ),
     )
     chains = ("metro",)
+    extract_brochure_items = True
+    brochure_reader = "text"
+    # The long-running HoReCa catalogue is ~100 MB (124 pages).
+    brochure_pdf_max_bytes = 200 * 1024 * 1024
+
+    def brochure_text_items(self, brochure: Brochure, pdf: bytes) -> tuple[list[PromoItem], int]:
+        pages = _metro_brochure.pdf_pages(pdf)
+        items = _metro_brochure.brochure_items(
+            pages,
+            chain=brochure.chain,
+            brochure_key=brochure.external_id.removeprefix(f"{brochure.chain}:"),
+            brochure_id=brochure.id,
+            url=brochure.url,
+            valid_from=brochure.valid_from,
+            valid_to=brochure.valid_to,
+        )
+        return items, len(pages)
 
     async def promotions(self) -> AsyncIterator[PromoItem]:
         first = await self.fetch(search_url(1))
         if not first.ok:
             return
         ids, pages = parse_search(first.text)
+        if pages > MAX_PAGES:
+            logger.warning("metro: {} result pages, reading only {}", pages, MAX_PAGES)
         for page in range(2, min(pages, MAX_PAGES) + 1):
             res = await self.fetch(search_url(page))
             if res.ok:

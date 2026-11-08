@@ -26,6 +26,7 @@ from urllib.parse import quote
 
 from selectolax.parser import HTMLParser, Node
 
+from pricewatch.adapters._dates import date_range, today
 from pricewatch.adapters._promo import ChainAdapter
 from pricewatch.adapters.base import SourceSpec
 from pricewatch.core.enums import SourceKind
@@ -36,46 +37,8 @@ BASE = "https://burlex.bg"
 OFFERS_URL = f"{BASE}/{quote('бурлекс-оферти')}/"
 BROCHURES_API = f"{BASE}/wp-json/wp/v2/brochures?per_page=10"
 
-# "08.10. - 21.10.2026", "15.10 – 21.10.2026", "от 20.10 до 26.10", "20.10.2026 - 26.10.2026"
-_RANGE_RE = re.compile(
-    r"(\d{1,2})\.(\d{1,2})\.?(?:(\d{4})|(?=\D|$))\s*(?:г\.)?\s*(?:-|–|—|до)\s*"
-    r"(\d{1,2})\.(\d{1,2})\.?(\d{4})?"
-)
 _PDF_RE = re.compile(r'"source":"([^"]+?\.pdf)"')
 _OG_IMAGE_RE = re.compile(r'<meta property="og:image" content="([^"]+)"')
-
-
-def nearest_date(day: int, month: int, ref: date) -> date | None:
-    """A day.month without a year, placed in whichever year is closest to `ref`."""
-    candidates = []
-    for year in (ref.year - 1, ref.year, ref.year + 1):
-        try:
-            candidates.append(date(year, month, day))
-        except ValueError:
-            continue
-    return min(candidates, key=lambda d: abs((d - ref).days)) if candidates else None
-
-
-def parse_date_range(text: str | None, ref: date | None = None) -> tuple[date | None, date | None]:
-    """Bulgarian brochure ranges; a missing year comes from the other end or `ref`."""
-    m = _RANGE_RE.search(text or "")
-    if not m:
-        return None, None
-    d1, m1, y1, d2, m2, y2 = m.groups()
-    ref = ref or date.today()
-    try:
-        end = date(int(y2), int(m2), int(d2)) if y2 else nearest_date(int(d2), int(m2), ref)
-        if end is None:
-            return None, None
-        if y1:
-            start = date(int(y1), int(m1), int(d1))
-        else:
-            start = date(end.year, int(m1), int(d1))
-            if start > end:  # "28.12 - 03.01.2027"
-                start = date(end.year - 1, int(m1), int(d1))
-    except ValueError:
-        return None, None
-    return start, end
 
 
 def _post_id(card: Node) -> str | None:
@@ -86,7 +49,7 @@ def _post_id(card: Node) -> str | None:
 
 
 def parse_offers(html: str, ref: date | None = None) -> list[PromoItem]:
-    ref = ref or date.today()
+    ref = ref or today()
     tree = HTMLParser(html)
     out: list[PromoItem] = []
     seen: set[str] = set()
@@ -98,7 +61,7 @@ def parse_offers(html: str, ref: date | None = None) -> list[PromoItem]:
             continue  # recipes and other grids share the card markup but carry no price
         price, currency = P.parse_price(new_price)
         old_price, _ = P.parse_price(P.select_text(card, ".green-bubble"))
-        start, end = parse_date_range(
+        start, end = date_range(
             f"{P.select_text(card, '.wpgb-block-2')} - {P.select_text(card, '.wpgb-block-3')}", ref
         )
         external_id = f"{post_id}-{start.isoformat()}" if start else post_id
@@ -140,7 +103,7 @@ def parse_brochures_api(text: str, ref: date | None = None) -> list[BrochureItem
         content = ((post.get("content") or {}).get("rendered") or "").replace("\\/", "/")
         pdf = _PDF_RE.search(content)
         og = _OG_IMAGE_RE.search(post.get("yoast_head") or "")
-        start, end = parse_date_range(title, ref)
+        start, end = date_range(title, ref)
         out.append(
             BrochureItem(
                 chain="burlex",
@@ -166,9 +129,12 @@ class BurlexAdapter(ChainAdapter):
         schedule_minutes=360,
         cache_ttl_seconds=3600,
         notes="Weekly offers page (server-rendered WP Grid Builder cards) + brochures via the "
-        "public WP REST API. 2 requests per run.",
+        "public WP REST API. 2 requests per run. The brochure PDF (image-only) is read by "
+        "the vision model in a separate job, since the offers page lists only ~10 of its "
+        "~300 products.",
     )
     chains = ("burlex",)
+    extract_brochure_items = True
 
     async def promotions(self) -> AsyncIterator[PromoItem]:
         res = await self.fetch(OFFERS_URL)

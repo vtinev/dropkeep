@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 import sqlalchemy as sa
@@ -38,11 +39,10 @@ async def sync_sources(session: AsyncSession) -> int:
     fields are overwritten, so re-syncing never undoes a deliberate change.
     """
     created = 0
+    existing = {source.slug: source for source in (await session.execute(sa.select(Source))).scalars()}
     for adapter in all_adapters().values():
         spec = adapter.spec
-        source = (
-            await session.execute(sa.select(Source).where(Source.slug == spec.slug))
-        ).scalar_one_or_none()
+        source = existing.get(spec.slug)
         if source is None:
             source = Source(
                 slug=spec.slug,
@@ -73,43 +73,6 @@ async def sync_sources(session: AsyncSession) -> int:
             }
     await session.flush()
     return created
-
-
-async def normalize_property_catalog(session: AsyncSession) -> int:
-    """Upgrade older portal-specific property labels to canonical filters."""
-    from pricewatch.adapters._bg_realestate import (
-        canonical_property_type,
-        rooms_from_digit,
-        rooms_from_word,
-        utility_availability,
-    )
-
-    listings = list(
-        (
-            await session.execute(
-                sa.select(Listing).where(Listing.kind == ListingKind.REAL_ESTATE.value)
-            )
-        ).scalars()
-    )
-    changed = 0
-    for listing in listings:
-        source_type = listing.property_type
-        canonical = canonical_property_type(source_type or listing.title)
-        rooms = listing.rooms or rooms_from_digit(source_type) or rooms_from_word(source_type)
-        if canonical and canonical != listing.property_type:
-            listing.attrs = {**(listing.attrs or {}), "property_type_source": source_type}
-            listing.property_type = canonical
-            changed += 1
-        if rooms and rooms != listing.rooms:
-            listing.rooms = rooms
-            changed += 1
-        if (canonical or listing.property_type) == "plot":
-            utilities = utility_availability(listing.title, listing.description, listing.attrs)
-            known = {f"has_{name}": value for name, value in utilities.items() if value is not None}
-            if known and any((listing.attrs or {}).get(key) != value for key, value in known.items()):
-                listing.attrs = {**(listing.attrs or {}), **known}
-                changed += 1
-    return changed
 
 
 async def normalize_offer_conditions(session: AsyncSession) -> int:
@@ -148,23 +111,37 @@ async def _collect(
     adapter: BaseAdapter, query: str | None, filters: Filters, use_search: bool
 ) -> tuple[list[RawItem], str | None]:
     items: list[RawItem] = []
+    seen: set[str] = set()
     error: str | None = None
     try:
-        generator = (
-            adapter.search(query, filters) if (use_search and query) else adapter.crawl(query, filters)
-        )
-        async for item in generator:
-            if filters.has_water or filters.has_electricity:
-                from pricewatch.adapters._bg_realestate import utility_availability
+        # Portals search one property type at a time; several types run in turn.
+        for part in filters.per_property_type():
+            collected = 0
+            generator = (
+                adapter.search(query, part) if (use_search and query) else adapter.crawl(query, part)
+            )
+            async for item in generator:
+                if part.has_water or part.has_electricity:
+                    from pricewatch.adapters._bg_realestate import utility_availability
 
-                utilities = utility_availability(item.title, item.description, item.attrs)
-                if filters.has_water and utilities["water"] is not True:
+                    utilities = utility_availability(item.title, item.description, item.attrs)
+                    if part.has_water and utilities["water"] is not True:
+                        continue
+                    if part.has_electricity and utilities["electricity"] is not True:
+                        continue
+                if part.region:
+                    from pricewatch.core.property_locations import matches_location
+
+                    if not matches_location(item, part.region, part.city):
+                        continue
+                    item.attrs["region"] = part.region
+                if item.url in seen:
                     continue
-                if filters.has_electricity and utilities["electricity"] is not True:
-                    continue
-            items.append(item)
-            if len(items) >= filters.limit:
-                break
+                seen.add(item.url)
+                items.append(item)
+                collected += 1
+                if collected >= part.limit:
+                    break
     except Exception as exc:
         logger.exception("Adapter {} raised during collection", adapter.slug)
         error = f"{type(exc).__name__}: {exc}"
@@ -287,7 +264,7 @@ async def run_source(
             return {"error": f"no source row for '{slug}'"}
         if not source.enabled and trigger == "schedule":
             return {"skipped": "disabled"}
-        if source.cooldown_until and source.cooldown_until > utcnow() and trigger == "schedule":
+        if trigger == "schedule" and source.in_cooldown:
             return {"skipped": "cooldown"}
 
         _apply_rate_limit(source)
@@ -515,83 +492,6 @@ async def refresh_product_watch(watch_id: int) -> dict[str, Any]:
     return {"watch_id": watch_id, "refreshed": refreshed, "events": event_count}
 
 
-async def run_property_refresh(slugs: list[str], filters: Filters) -> list[dict[str, Any]]:
-    """One-off property browse refresh without creating a permanent watch."""
-    results = []
-    for slug in slugs:
-        results.append(
-            await run_source(
-                slug,
-                filters=filters,
-                trigger="manual",
-                use_search=False,
-            )
-        )
-    return results
-
-
-async def refresh_watched_offers(limit: int = 100) -> dict[str, Any]:
-    """Re-fetch the offer pages behind product watches.
-
-    Only watched products are refreshed - this is what keeps Amazon requests
-    down to a handful per day instead of a crawl.
-    """
-    async with session_scope() as session:
-        product_ids = list(
-            (
-                await session.execute(
-                    sa.select(Watch.product_id).where(
-                        Watch.enabled.is_(True),
-                        Watch.type == WatchType.PRODUCT.value,
-                        Watch.product_id.is_not(None),
-                    )
-                )
-            ).scalars()
-        )
-        if not product_ids:
-            return {"refreshed": 0}
-        rows = list(
-            (
-                await session.execute(
-                    sa.select(Offer.id, Offer.url, Source.slug)
-                    .join(Source, Source.id == Offer.source_id)
-                    .where(
-                        Offer.product_id.in_(product_ids),
-                        Offer.is_active.is_(True),
-                        Source.enabled.is_(True),
-                    )
-                    .limit(limit)
-                )
-            ).all()
-        )
-
-    refreshed = 0
-    events = []
-    for row in rows:
-        adapter = get_adapter(row.slug)
-        if adapter is None:
-            continue
-        try:
-            item = await adapter.fetch_item(row.url)
-        except Exception:
-            logger.exception("fetch_item failed for {}", row.url)
-            continue
-        if item is None:
-            continue
-        async with session_scope() as session:
-            source = await get_source(session, row.slug)
-            if source is None:
-                continue
-            stats = await pipeline.ingest(session, source, [item], None)
-            events.extend(stats.events)
-            refreshed += 1
-
-    if events:
-        async with session_scope() as session:
-            await evaluate_events(session, events)
-    return {"refreshed": refreshed, "events": len(events)}
-
-
 # --------------------------------------------------------------------------
 # Federated live search
 # --------------------------------------------------------------------------
@@ -617,6 +517,9 @@ def _to_result(item: RawItem, source: Source, query: str = "") -> SearchResult:
         seller=item.seller,
         posted_at=item.posted_at,
         relevance_score=search_relevance(query, item.title),
+        last_seen_at=utcnow(),
+        shipping_eur=float(shipping_eur) if shipping_eur is not None else None,
+        source_attention=source.needs_attention,
     )
 
 
@@ -759,8 +662,13 @@ async def housekeeping() -> dict[str, Any]:
 
     async with _write_lock, session_scope() as session:
         pruned = await prune_promotions(session)
+        from pricewatch.core.models import Brochure
+        from pricewatch.promos.brochure_extract import prune_images
 
-    purged = cache.purge()
+        kept = set((await session.execute(sa.select(Brochure.id))).scalars())
+    pruned["brochure_image_dirs"] = await asyncio.to_thread(prune_images, kept)
+
+    purged = await asyncio.to_thread(cache.purge)
     backup = await backup_database()
     return {
         "stale_offers": stale_offers,
@@ -820,30 +728,62 @@ async def recover_stale_runs(hours: int = 2) -> int:
 
 
 async def backup_database(keep: int = 14) -> str | None:
-    """Copy the SQLite file to data/backups and retain the newest `keep`."""
-    import shutil
+    """Publish a verified SQLite backup, including committed WAL transactions."""
+    import os
+    import sqlite3
+    import tempfile
+    import time
+    from contextlib import closing
     from datetime import datetime
 
+    from pricewatch.core.db import get_engine
+
+    if keep < 1:
+        raise ValueError("keep must be positive")
     if not settings.is_sqlite:
         return None
-    db_path = settings.data_dir / "pricewatch.db"
+    database = get_engine().url.database
+    if not database or database == ":memory:":
+        return None
+    db_path = Path(database).resolve()
     if not db_path.exists():
         return None
     backups = settings.data_dir / "backups"
     backups.mkdir(exist_ok=True, mode=0o700)
     backups.chmod(0o700)
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     target = backups / f"pricewatch-{stamp}.db"
-    try:
-        # VACUUM INTO produces a consistent copy even while WAL writes continue.
-        from pricewatch.core.db import get_engine
 
-        async with get_engine().begin() as conn:
-            await conn.exec_driver_sql(f"VACUUM INTO '{target}'")
-    except Exception as exc:
-        logger.warning("VACUUM INTO failed ({}), falling back to file copy", exc)
-        shutil.copy2(db_path, target)
-    target.chmod(0o600)
+    def copy_and_verify() -> None:
+        fd, filename = tempfile.mkstemp(prefix=".backup-", suffix=".db", dir=backups)
+        os.close(fd)
+        temporary = Path(filename)
+        deadline = time.monotonic() + 60
+
+        def progress(_status, _remaining, _total):
+            if time.monotonic() > deadline:
+                raise TimeoutError("SQLite backup exceeded 60 seconds")
+
+        try:
+            with (
+                closing(sqlite3.connect(f"{db_path.as_uri()}?mode=ro", uri=True)) as source,
+                closing(sqlite3.connect(temporary)) as destination,
+            ):
+                source.backup(destination, pages=256, progress=progress, sleep=0.05)
+                destination.execute("PRAGMA journal_mode=DELETE")
+                if destination.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+                    raise RuntimeError("Backup failed SQLite integrity check")
+                if destination.execute("PRAGMA foreign_key_check").fetchone():
+                    raise RuntimeError("Backup contains foreign key violations")
+            with temporary.open("rb") as handle:
+                os.fsync(handle.fileno())
+            temporary.replace(target)
+        finally:
+            temporary.unlink(missing_ok=True)
+            Path(f"{temporary}-wal").unlink(missing_ok=True)
+            Path(f"{temporary}-shm").unlink(missing_ok=True)
+
+    await asyncio.to_thread(copy_and_verify)
 
     existing = sorted(backups.glob("pricewatch-*.db"), key=lambda p: p.stat().st_mtime, reverse=True)
     for old in existing[keep:]:

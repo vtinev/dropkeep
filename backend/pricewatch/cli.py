@@ -248,6 +248,18 @@ def adapter_run(slug: str, query: str = typer.Option(None, "-q")) -> None:
     console.print(result)
 
 
+@adapter_app.command("extract-brochures")
+def adapter_extract_brochures(
+    brochure_id: int = typer.Option(None, "--id", help="One brochure row id (re-reads it)"),
+    limit: int = typer.Option(2, "--limit", help="Unread brochures to process"),
+) -> None:
+    """Read products out of brochure PDFs with the vision model (Burlex)."""
+    from pricewatch.promos.brochure_extract import extract_brochure, extract_pending
+
+    result = _run(extract_brochure(brochure_id) if brochure_id else extract_pending(limit))
+    console.print(result)
+
+
 # --------------------------------------------------------------------------
 # LLM
 # --------------------------------------------------------------------------
@@ -261,11 +273,17 @@ def llm_status() -> None:
         return await describe_backend()
 
     info = _run(work())
+    from pricewatch.llm.client import llm
+
+    label = "LM Studio" if llm.provider == "lm_studio" else "Ollama"
     if info["ollama_available"]:
-        console.print(f"[green]Ollama reachable at {settings.ollama_url}[/green]")
+        console.print(f"[green]{label} reachable at {llm.url}[/green]")
         console.print(f"Models: {', '.join(info['installed_models']) or '(none pulled)'}")
+        console.print(
+            f"Chat: {settings.llm_model} · Vision: {settings.llm_vision_model or settings.llm_model}"
+        )
     else:
-        console.print(f"[yellow]Ollama not reachable at {settings.ollama_url}[/yellow]")
+        console.print(f"[yellow]{label} not reachable at {llm.url}[/yellow]")
     if info["using_fallback"]:
         console.print(
             "[yellow]Using local hashed embeddings.[/yellow] Matching still works, but is "

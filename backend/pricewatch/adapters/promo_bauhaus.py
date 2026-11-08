@@ -134,8 +134,6 @@ def parse_listing(
         price_box = card.css_first(".product-price")
         old_price = _price_text(card.css_first(".scratched-price"))
         price = _price_text(card.css_first("tr.not-scratched-price")) if old_price else _price_text(price_box)
-        if old_price is not None and price is not None and old_price <= price:
-            old_price = None
 
         compare = card.css_first("[data-type]")
         img = card.css_first(".product-img-container img")

@@ -10,7 +10,7 @@ from fastapi import APIRouter, Query
 
 from pricewatch.adapters._promo import ChainAdapter
 from pricewatch.adapters.base import all_adapters
-from pricewatch.api.deps import Auth, Session
+from pricewatch.api.deps import Auth, Session, csv_list
 from pricewatch.core.enums import PromoCategory, SourceKind
 from pricewatch.core.models import Brochure, Promotion, Source
 from pricewatch.promos import history, service
@@ -40,10 +40,6 @@ CATEGORY_LABELS: dict[str, str] = {
 
 When = Literal["now", "upcoming", "all"]
 Sort = Literal["discount", "price", "ending", "newest"]
-
-
-def _csv(raw: str | None) -> list[str]:
-    return [part.strip() for part in (raw or "").split(",") if part.strip()]
 
 
 def _segment_chains(segment: str | None) -> list[str]:
@@ -119,7 +115,7 @@ async def list_promotions(
         q=q,
         when=when,
         category=category,
-        chains=_csv(chains),
+        chains=csv_list(chains),
         segment=segment,
         min_discount=min_discount,
         hide_card_only=hide_card_only,
@@ -167,7 +163,7 @@ async def promotion_facets(
         q=q,
         when=when,
         category=category,
-        chains=_csv(chains),
+        chains=csv_list(chains),
         segment=segment,
         min_discount=min_discount,
         hide_card_only=hide_card_only,
@@ -246,7 +242,7 @@ async def list_brochures(
         .join(Source, Source.id == Brochure.source_id)
         .where(*brochure_conditions(when))
     )
-    wanted = _csv(chains) or _segment_chains(segment)
+    wanted = csv_list(chains) or _segment_chains(segment)
     if wanted:
         stmt = stmt.where(Brochure.chain.in_(wanted))
     breadth = _adapter_breadth()
@@ -310,9 +306,13 @@ async def _status(session: Session) -> dict[str, Any]:
     }
 
 
-@router.get("/promotions/status")
-async def promotion_status(session: Session) -> dict[str, Any]:
-    return await _status(session)
+@router.get("/promotions/activity")
+async def promotions_activity() -> dict[str, Any]:
+    """Live view of store refreshes, brochure reading and AI calls (in memory,
+    cheap: the Promotions page polls it every couple of seconds while busy)."""
+    from pricewatch.promos.activity import activity
+
+    return activity.snapshot() | {"refreshing": service.refresh_running()}
 
 
 @router.post("/promotions/refresh")

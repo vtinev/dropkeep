@@ -391,28 +391,3 @@ export function DistrictBars({
   )
 }
 
-export function Sparkline({ points, width = 88, height = 26 }: { points: PricePoint[]; width?: number; height?: number }) {
-  const dark = useDarkMode()
-  if (points.length < 2) return null
-  const values = points.map((p) => p.price)
-  const min = Math.min(...values)
-  const max = Math.max(...values)
-  const span = max - min || 1
-  const step = width / (values.length - 1)
-  const path = values
-    .map((value, index) => `${index === 0 ? 'M' : 'L'}${(index * step).toFixed(1)},${(height - ((value - min) / span) * height).toFixed(1)}`)
-    .join(' ')
-  const falling = values[values.length - 1] < values[0]
-  return (
-    <svg width={width} height={height} className="overflow-visible" aria-hidden>
-      <path
-        d={path}
-        fill="none"
-        strokeWidth={1.75}
-        stroke={falling ? 'var(--color-down)' : dark ? '#3987e5' : '#2a78d6'}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}

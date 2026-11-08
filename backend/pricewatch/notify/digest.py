@@ -10,9 +10,11 @@ from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pricewatch.analytics.queries import best_deals
+from pricewatch.config import settings
+from pricewatch.core.currency import format_money
 from pricewatch.core.enums import NotificationStatus, WatchType
-from pricewatch.core.models import Listing, Notification, Offer, Product, Watch, utcnow
-from pricewatch.notify.telegram import _esc, _money, send_message
+from pricewatch.core.models import Notification, Offer, Product, Watch, utcnow
+from pricewatch.notify.telegram import _esc, _link, _short, local_now, send_message
 
 
 async def _watched_product_rows(session: AsyncSession) -> list[dict[str, Any]]:
@@ -33,7 +35,7 @@ async def _watched_product_rows(session: AsyncSession) -> list[dict[str, Any]]:
         return []
 
     day_ago = utcnow() - timedelta(hours=24)
-    landed = Offer.current_price_eur + sa.func.coalesce(Offer.shipping_eur, 0)
+    landed = Offer.landed_eur
     rows = []
     for watch in watches:
         product = (
@@ -64,9 +66,7 @@ async def _watched_product_rows(session: AsyncSession) -> list[dict[str, Any]]:
         previous = (
             await session.execute(
                 sa.select(
-                    sa.func.min(
-                        PricePoint.price_eur + sa.func.coalesce(PricePoint.shipping_eur, 0)
-                    )
+                    sa.func.min(PricePoint.landed_eur)
                 )
                 .join(Offer, Offer.id == PricePoint.offer_id)
                 .where(
@@ -140,53 +140,80 @@ async def _new_listings_by_watch(session: AsyncSession, hours: int = 24) -> list
 
 
 async def build_digest(session: AsyncSession, hours: int = 24) -> tuple[str, bool]:
-    """Returns (HTML message, has_content)."""
+    """Returns (HTML message, has_content).
+
+    Sections, each only when it has something: products you track, new
+    matches per watch, and deals (on things you watch, unless the user asked
+    for every deal, and only while deal alerts are on)."""
     products = await _watched_product_rows(session)
     listings = await _new_listings_by_watch(session, hours)
-    deals = await best_deals(session, hours=hours, limit=3)
+    deals = []
+    if settings.deal_alerts_enabled:
+        deals = await best_deals(
+            session,
+            hours=hours,
+            limit=5,
+            scope=settings.deal_alerts_scope,
+            min_discount=settings.deal_min_discount_pct,
+        )
 
-    parts: list[str] = ["📊 <b>PriceWatch daily digest</b>"]
+    today = local_now()
+    parts: list[str] = [
+        "☀️ <b>PriceWatch daily digest</b>",
+        f"<i>{today:%A %d %B} · last {hours} hours</i>",
+    ]
     has_content = False
 
     if products:
         has_content = True
-        parts.append("\n<b>Watched products</b>")
+        parts += ["", "📦 <b>Products you track</b>"]
         for row in products:
-            arrow = ""
+            notes = []
             if row["change_pct"] is not None and abs(row["change_pct"]) >= 0.5:
-                arrow = f" {'🔻' if row['change_pct'] < 0 else '🔺'}{abs(row['change_pct']):.1f}%"
-            target = ""
+                arrow = "🔻" if row["change_pct"] < 0 else "🔺"
+                notes.append(f"{arrow} {abs(row['change_pct']):.1f}% since yesterday")
             if row["target"] and row["price"] and row["price"] <= row["target"]:
-                target = " 🎯"
-            title = _esc(row["title"])[:60]
-            parts.append(
-                f"• <a href=\"{_esc(row['url'])}\">{title}</a> — <b>{_money(row['price'])}</b>{arrow}{target}"
-            )
+                notes.append(f"🎯 under your {format_money(row['target'])} target")
+            title = _link(row["url"], _esc(_short(row["title"], 70)))
+            line = f"• {title}\n   <b>{format_money(row['price'])}</b>"
+            if notes:
+                line += "  ·  " + "  ·  ".join(notes)
+            parts.append(line)
 
     if listings:
         has_content = True
-        parts.append("\n<b>New matches</b>")
+        parts += ["", "🔔 <b>New matches</b>"]
         for group in listings:
-            parts.append(f"\n<i>{_esc(group['watch'])}</i> — {group['count']} new")
+            count = group["count"]
+            parts.append(
+                f"<b>{_esc(_short(group['watch'], 50))}</b>  ·  {count}{'+' if count >= 50 else ''} new"
+            )
             for item in group["items"]:
-                marker = "📉" if item["event"] == "price_drop" else "🆕"
-                title = _esc(item["title"])[:55]
-                parts.append(
-                    f"  {marker} <a href=\"{_esc(item['url'])}\">{title}</a> — {_money(item['price_eur'])}"
-                )
+                marker = "📉 " if item["event"] == "price_drop" else ""
+                title = _link(item["url"], _esc(_short(item["title"], 60)))
+                parts.append(f"   • {marker}{title}  —  <b>{format_money(item['price_eur'])}</b>")
+            if count > len(group["items"]):
+                parts.append(f"   <i>…and {count - len(group['items'])} more</i>")
 
     if deals:
         has_content = True
-        parts.append("\n<b>🔥 Best deals today</b>")
+        heading = (
+            "🔥 <b>Deals on things you watch</b>"
+            if settings.deal_alerts_scope == "interests"
+            else "🔥 <b>Best deals</b>"
+        )
+        parts += ["", heading]
         for deal in deals:
-            title = _esc(deal["title"])[:55]
+            title = _link(deal["url"], _esc(_short(deal["title"], 70)))
+            usual = "comparable listings" if deal.get("metric") == "price_per_m2" else "its usual price"
+            where = f"  ·  {_esc(deal['source_name'])}" if deal.get("source_name") else ""
             parts.append(
-                f"• <a href=\"{_esc(deal['url'])}\">{title}</a> — <b>{_money(deal['price_eur'])}</b>"
-                f" ({deal['discount_pct']:.0f}% under typical)"
+                f"• {title}\n   <b>{format_money(deal['price_eur'])}</b>  ·  "
+                f"{deal['discount_pct']:.0f}% below {usual}{where}"
             )
 
     if not has_content:
-        parts.append("\nNothing new in the last 24 hours.")
+        parts += ["", "Nothing new in the last 24 hours."]
 
     return "\n".join(parts), has_content
 
@@ -226,16 +253,10 @@ async def watch_summary_text(session: AsyncSession) -> str:
             status = " 🔕"
         extra = ""
         if watch.type == WatchType.PRODUCT.value and watch.target_price_eur:
-            extra = f" — target {_money(watch.target_price_eur)}"
+            extra = f" — target {format_money(watch.target_price_eur)}"
         elif watch.query:
             extra = f" — “{_esc(watch.query)}”"
         lines.append(f"{icons.get(watch.type, '•')} <b>{_esc(watch.name)}</b>{extra}{status}")
     return "\n".join(lines)
 
 
-async def stats_line(session: AsyncSession) -> str:
-    listings = (
-        await session.execute(sa.select(sa.func.count()).select_from(Listing))
-    ).scalar_one()
-    offers = (await session.execute(sa.select(sa.func.count()).select_from(Offer))).scalar_one()
-    return f"Tracking {offers} offers and {listings} listings."

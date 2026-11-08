@@ -11,11 +11,12 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Any, Literal
+from typing import Any
 
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from pricewatch.core.currency import format_money
 from pricewatch.core.models import PromoPriceHistory, Promotion
 
 LOOKBACK = timedelta(days=180)
@@ -23,15 +24,9 @@ KEEP = timedelta(days=400)
 _CHUNK = 500
 _TOLERANCE = 0.01  # 1%: rounding noise between weeks is not a price change
 
-InsightKind = Literal["best", "same", "worse", "inflated"]
-
 
 def product_key(normalized_title: str, loyalty: str | None) -> str:
     return (normalized_title + (" #card" if loyalty else ""))[:520]
-
-
-def _eur(value: float) -> str:
-    return f"{value:.2f}\u00a0€"  # keep the amount and € on one line
 
 
 @dataclass(frozen=True)
@@ -139,9 +134,9 @@ def judge(
     base = {"lowest_eur": lowest.price_eur, "lowest_on": lowest.last_seen.isoformat()}
 
     if old and past_olds and old > max(past_olds) * 1.05 and price >= lowest.price_eur * (1 - _TOLERANCE):
-        return {"kind": "inflated", "label": f"“Was” price raised from {_eur(max(past_olds))}", **base}
+        return {"kind": "inflated", "label": f"“Was” price raised from {format_money(max(past_olds))}", **base}
     if price > lowest.price_eur * (1 + _TOLERANCE):
-        return {"kind": "worse", "label": f"Was {_eur(lowest.price_eur)} on {when}", **base}
+        return {"kind": "worse", "label": f"Was {format_money(lowest.price_eur)} on {when}", **base}
     if price < lowest.price_eur * (1 - _TOLERANCE):
         return {"kind": "best", "label": f"Lowest price in {_weeks(span)}", **base}
     if (started - lowest.last_seen).days < 7:

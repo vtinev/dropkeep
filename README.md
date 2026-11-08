@@ -29,14 +29,38 @@ Generate a strong token first (`openssl rand -hex 32`) and place it in `.env` as
 docker compose up --build -d
 ```
 
-The app is available on port 8000 and persists its database/backups in `./data`. Keep it on localhost, a trusted LAN, or Tailscale; it is designed for a single trusted user rather than public internet exposure.
+The app is available at `http://127.0.0.1:18010` (`PW_HOST_PORT` overrides the host port) and persists its database/backups in `./data`. Keep it on localhost, a trusted LAN, or Tailscale; it is designed for a single trusted user rather than public internet exposure.
+
+The optional shared MCP network is configured separately:
+
+```bash
+docker network create pricewatch-mcp
+docker compose -f compose.yaml -f compose.mcp.yaml up --build -d
+```
+
+For a URL prefix, set `PW_BASE_PATH=/tracker` in `.env` before building. Compose passes it to both the frontend build and backend. Native builds use `VITE_BASE_PATH=/tracker npm run build` and `PW_BASE_PATH=/tracker` on the server. Links, PWA assets, service-worker scope, and alert links follow that prefix.
+
+The Docker health check uses `/api/v1/readyz` (with the configured prefix), which checks database access and the scheduler when it runs in-process.
+
+See [Alerts and portability](docs/ALERTS_AND_PORTABILITY.md) for the alert inbox, background Web Push setup, approximate property locations, JSON configuration transfers, and CSV history exports.
 
 ## Development and verification
 
 ```bash
 cd backend && uv run ruff check . && uv run pytest
-cd frontend && npm run lint && npm run build
+cd frontend && npm run lint && npm run build && npm run test:unit
 ```
+
+Browser verification (requires Chromium and its system libraries):
+
+```bash
+cd frontend
+npx playwright install --with-deps chromium
+npm run test:e2e
+npm run test:e2e:integration
+```
+
+The integration suite starts isolated fixture backends and runs the built app at both the origin root and `/test-pricewatch`. It exercises search, tracking, price changes, delivery, the inbox, CSV downloads, and navigation without contacting real stores or Telegram.
 
 Schema changes use Alembic from `backend/`:
 

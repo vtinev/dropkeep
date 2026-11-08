@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
-import type { ComponentType, KeyboardEvent, ReactNode } from 'react'
+import { useMemo, useState } from 'react'
+import type { ComponentType, KeyboardEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  AlertTriangle,
   Car,
   Clock,
   Flower2,
@@ -23,7 +22,9 @@ import {
 import { Button, Checkbox, Input, Modal, SegmentedControl, Select, useToast } from '@/components/ui'
 import { api, ApiError } from '@/lib/api'
 import type { PromoCriteria, PromoSchedule, Watch } from '@/lib/api'
-import { cn, money } from '@/lib/format'
+import { money } from '@/lib/format'
+import { Chip, readableError, Section, TelegramWarning } from '@/components/watchParts'
+import { useDebounced } from '@/lib/hooks'
 
 export const CATEGORY_ICONS: Record<string, ComponentType<{ size?: number; className?: string }>> = {
   groceries: ShoppingBasket,
@@ -89,43 +90,6 @@ export function scheduleLabel(schedule: PromoSchedule | undefined, intervalMinut
   return `Daily at ${times}`
 }
 
-function useDebounced<T>(value: T, delay = 400): T {
-  const [debounced, setDebounced] = useState(value)
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delay)
-    return () => clearTimeout(timer)
-  }, [value, delay])
-  return debounced
-}
-
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        'inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors',
-        active
-          ? 'border-[var(--accent)] bg-[var(--accent-soft)] font-medium text-[var(--accent)]'
-          : 'border-[var(--border)] bg-[var(--surface)] muted hover:border-[var(--border-strong)] hover:text-[var(--text)]',
-      )}
-    >
-      {children}
-    </button>
-  )
-}
-
-const Section = ({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) => (
-  <section className="space-y-2">
-    <div>
-      <h3 className="text-sm font-medium">{title}</h3>
-      {hint && <p className="text-xs faint">{hint}</p>}
-    </div>
-    {children}
-  </section>
-)
-
 export function PromoWatchModal({
   open,
   onClose,
@@ -183,7 +147,6 @@ function PromoWatchForm({ onClose, watch, initial }: { onClose: () => void; watc
   const hasTarget = !!(effective.keywords.length || effective.chains.length || effective.categories.length)
 
   const facets = useQuery({ queryKey: ['promo-facets', 'watch-form'], queryFn: () => api.promotionFacets({}), staleTime: 300_000 })
-  const telegram = useQuery({ queryKey: ['telegram-status'], queryFn: api.telegramStatus, staleTime: 60_000 })
   const debounced = useDebounced(effective)
   const preview = useQuery({
     queryKey: ['promo-watch-preview', debounced],
@@ -395,12 +358,7 @@ function PromoWatchForm({ onClose, watch, initial }: { onClose: () => void; watc
           )}
         </div>
 
-        {telegram.data && !telegram.data.paired && (
-          <p className="flex items-start gap-2 rounded-[var(--radius-control)] border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
-            <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-            Telegram isn't paired yet, so messages can't be delivered. Pair it under Settings → Telegram; the alert will start sending once it is.
-          </p>
-        )}
+        <TelegramWarning />
 
         <label className="block space-y-1.5">
           <span className="text-sm font-medium">Name <span className="faint">(optional)</span></span>
@@ -422,15 +380,4 @@ function nextTime(times: string[]): string {
   const last = times[times.length - 1] ?? '08:00'
   const hour = (Number(last.slice(0, 2)) + 6) % 24
   return `${String(hour).padStart(2, '0')}:${last.slice(3, 5)}`
-}
-
-/** FastAPI 422 details arrive as JSON; show the first message in plain words. */
-function readableError(message: string): string {
-  try {
-    const detail = JSON.parse(message) as { msg?: string }[]
-    const first = detail[0]?.msg ?? message
-    return first.replace(/^Value error, /, '').replace(/^./, (c) => c.toUpperCase())
-  } catch {
-    return message
-  }
 }

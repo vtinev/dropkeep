@@ -183,11 +183,6 @@ def all_adapters() -> dict[str, BaseAdapter]:
     return load_adapters()
 
 
-def adapters_for_kind(*kinds: SourceKind) -> list[BaseAdapter]:
-    wanted = {SourceKind(k) for k in kinds}
-    return [a for a in load_adapters().values() if a.spec.kind in wanted]
-
-
 def adapter_for_url(url: str) -> BaseAdapter | None:
     for adapter in load_adapters().values():
         if adapter.handles_url(url):

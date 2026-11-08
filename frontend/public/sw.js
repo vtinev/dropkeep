@@ -1,67 +1,74 @@
-const CACHE = 'pricewatch-shell-v2'
-const SHELL = ['/', '/manifest.webmanifest', '/favicon.svg', '/logo.svg', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png']
+const BASE = new URL(self.registration.scope).pathname
+const PREFIX = `pricewatch:${BASE}:`
+const CACHE = `${PREFIX}shell-__BUILD_ID__`
+const at = (path = '') => `${BASE}${path.replace(/^\/+/, '')}`
+const SHELL = ['', 'manifest.webmanifest', 'favicon.svg', 'logo.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'].map(at)
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE)
     await cache.addAll(SHELL)
-    // Vite fingerprints production bundles. Cache the entry points from HTML
-    // and every lazy route listed in its production build manifest.
-    const response = await fetch('/')
+    const response = await fetch(at())
     if (response.ok) {
-      await cache.put('/', response.clone())
+      await cache.put(at(), response.clone())
       const html = await response.text()
-      const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((match) => match[1])
+      const assets = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((match) => new URL(match[1], self.registration.scope)).filter((url) => url.origin === self.location.origin && url.pathname.startsWith(at('assets/'))).map((url) => url.href)
       if (assets.length) await cache.addAll([...new Set(assets)])
     }
     try {
-      const manifestResponse = await fetch('/.vite/manifest.json')
-      if (manifestResponse.ok) {
-        const manifest = await manifestResponse.json()
-        const files = Object.values(manifest).flatMap((entry) => [entry.file, ...(entry.css || []), ...(entry.assets || [])]).filter(Boolean).map((file) => `/${file}`)
+      const response = await fetch(at('.vite/manifest.json'))
+      if (response.ok && response.headers.get('content-type')?.includes('json')) {
+        const manifest = await response.json()
+        const files = Object.values(manifest).flatMap((entry) => [entry.file, ...(entry.css || []), ...(entry.assets || [])]).filter(Boolean).map(at)
         if (files.length) await cache.addAll([...new Set(files)])
       }
-    } catch {
-      // The development server has no build manifest; runtime caching covers it.
-    }
+    } catch { /* Development has no production manifest. */ }
     await self.skipWaiting()
   })())
 })
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))).then(() => self.clients.claim()))
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => (key.startsWith(PREFIX) && key !== CACHE) || (BASE === '/' && key.startsWith('pricewatch-shell-'))).map((key) => caches.delete(key)))).then(() => self.clients.claim()))
 })
 
 self.addEventListener('fetch', (event) => {
   const request = event.request
   const url = new URL(request.url)
-  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return
-
+  if (request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(BASE) || url.pathname.startsWith(at('api/'))) return
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).then((response) => {
-      const copy = response.clone()
-      caches.open(CACHE).then((cache) => cache.put('/', copy))
-      return response
-    }).catch(() => caches.match('/')))
+    // Only cache the app entry document; a 404 or another page must not replace it.
+    event.respondWith(fetch(request).catch(() => caches.match(at())))
     return
   }
+  if (!url.pathname.startsWith(at('assets/')) && !SHELL.includes(url.pathname) && url.pathname !== at('.vite/manifest.json')) return
+  event.respondWith(caches.match(request).then((cached) => cached || fetch(request)))
+})
 
-  event.respondWith(caches.match(request).then((cached) => {
-    const fresh = fetch(request).then((response) => {
-      if (response.ok) caches.open(CACHE).then((cache) => cache.put(request, response.clone()))
-      return response
-    }).catch(() => cached)
-    return cached || fresh
-  }))
+function safeTarget(path) {
+  const url = new URL(path || at('notifications'), self.location.origin)
+  return url.origin === self.location.origin && url.pathname.startsWith(BASE) ? url.href : new URL(at('notifications'), self.location.origin).href
+}
+
+self.addEventListener('push', (event) => {
+  event.waitUntil((async () => {
+    let payload = {}
+    try { payload = event.data?.json() || {} } catch { /* Always display a notification. */ }
+    await self.registration.showNotification(payload.title || 'PriceWatch alert', {
+      body: payload.body || 'A saved watch has a new match.',
+      icon: at('icons/icon-192.png'), badge: at('icons/badge-96.png'),
+      tag: payload.tag || 'pricewatch-alert',
+      data: { url: safeTarget(payload.url) },
+    })
+  })())
 })
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const target = new URL(event.notification.data?.url || '/watches', self.location.origin).href
-  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-    const existing = clients.find((client) => new URL(client.url).origin === self.location.origin)
+  const target = safeTarget(event.notification.data?.url)
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clients) => {
+    const existing = clients.find((client) => client.url.startsWith(self.registration.scope))
     if (existing) {
-      existing.navigate(target)
+      await existing.navigate(target)
       return existing.focus()
     }
     return self.clients.openWindow(target)

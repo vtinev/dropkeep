@@ -9,17 +9,20 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from loguru import logger
 
 from pricewatch.api.routers import (
     analytics,
     catalog,
+    lists,
     promotions,
+    push,
     search,
     sources,
     system,
+    transfer,
     watches,
 )
 from pricewatch.config import settings
@@ -52,7 +55,6 @@ async def lifespan(app: FastAPI):
     from pricewatch.adapters.base import load_adapters
     from pricewatch.tasks.runner import (
         normalize_offer_conditions,
-        normalize_property_catalog,
         recover_stale_runs,
         sync_sources,
     )
@@ -72,15 +74,16 @@ async def lifespan(app: FastAPI):
             "quiet_hours_start",
             "quiet_hours_end",
             "default_drop_threshold_pct",
+            "deal_alerts_enabled",
+            "deal_alerts_scope",
+            "deal_min_discount_pct",
+            "public_url",
         ):
             setattr(settings, key, await get_setting(session, key, getattr(settings, key)))
         created = await sync_sources(session)
-        normalized = await normalize_property_catalog(session)
         normalized_offers = await normalize_offer_conditions(session)
     if created:
         logger.info("Registered {} new sources", created)
-    if normalized:
-        logger.info("Normalized {} existing property fields", normalized)
     if normalized_offers:
         logger.info("Normalized {} storefront offer conditions", normalized_offers)
     recovered = await recover_stale_runs()
@@ -163,24 +166,45 @@ for router in (
     sources.router,
     analytics.router,
     promotions.router,
+    lists.router,
     system.router,
+    transfer.router,
+    push.router,
 ):
     app.include_router(router, prefix=API_PREFIX)
 
 
-@app.get(f"{API_PREFIX}/healthz", tags=["system"])
-async def healthz() -> dict[str, object]:
-    """Unauthenticated liveness probe."""
-    from pricewatch.adapters.base import all_adapters
+@app.get(f"{API_PREFIX}/readyz", tags=["system"])
+async def readyz():
+    import sqlalchemy as sa
+
+    from pricewatch.core.db import get_engine
     from pricewatch.tasks.scheduler import scheduler
 
-    return {
-        "status": "ok",
-        "adapters": len(all_adapters()),
-        "scheduler_running": scheduler.running,
-        "database": "sqlite" if settings.is_sqlite else "postgres",
-    }
+    database_ok = False
+    try:
+        async with asyncio.timeout(3), get_engine().connect() as connection:
+            await connection.execute(sa.text("SELECT 1"))
+            database_ok = True
+    except Exception:
+        logger.warning("Readiness database probe failed")
+    scheduler_ok = not RUN_SCHEDULER or scheduler.running
+    ready = database_ok and scheduler_ok
+    return JSONResponse({"status": "ready" if ready else "unavailable",
+                         "database": database_ok, "scheduler": scheduler_ok},
+                        status_code=200 if ready else 503)
 
+
+# Product pictures cropped out of brochure PDFs (promos.brochure_extract). Served
+# without the API token, like the SPA assets: <img> cannot send a bearer header,
+# and the crops are public leaflet content.
+from pricewatch.promos.brochure_extract import IMAGES_DIR, IMAGES_ROUTE  # noqa: E402
+
+app.mount(
+    f"{BASE_PATH}{IMAGES_ROUTE}",
+    StaticFiles(directory=IMAGES_DIR, check_dir=False),
+    name="brochure-images",
+)
 
 # Serve the built SPA when it exists, so one process serves the whole app.
 if FRONTEND_DIST.exists():

@@ -142,12 +142,16 @@ class AloBgAdapter(BaseAdapter):
     def _type_path(property_type: str | None) -> str:
         return _TYPE_PATH.get((property_type or "").strip().lower(), _TYPE_PATH["apartment"])
 
-    def _url(self, filters: Filters, page: int = 1, property_type: str | None = None) -> str:
-        region_id, location_id = self._city_ids(filters.city)
+    def _url(self, filters: Filters, page: int = 1, property_type: str | None = None, location_id: int | None = None) -> str:
+        region_id, location_id = self._city_ids(filters.city) if not filters.region else (
+            CITY_IDS[filters.region.casefold()][0],
+            location_id,
+        )
         path = self._type_path(property_type or filters.property_type)
         url = (
             f"{BASE}/obiavi/imoti-prodajbi/{path}/"
-            f"?region_id={region_id}&location_ids={location_id}"
+            f"?region_id={region_id}"
+            + (f"&location_ids={location_id}" if location_id else "")
         )
         if filters.min_price_eur or filters.max_price_eur:
             low = int(filters.min_price_eur) if filters.min_price_eur else ""
@@ -273,29 +277,15 @@ class AloBgAdapter(BaseAdapter):
     def _matches(item: RawItem, filters: Filters, property_type: str | None) -> bool:
         if property_type in _STRICT_TYPES and item.property_type != property_type:
             return False
-        if filters.min_price_eur and (item.price is None or item.price < filters.min_price_eur):
-            return False
-        if filters.max_price_eur and (item.price is None or item.price > filters.max_price_eur):
-            return False
-        if filters.min_area_m2 and (item.area_m2 or 0) < filters.min_area_m2:
-            return False
-        if filters.max_area_m2 and item.area_m2 and item.area_m2 > filters.max_area_m2:
-            return False
-        if filters.min_rooms and (item.rooms or 0) < filters.min_rooms:
-            return False
-        if filters.max_rooms and item.rooms and item.rooms > filters.max_rooms:
-            return False
-        return not filters.districts or any(
-            d.casefold() in (item.district or "").casefold() for d in filters.districts
-        )
+        return bg.within_filters(item, filters)
 
     # -- crawling ---------------------------------------------------------
     async def _crawl_type(
-        self, property_type: str | None, filters: Filters, seen: set[str]
+        self, property_type: str | None, filters: Filters, seen: set[str], location_id: int | None = None
     ) -> AsyncIterator[RawItem]:
         count = 0
         for page in range(1, max(1, filters.max_pages) + 1):
-            url = self._url(filters, page, property_type)
+            url = self._url(filters, page, property_type, location_id)
             result = await self.fetch(url)
             if not result.ok:
                 if page == 1:
@@ -345,11 +335,26 @@ class AloBgAdapter(BaseAdapter):
         return next((name for name in CITY_IDS if name in lowered), None)
 
     async def _run(self, filters: Filters, types: tuple[str, ...]) -> AsyncIterator[RawItem]:
+        location_id = None
+        if filters.region and filters.city:
+            from pricewatch.core.places import area_key
+            from pricewatch.core.property_locations import settlements
+
+            if area_key(filters.city) == area_key(filters.region):
+                choices = [{"value": filters.region, "id": CITY_IDS[filters.region.casefold()][1]}]
+            else:
+                choices = await settlements(filters.region)
+            chosen = next((item for item in choices if item["value"].casefold() == filters.city.strip().casefold()), None)
+            if chosen is None:
+                chosen = next((item for item in choices if area_key(item["value"]) == area_key(filters.city)), None)
+            if chosen is None:
+                raise ValueError(f"alo.bg could not resolve {filters.city!r} in {filters.region}")
+            location_id = chosen["id"]
         quota = max(1, (filters.limit + len(types) - 1) // len(types))
         sliced = filters.model_copy(update={"limit": quota}) if len(types) > 1 else filters
         seen: set[str] = set()
         for property_type in types:
-            async for item in self._crawl_type(property_type, sliced, seen):
+            async for item in self._crawl_type(property_type, sliced, seen, location_id):
                 yield item
 
     async def search(self, query: str, filters: Filters) -> AsyncIterator[RawItem]:

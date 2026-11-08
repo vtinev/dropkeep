@@ -5,13 +5,9 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
-import pytest
-
 from pricewatch.adapters.promo_burlex import (
     BurlexAdapter,
-    nearest_date,
     parse_brochures_api,
-    parse_date_range,
     parse_offers,
 )
 
@@ -68,26 +64,8 @@ def test_brochure_from_rest_api() -> None:
     assert parse_brochures_api("not json") == []
 
 
-@pytest.mark.parametrize(
-    ("text", "expected"),
-    [
-        ("Актуална брошура 15.10 – 21.10.2026", (date(2026, 10, 15), date(2026, 10, 21))),
-        ("Брошура Май Маркет 08.10. - 21.10.2026 г.", (date(2026, 10, 8), date(2026, 10, 21))),
-        ("20.10 - 26.10.2026", (date(2026, 10, 20), date(2026, 10, 26))),
-        ("от 20.10 до 26.10", (date(2026, 10, 20), date(2026, 10, 26))),
-        ("20.10.2026 - 26.10.2026", (date(2026, 10, 20), date(2026, 10, 26))),
-        ("28.12 - 03.01.2027", (date(2026, 12, 28), date(2027, 1, 3))),
-        ("без дати", (None, None)),
-    ],
-)
-def test_parse_date_range(text, expected) -> None:
-    assert parse_date_range(text, REF) == expected
 
 
-def test_nearest_date_crosses_new_year() -> None:
-    assert nearest_date(3, 1, date(2026, 12, 30)) == date(2027, 1, 3)
-    assert nearest_date(28, 12, date(2027, 1, 2)) == date(2026, 12, 28)
-    assert nearest_date(31, 2, REF) is None
 
 
 def test_spec() -> None:

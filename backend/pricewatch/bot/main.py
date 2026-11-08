@@ -17,11 +17,12 @@ from aiogram.filters import Command, CommandStart
 from aiogram.types import CallbackQuery, Message
 from loguru import logger
 
+from pricewatch.core.currency import format_money
 from pricewatch.core.db import session_scope
 from pricewatch.core.enums import SourceKind, WatchType
 from pricewatch.core.models import Product, Source, Watch, utcnow
 from pricewatch.notify.digest import send_digest, watch_summary_text
-from pricewatch.notify.telegram import _esc, _money, get_setting, set_setting
+from pricewatch.notify.telegram import _esc, get_setting, set_setting
 
 dp = Dispatcher()
 
@@ -177,7 +178,7 @@ async def cmd_price(message: Message) -> None:
     for result in results[:5]:
         lines.append(
             f'• <a href="{_esc(result.url)}">{_esc(result.title[:60])}</a>\n'
-            f"  <b>{_money(result.price_eur)}</b> — <i>{_esc(result.source_name)}</i>"
+            f"  <b>{format_money(result.price_eur)}</b> — <i>{_esc(result.source_name)}</i>"
         )
     await message.answer("\n".join(lines), disable_web_page_preview=True)
 
@@ -240,7 +241,7 @@ async def _watch_url(message: Message, url: str) -> None:
         stats = await pipeline.ingest(session, source, [item], adapter.listing_kind)
         if adapter.listing_kind is not None:
             await message.answer(
-                f"Saved <b>{_esc(item.title[:60])}</b> at {_money(item.price)} — "
+                f"Saved <b>{_esc(item.title[:60])}</b> at {format_money(item.price)} — "
                 "classifieds are one-off items, so use /watch &lt;terms&gt; to be told about "
                 "similar ones."
             )
@@ -287,15 +288,11 @@ async def _watch_url(message: Message, url: str) -> None:
                 notify_on="any_drop",
             )
         )
-        price = (
-            offer.current_price_eur + (offer.shipping_eur or 0)
-            if offer.current_price_eur is not None
-            else None
-        )
+        price = offer.landed_eur
 
     await message.answer(
         f"📦 Now watching <b>{_esc(product.title[:60])}</b>\n"
-        f"Current price: <b>{_money(price)}</b>\n"
+        f"Current price: <b>{format_money(price)}</b>\n"
         f"You will be told when it drops."
     )
 
@@ -334,7 +331,7 @@ async def _watch_query(message: Message, text: str) -> None:
 
     limits = []
     if filters.max_price_eur:
-        limits.append(f"under {_money(filters.max_price_eur)}")
+        limits.append(f"under {format_money(filters.max_price_eur)}")
     if filters.condition:
         limits.append(filters.condition.value)
     suffix = f" ({', '.join(limits)})" if limits else ""
@@ -367,6 +364,27 @@ async def on_mute(callback: CallbackQuery) -> None:
     await callback.answer(f"Muted for {hours}h")
 
 
+@dp.callback_query(F.data.startswith("pause:"))
+async def on_pause(callback: CallbackQuery) -> None:
+    _, watch_id = callback.data.split(":")
+    async with session_scope() as session:
+        watch = await session.get(Watch, int(watch_id))
+        if watch:
+            watch.enabled = False
+    if watch:
+        try:
+            from pricewatch.tasks.scheduler import scheduler, sync_watch_jobs
+
+            if scheduler.running:
+                await sync_watch_jobs()
+        except Exception:
+            pass
+    await callback.answer(
+        "Watch paused — turn it back on under Watches" if watch else "That watch no longer exists"
+    )
+
+
+# Kept for buttons on messages sent before "Pause" replaced "Delete".
 @dp.callback_query(F.data.startswith("delwatch:"))
 async def on_delete(callback: CallbackQuery) -> None:
     _, watch_id = callback.data.split(":")
@@ -389,8 +407,8 @@ async def on_product(callback: CallbackQuery) -> None:
         await callback.answer("No price history yet", show_alert=True)
         return
     await callback.answer(
-        f"Last 3 months — low {stats['min']:.2f} € · high {stats['max']:.2f} € · "
-        f"median {stats['median']:.2f} €",
+        f"Last 3 months — low {format_money(stats['min'])} · high {format_money(stats['max'])} · "
+        f"median {format_money(stats['median'])}",
         show_alert=True,
     )
 

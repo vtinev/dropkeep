@@ -108,10 +108,10 @@ Each source declares a default tier; on block detection (403/429/captcha markers
 
 Two kinds, both auto-discovered at startup:
 
-1. **Declarative YAML** in `adapters/declarative/<slug>.yaml` (currently `emag`, `bazar`) — search URL template, CSS selectors, price locale; executed by `declarative_engine.py`. Manageable from the UI via the `/sources/declarative` endpoints (validate, preview, create, update, delete).
+1. **Declarative YAML** in `adapters/declarative/<slug>.yaml` (currently `emag`, `bazar`) — search URL template, CSS selectors, price locale; executed by `declarative_engine.py`; add one by dropping a YAML file in that folder (`docs/ADDING_A_SOURCE.md`).
 2. **Python** `BaseAdapter` subclasses with `search(query, filters)`, `crawl(...)`, `fetch_item(url)` async generators yielding `RawItem`.
 
-The shared pipeline (`scraping/pipeline.py`) normalises → converts currency → upserts offer/listing → appends price point → matches/dedups → evaluates watches. Adapters set `self.degraded = True` when selectors match nothing on a successful fetch; the run is recorded `degraded`, the source gets `needs_attention`, and `llm/extraction.py::extract_item_from_html` provides the LLM fallback.
+The shared pipeline (`scraping/pipeline.py`) normalises → converts currency → upserts offer/listing → appends price point → matches/dedups → evaluates watches. Adapters set `self.degraded = True` when selectors match nothing on a successful fetch; the run is recorded `degraded`, and the source gets `needs_attention`.
 
 Dev kit: `pricewatch adapter list|test|validate|snapshot|run`.
 
@@ -150,16 +150,16 @@ Runs in-process as an asyncio task when `PW_TELEGRAM_BOT_TOKEN` is set. Pairing:
 
 Design rules: two accent colours max, system font stack, keyboard navigable, skeleton loaders, dark/light via `prefers-color-scheme` + toggle, responsive, installable PWA.
 
-Pages: **Search** (SSE federated results streaming per source, filter chips, Track / Watch search), **Product** (per-source price-history chart, offers table, watch controls), **Watches** (grouped by type; edit, enable, mute, test), **Property** (criteria panel = watch `criteria` schema, list + Leaflet map, listing drawer, €/m² vs district), **Deals**, **Analytics** (real-estate trend, districts, category trend), **Sources** (health from `scrape_runs`, enable/disable, schedule & rate limit, declarative-adapter editor, match review queue), **Settings** (token, Telegram pairing, digest/quiet hours, LLM provider & models, jobs, backup/housekeeping). A ⌘K command palette jumps between pages and actions.
+Pages: **Search** (SSE federated results streaming per source, filter chips, Track / Watch search), **Product** (per-source price-history chart, offers table, watch controls), **Watches** (grouped by type; edit, enable, mute, test), **Property** (criteria panel = watch `criteria` schema, list + Leaflet map, listing drawer, €/m² vs district), **Deals**, **Analytics** (real-estate trend, districts), **Sources** (health from `scrape_runs`, enable/disable, schedule & rate limit, match review queue), **Settings** (token, Telegram pairing, digest/quiet hours, LLM provider & models, backup/housekeeping). A ⌘K command palette jumps between pages and actions.
 
-## 11. API surface (`/api/v1`, bearer token; `healthz` is public)
+## 11. API surface (`/api/v1`, bearer token; `readyz` is public)
 
-- **search**: `GET /search/stream` (SSE), `GET /search/stored`, `GET /search/parse`.
-- **catalog**: `POST /track-url`; `GET /products`, `GET /products/{id}`, `GET /products/{id}/history`, `POST /products/{id}/merge/{other}`, `POST /offers/{id}/detach`; `GET /matches`, `POST /matches/{id}/{approve|reject}`; `GET /listings`, `GET /listing-facets`, `POST /listings/collect`, `GET /listings/collect/stream`, `GET /listings/{id}`.
-- **watches**: CRUD on `/watches`, `POST /watches/{id}/mute`, `/test`, `/run`; `GET /notifications`, `POST /notifications/flush`, `POST /notifications/digest`.
-- **sources**: `GET /sources`, `GET /sources/health`, `PATCH /sources/{id}`, `POST /sources/{id}/run`, `GET /sources/{id}/runs`, `POST /sources/sync`; declarative: `POST /sources/declarative/validate`, `/preview`, `POST|GET|PUT|DELETE /sources/declarative[/{slug}]`.
-- **analytics**: `GET /analytics/overview`, `/real-estate/trend`, `/real-estate/districts`, `/category/trend`, `/deals`.
-- **system**: `GET|PATCH /settings`; `POST /telegram/configure`, `/pair`, `/test`, `GET /telegram/status`; `GET /llm/status`, `POST /llm/reindex`; `GET /jobs`; `POST /maintenance/housekeeping`, `/backup`, `/rematch`.
+- **search**: `GET /search/stream` (SSE), `GET /search/stored`.
+- **catalog**: `POST /track-url`; `GET /products`, `GET /products/{id}`, `GET /products/{id}/history`, `POST /offers/{id}/detach`; `GET /matches`, `POST /matches/{id}/{approve|reject}`; `GET /listings`, `GET /listing-facets`, `GET /listing-map`, `GET /listings/collect/stream`, `GET /listings/{id}`.
+- **watches**: CRUD on `/watches`, `POST /watches/{id}/mute`, `/test`, `/run`; `GET /notifications`, `POST /notifications/flush`.
+- **sources**: `GET /sources`, `GET /sources/health`, `PATCH /sources/{id}`, `POST /sources/{id}/run`, `POST /sources/sync`.
+- **analytics**: `GET /analytics/overview`, `/real-estate/trend`, `/real-estate/districts`, `/deals`.
+- **system**: `GET|PATCH /settings`; `POST /telegram/configure`, `/pair`, `/test`, `GET /telegram/status`; `GET /llm/status`, `POST /llm/reindex`; `POST /maintenance/housekeeping`, `/backup`.
 
 ## 12. Scheduling defaults (APScheduler, all per-source/per-watch overridable from the UI)
 
@@ -200,7 +200,7 @@ pricewatch/
 Phases 0–8 of the original roadmap (scaffold, core domain, scraping framework, watches + Telegram, frontend, LLM matching/extraction, real estate, breadth adapters, analytics/polish) are implemented and running against live data.
 
 **Remaining / ideas**
-- Geocoding: listings get `lat`/`lon` only when the source provides them; no Nominatim/district-table geocoder yet, so some map pins are missing.
+- Location enrichment is now available through a configured Nominatim-compatible service, with explicit area lookup, cached district/city centroids, and accuracy labels; source coordinates remain preferred.
 - `ozone` needs the `browser` extra (Obscura/Playwright) and has no fixture; `amazon_com` is disabled.
 - Facebook Marketplace / real estate stay opt-in (cookie in env, disabled by default).
 - Playwright e2e needs the Chromium system libraries (`npx playwright install-deps`).
@@ -219,3 +219,17 @@ Phases 0–8 of the original roadmap (scaffold, core domain, scraping framework,
 ## 16. Out of scope
 
 Multi-user support, public hosting, mobile app (responsive PWA + Telegram cover it), paid data APIs, automated purchasing.
+
+
+## 17. Reliability and workflow improvements (2026-10-22)
+
+- Property trends use recorded prices and per-observation area snapshots; one listing contributes once per period. Deal scoring constrains city/property type and exposes sample size.
+- Backups use SQLite’s online backup API with integrity/foreign-key checks and atomic publication. Readiness checks database access and the in-process scheduler.
+- URL-prefix support covers routing, search URLs, PWA assets, notifications, and service-worker cache isolation. Production worker caches carry a build-derived version.
+- Docker uses the core Python lockfile; the shared MCP network is an optional Compose overlay.
+- The alert inbox exposes rule snapshots, delivery attempts, failures, and retries. Optional background Web Push has its own durable delivery queue, retries, and expired-subscription cleanup.
+- Product/search views show check times and unknown shipping. Product offers flag stale/source-health problems and retain unknown prices.
+- Versioned JSON configuration transfers remap source/product IDs; product/property history can be downloaded as CSV.
+- Regression coverage includes historical accuracy, schema upgrades, WAL restores, configuration transfers, channel independence, mute behavior, and service-worker scope. Real-backend Playwright coverage is configured at the origin root and a URL prefix.
+
+Setup and practical limits are documented in `docs/ALERTS_AND_PORTABILITY.md`.

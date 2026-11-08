@@ -5,13 +5,13 @@
  * primitives, and owning them keeps the visual language consistent and the
  * bundle small.
  */
-import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
-import type { ButtonHTMLAttributes, ComponentPropsWithRef, ReactNode, SelectHTMLAttributes } from 'react'
-import { Check, ChevronDown, Loader2, X } from 'lucide-react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import type { ComponentPropsWithRef, ReactNode, SelectHTMLAttributes } from 'react'
+import { AlertTriangle, Check, ChevronDown, Circle, Loader2, X } from 'lucide-react'
 import { cn } from '@/lib/format'
 
 // ------------------------------------------------------------------ Button
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+type ButtonProps = ComponentPropsWithRef<'button'> & {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
   size?: 'sm' | 'md' | 'icon'
   loading?: boolean
@@ -90,25 +90,6 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
         className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 faint"
       />
     </div>
-  )
-}
-
-export function Field({
-  label,
-  hint,
-  children,
-}: {
-  label: string
-  hint?: string
-  children: ReactNode
-}) {
-  const id = useId()
-  return (
-    <label htmlFor={id} className="block space-y-1.5">
-      <span className="text-[13px] font-medium">{label}</span>
-      {children}
-      {hint && <span className="block text-xs faint">{hint}</span>}
-    </label>
   )
 }
 
@@ -376,6 +357,19 @@ export function SegmentedControl<T extends string>({
         </button>
       ))}
     </div>
+  )
+}
+
+/** One source's progress during a live search: pulsing while it runs, then a
+ * tick or a warning with `detail` next to its name. */
+export function SourceChip({ label, status, detail, error }: { label: string; status: string; detail: ReactNode; error?: string }) {
+  const failed = status === 'error' || status === 'degraded'
+  return (
+    <span title={error} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs">
+      {status === 'done' ? <Check size={12} className="text-[var(--color-down)]" /> : failed ? <AlertTriangle size={12} className="text-[var(--color-up)]" /> : <Circle size={10} className="animate-pulse text-[var(--accent)]" fill="currentColor" />}
+      <span>{label}</span>
+      {detail != null && <span className="faint tnum">{detail}</span>}
+    </span>
   )
 }
 

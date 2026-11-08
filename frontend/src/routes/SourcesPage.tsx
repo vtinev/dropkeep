@@ -12,7 +12,7 @@ export function SourcesPage() {
   const client = useQueryClient()
   const toast = useToast()
   const sources = useQuery({ queryKey: ['sources-health'], queryFn: api.sourcesHealth, refetchInterval: 30_000 })
-  const matches = useQuery({ queryKey: ['matches', 'pending'], queryFn: async () => (await api.matches()).map(normalizeMatch) })
+  const matches = useQuery({ queryKey: ['matches', 'pending'], queryFn: () => api.matches() })
   const refresh = () => client.invalidateQueries({ queryKey: ['sources-health'] })
   const update = useMutation({ mutationFn: ({ id, body }: { id: number; body: Record<string, unknown> }) => api.updateSource(id, body), onSuccess: () => { refresh(); toast('Source settings saved') }, onError: (error) => toast(error.message, 'error') })
   const run = useMutation({ mutationFn: (id: number) => api.runSource(id), onSuccess: () => toast('Source run started') })
@@ -37,31 +37,6 @@ export function SourcesPage() {
       </div>
     </>
   )
-}
-
-function normalizeMatch(match: MatchCandidate): MatchCandidate {
-  const legacy = match as MatchCandidate & { offer_title?: string; product_title?: string }
-  return {
-    ...match,
-    offer: match.offer ?? {
-      title: legacy.offer_title ?? `Offer #${match.offer_id} — details unavailable`,
-      url: '#',
-      image_url: null,
-      source_name: 'Offer details require a backend restart',
-      source_kind: '',
-      seller: null,
-      price_eur: null,
-      condition: '',
-    },
-    product: match.product ?? {
-      id: match.product_id,
-      title: legacy.product_title ?? `Product #${match.product_id} — details unavailable`,
-      image_url: null,
-      best_price_eur: null,
-      offer_count: 0,
-      offers: [],
-    },
-  }
 }
 
 function MatchReview({ match, deciding, onDecide }: { match: MatchCandidate; deciding: 'approve' | 'reject' | null; onDecide: (decision: 'approve' | 'reject') => void }) {

@@ -30,9 +30,9 @@ from urllib.parse import urljoin
 
 from selectolax.parser import HTMLParser
 
+from pricewatch.adapters._dates import date_range, today
 from pricewatch.adapters._promo import ChainAdapter
 from pricewatch.adapters.base import SourceSpec
-from pricewatch.adapters.promo_billa import parse_range
 from pricewatch.core.enums import SourceKind
 from pricewatch.promos.schemas import BrochureItem, PromoItem
 from pricewatch.scraping import parse as P
@@ -50,7 +50,7 @@ COL_PROMO = "Цена в промоция"
 
 def kzp_url(day: date | None = None) -> str:
     # The site appends the date as a cache-buster; keep it so each day is fetched fresh.
-    return f"{BASE}/files/kzp/fantastico.csv?d={(day or date.today()).isoformat()}"
+    return f"{BASE}/files/kzp/fantastico.csv?d={(day or today()).isoformat()}"
 
 
 def parse_kzp_csv(text: str) -> list[PromoItem]:
@@ -80,7 +80,7 @@ def parse_kzp_csv(text: str) -> list[PromoItem]:
                 external_id=f"{code}-{promo:.2f}",
                 title=names[code],
                 price=promo,
-                old_price=regular if regular and regular > promo else None,
+                old_price=regular,
                 currency="EUR",
                 raw={
                     "code": code,
@@ -106,7 +106,7 @@ def parse_brochures(html: str) -> list[BrochureItem]:
         if "легенда" in name.lower():
             continue  # the price-legend explainer is listed like a brochure but is not one
         dates = P.clean_text(P.select_text(node, ".brochure-description")) or ""
-        start, end = parse_range(dates)
+        start, end = date_range(dates)
         img = node.css_first("img.brochure-image")
         cover = img.attributes.get("src") if img else None
         title = f"{name} {start:%d.%m} – {end:%d.%m.%Y}" if start and end else name

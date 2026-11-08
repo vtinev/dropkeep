@@ -3,8 +3,8 @@ import asyncio
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from pricewatch.api.routers.catalog import decide_match, merge_products
-from pricewatch.core.models import Base, MatchCandidate, Offer, Product, Source, Watch
+from pricewatch.api.routers.catalog import decide_match
+from pricewatch.core.models import Base, MatchCandidate, Offer, Product, Source
 from pricewatch.core.schemas import RawItem
 from pricewatch.scraping.pipeline import ingest_offer
 
@@ -27,37 +27,6 @@ def _source() -> Source:
         base_url="https://example.com",
         config={},
     )
-
-
-async def test_product_merge_preserves_watches(tmp_path) -> None:
-    engine, session = await _database(tmp_path / "merge.db")
-    try:
-        target = Product(title="Target", normalized_title="target", attrs={})
-        other = Product(title="Other", normalized_title="other", attrs={})
-        source = _source()
-        session.add_all([target, other, source])
-        await session.flush()
-        offer = Offer(
-            source_id=source.id,
-            product_id=other.id,
-            external_id="1",
-            url="https://example.com/1",
-            title="Other",
-            raw={},
-        )
-        watch = Watch(type="product", name="Keep me", product_id=other.id, criteria={})
-        session.add_all([offer, watch])
-        await session.commit()
-
-        result = await merge_products(session, target.id, other.id)
-
-        assert result == {"merged": True, "offers_moved": 1, "watches_moved": 1}
-        assert (await session.get(Offer, offer.id)).product_id == target.id
-        assert (await session.get(Watch, watch.id)).product_id == target.id
-        assert await session.get(Product, other.id) is None
-    finally:
-        await session.close()
-        await engine.dispose()
 
 
 async def test_rejected_match_gets_a_standalone_product(tmp_path) -> None:

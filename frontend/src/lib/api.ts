@@ -32,7 +32,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, responseType: 'json' | 'text' = 'json'): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     ...init,
     headers: {
@@ -53,6 +53,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new ApiError(res.status, detail)
   }
   if (res.status === 204) return undefined as T
+  if (responseType === 'text') return await res.text() as T
   return res.json() as Promise<T>
 }
 
@@ -71,6 +72,23 @@ const qs = (params: Record<string, unknown>) => {
 }
 
 // ---------------------------------------------------------------- types
+export type ListingMapItem = { id: number; title: string; price_eur: number | null; area_m2: number | null; rooms: number | null; property_type: string | null }
+export type ListingMapGroup = {
+  key: string
+  city: string
+  /** Neighbourhood, quarter or village; null when the adverts only name the city. */
+  area: string | null
+  precision: 'area' | 'city'
+  lat: number
+  lon: number
+  count: number
+  min_price: number | null
+  max_price: number | null
+  /** Raw district values behind this group, for filtering the list to it. */
+  districts: string[]
+  items: ListingMapItem[]
+}
+export type ListingMap = { total: number; placed: number; groups: ListingMapGroup[] }
 export type SearchResult = {
   kind: 'offer' | 'listing'
   id: number | null
@@ -89,9 +107,13 @@ export type SearchResult = {
   posted_at: string | null
   has_history: boolean
   relevance_score: number
+  last_seen_at?: string | null
+  shipping_eur?: number | null
+  source_attention?: boolean
 }
 
 export type Deal = {
+  sample?: number
   kind: 'offer' | 'listing'
   listing_id?: number
   offer_id?: number
@@ -195,6 +217,8 @@ export type Watch = {
   created_at: string
 }
 
+export type WatchPreview = { total: number; more: boolean; items: WatchTestResult[] }
+
 export type WatchTestResult = {
   kind: 'offer' | 'listing' | 'promotion'
   id: number
@@ -274,6 +298,10 @@ export type Notification = {
   payload: Record<string, unknown>
   created_at: string
   sent_at: string | null
+  attempts: number
+  error: string | null
+  channel: string
+  push_deliveries: { id: number; subscription_id: number; status: string; attempts: number; error: string | null }[]
 }
 
 export type MatchCandidate = {
@@ -326,19 +354,19 @@ export type DistrictStat = {
 
 // ---------------------------------------------------------------- endpoints
 export const api = {
-  health: () => request<{ status: string; adapters: number; scheduler_running: boolean }>('/healthz'),
-
-  searchStored: (params: Record<string, unknown>) =>
-    request<SearchResult[]>(`/search/stored${qs(params)}`),
-  parseQuery: (q: string) =>
-    request<{ query: string; filters: Record<string, unknown> }>(`/search/parse${qs({ q })}`),
+  pushSubscriptionStatus: (endpoint: string) => request<{ active: boolean }>('/push/subscriptions/status', { method: 'POST', body: JSON.stringify({ endpoint }) }),
+  pushConfig: () => request<{ enabled: boolean; installed: boolean; public_key: string | null; reason: string | null }>('/push/config'),
+  subscribePush: (subscription: PushSubscriptionJSON) => request('/push/subscriptions', { method: 'POST', body: JSON.stringify(subscription) }),
+  unsubscribePush: (endpoint: string) => request('/push/subscriptions', { method: 'DELETE', body: JSON.stringify({ endpoint }) }),
+  exportConfiguration: () => request<Record<string, unknown>>('/transfer/export'),
+  importConfiguration: (body: unknown) => request<{ created: number; skipped: number }>('/transfer/import', { method: 'POST', body: JSON.stringify(body) }),
+  productHistoryCsv: (id: number) => request<string>(`/products/${id}/history.csv`, {}, 'text'),
+  listingHistoryCsv: (id: number) => request<string>(`/listings/${id}/history.csv`, {}, 'text'),
 
   products: (params: Record<string, unknown> = {}) => request<Product[]>(`/products${qs(params)}`),
   product: (id: number) => request<ProductDetail>(`/products/${id}`),
   productHistory: (id: number, range = '3m') =>
     request<ProductHistory>(`/products/${id}/history${qs({ range })}`),
-  mergeProducts: (id: number, other: number) =>
-    request<{ merged: boolean }>(`/products/${id}/merge/${other}`, { method: 'POST' }),
   detachOffer: (offerId: number) =>
     request<{ product_id: number }>(`/offers/${offerId}/detach`, { method: 'POST' }),
   trackUrl: (body: Record<string, unknown>) =>
@@ -351,24 +379,16 @@ export const api = {
       source: { slug: string; name: string } | null
       history: PricePoint[]
       deal: { discount_pct: number; median: number; metric: string; is_deal: boolean } | null
+      area: { city: string; area: string | null } | null
     }>(`/listings/${id}`),
-  listingFacets: (kind = 'real_estate') =>
+  listingMap: (params: Record<string, unknown> = {}) => request<ListingMap>(`/listing-map${qs(params)}`),
+  propertyLocations: (region?: string) => request<{ regions: string[]; cities: { value: string; id: number }[] }>(`/property-locations${qs({ region })}`),
+  propertyFacets: (city?: string, region?: string) =>
     request<{
       cities: { value: string; count: number }[]
       districts: { value: string; count: number }[]
       property_types: { value: string; label?: string; count: number }[]
-    }>(`/listing-facets${qs({ kind })}`),
-  propertyFacets: (city?: string) =>
-    request<{
-      cities: { value: string; count: number }[]
-      districts: { value: string; count: number }[]
-      property_types: { value: string; label?: string; count: number }[]
-    }>(`/listing-facets${qs({ kind: 'real_estate', city })}`),
-  collectProperties: (filters: Record<string, unknown>, sourceId?: number) =>
-    request<{ started: boolean; sources: string[] }>(`/listings/collect${qs({ source_id: sourceId })}`, {
-      method: 'POST',
-      body: JSON.stringify(filters),
-    }),
+    }>(`/listing-facets${qs({ kind: 'real_estate', city, region })}`),
 
   watches: (params: Record<string, unknown> = {}) => request<Watch[]>(`/watches${qs(params)}`),
   createWatch: (body: Record<string, unknown>) =>
@@ -381,6 +401,8 @@ export const api = {
   testWatch: (id: number) => request<WatchTestResult[]>(`/watches/${id}/test`, { method: 'POST' }),
   runWatch: (id: number) =>
     request<{ started: boolean; matches?: number; new?: number; sent?: boolean; skipped?: string }>(`/watches/${id}/run`, { method: 'POST' }),
+  previewWatch: (body: Record<string, unknown>) =>
+    request<WatchPreview>('/watches/preview', { method: 'POST', body: JSON.stringify(body) }),
   previewPromotionWatch: (criteria: PromoCriteria) =>
     request<{ total: number; items: { id: number; title: string; chain: string; price_eur: number | null; discount_pct: number | null; image_url: string | null }[] }>(
       '/promotion-watches/preview', { method: 'POST', body: JSON.stringify(criteria) },
@@ -392,18 +414,7 @@ export const api = {
     request<Source>(`/sources/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   runSource: (id: number, query?: string) =>
     request<{ started: boolean }>(`/sources/${id}/run${qs({ query })}`, { method: 'POST' }),
-  sourceRuns: (id: number, limit = 20) => request<ScrapeRun[]>(`/sources/${id}/runs${qs({ limit })}`),
   syncSources: () => request<{ created: number }>('/sources/sync', { method: 'POST' }),
-  previewDeclarative: (draft: Record<string, unknown>, query: string) =>
-    request<{ ok: boolean; problems: string[]; items: Record<string, unknown>[] }>(
-      `/sources/declarative/preview${qs({ query })}`,
-      { method: 'POST', body: JSON.stringify(draft) },
-    ),
-  createDeclarative: (draft: Record<string, unknown>) =>
-    request<{ created: boolean; path: string }>('/sources/declarative', {
-      method: 'POST',
-      body: JSON.stringify(draft),
-    }),
 
   matches: (status = 'pending') => request<MatchCandidate[]>(`/matches${qs({ status })}`),
   decideMatch: (id: number, decision: 'approve' | 'reject') =>
@@ -415,16 +426,13 @@ export const api = {
       `/analytics/real-estate/trend${qs(params)}`,
     ),
   districts: (city?: string) => request<DistrictStat[]>(`/analytics/real-estate/districts${qs({ city })}`),
-  categoryTrend: (params: Record<string, unknown>) =>
-    request<{ points: { t: string; median_price: number; count: number }[] }>(
-      `/analytics/category/trend${qs(params)}`,
-    ),
-  deals: (hours = 24, limit = 10) => request<Deal[]>(`/analytics/deals${qs({ hours, limit })}`),
+  deals: (params: { hours?: number; limit?: number; scope?: 'all' | 'interests'; min_discount?: number } = {}) =>
+    request<Deal[]>(`/analytics/deals${qs(params)}`),
 
   notifications: (params: Record<string, unknown> = {}) =>
     request<Notification[]>(`/notifications${qs(params)}`),
-  flushNotifications: () => request<{ sent: number }>('/notifications/flush', { method: 'POST' }),
-  sendDigest: () => request<{ sent: boolean }>('/notifications/digest', { method: 'POST' }),
+  retryPushDelivery: (id: number) => request(`/push/deliveries/${id}/retry`, { method: 'POST' }),
+  retryNotification: (id: number) => request<Notification>(`/notifications/${id}/retry`, { method: 'POST' }),
 
   settings: () => request<Record<string, unknown>>('/settings'),
   updateSettings: (values: Record<string, unknown>) =>
@@ -449,18 +457,95 @@ export const api = {
       chat_model: string
     }>('/llm/status'),
   reindex: () => request<{ updated: number }>('/llm/reindex', { method: 'POST' }),
-  jobs: () => request<{ id: string; name: string; next_run: string | null; trigger: string }[]>('/jobs'),
   backup: () => request<{ backup: string | null }>('/maintenance/backup', { method: 'POST' }),
   housekeeping: () => request<Record<string, unknown>>('/maintenance/housekeeping', { method: 'POST' }),
 
   promotions: (params: Record<string, unknown>) =>
     request<{ total: number; items: Promotion[] }>(`/promotions${qs(params)}`),
   promotionFacets: (params: Record<string, unknown>) => request<PromoFacets>(`/promotions/facets${qs(params)}`),
-  promotionStatus: () => request<PromoStatus>('/promotions/status'),
+  promotionActivity: () => request<PromoActivity>('/promotions/activity'),
   refreshPromotions: () =>
     request<{ started: boolean; already_running: boolean; sources: string[] }>('/promotions/refresh', { method: 'POST' }),
   brochures: (params: Record<string, unknown>) => request<Brochure[]>(`/brochures${qs(params)}`),
+
+  shoppingLists: () => request<ShoppingListSummary[]>('/shopping-lists'),
+  shoppingList: (id: number) => request<ShoppingListDetail>(`/shopping-lists/${id}`),
+  shoppingIndex: () => request<ShoppingIndexEntry[]>('/shopping-lists/index'),
+  createShoppingList: (name: string) =>
+    request<ShoppingListDetail>('/shopping-lists', { method: 'POST', body: JSON.stringify({ name }) }),
+  updateShoppingList: (id: number, body: { name?: string; position?: number }) =>
+    request<ShoppingListDetail>(`/shopping-lists/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteShoppingList: (id: number) => request<void>(`/shopping-lists/${id}`, { method: 'DELETE' }),
+  addShoppingItem: (listId: number, body: ShoppingItemInput) =>
+    request<{ item: ShoppingListItem; merged: boolean }>(`/shopping-lists/${listId}/items`, { method: 'POST', body: JSON.stringify(body) }),
+  updateShoppingItem: (listId: number, itemId: number, body: Partial<Pick<ShoppingListItem, 'title' | 'quantity' | 'checked' | 'note' | 'price_eur' | 'position'>>) =>
+    request<ShoppingListItem>(`/shopping-lists/${listId}/items/${itemId}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteShoppingItem: (listId: number, itemId: number) =>
+    request<void>(`/shopping-lists/${listId}/items/${itemId}`, { method: 'DELETE' }),
+  clearCheckedItems: (listId: number) =>
+    request<ShoppingListDetail>(`/shopping-lists/${listId}/clear-checked`, { method: 'POST' }),
+  uncheckAllItems: (listId: number) =>
+    request<ShoppingListDetail>(`/shopping-lists/${listId}/uncheck-all`, { method: 'POST' }),
+  shoppingListText: (listId: number) => request<{ text: string }>(`/shopping-lists/${listId}/text`),
 }
+
+// ---------------------------------------------------------------- shopping lists
+export type ShoppingKind = 'promotion' | 'offer' | 'product' | 'listing' | 'custom'
+
+export type ShoppingItemInput = {
+  kind: ShoppingKind
+  ref_id?: number | null
+  title?: string
+  store?: string | null
+  price_eur?: number | null
+  unit?: string | null
+  quantity?: number
+  note?: string | null
+  /** Custom lines: link and picture of a search result that is not stored yet. */
+  url?: string | null
+  image_url?: string | null
+}
+
+export type ShoppingListItem = {
+  id: number
+  list_id: number
+  kind: ShoppingKind
+  ref_id: number | null
+  title: string
+  store: string | null
+  chain: string | null
+  url: string | null
+  image_url: string | null
+  price_eur: number | null
+  old_price_eur: number | null
+  /** Price of the referenced promotion or offer now, when it is still known. */
+  current_price_eur: number | null
+  unit: string | null
+  valid_to: string | null
+  /** false: the offer ended or is gone; null: unknown (custom lines, products). */
+  available: boolean | null
+  quantity: number
+  checked: boolean
+  note: string | null
+  position: number
+  line_total_eur: number | null
+  created_at: string
+}
+
+export type ShoppingListSummary = {
+  id: number
+  name: string
+  position: number
+  item_count: number
+  open_count: number
+  total_eur: number
+  unpriced_count: number
+  updated_at: string
+}
+
+export type ShoppingListDetail = ShoppingListSummary & { items: ShoppingListItem[] }
+
+export type ShoppingIndexEntry = { kind: ShoppingKind; ref_id: number | null; url: string | null; list_id: number; item_id: number }
 
 // ---------------------------------------------------------------- promotions
 export type Promotion = {
@@ -520,6 +605,58 @@ export type PromoStatus = {
   refreshing: boolean
   last_updated: string | null
   sources: { slug: string; name: string; enabled: boolean; last_run_at: string | null; last_status: string | null }[]
+}
+
+export type PromoActivitySource = {
+  slug: string
+  name: string
+  state: 'queued' | 'running' | 'done'
+  trigger: string
+  started_at: string | null
+  finished_at: string | null
+  status: 'ok' | 'degraded' | 'blocked' | 'error' | 'skipped' | null
+  promotions: number | null
+  brochures: number | null
+  requests: number | null
+  error: string | null
+  seconds: number | null
+}
+
+export type AiCall = { kind: 'generate' | 'vision' | 'embed'; model: string; images?: number; purpose: string | null; seconds: number }
+
+export type PromoActivity = {
+  active: boolean
+  refreshing: boolean
+  refresh: { started_at: string; finished_at: string | null; total: number } | null
+  done: number
+  sources: PromoActivitySource[]
+  brochure: {
+    brochure_id: number
+    chain: string
+    title: string
+    reader: 'vision' | 'text'
+    page: number
+    pages: number | null
+    items: number
+    seconds: number
+  } | null
+  brochure_queue: number
+  ai: {
+    provider: string
+    model: string
+    vision_model: string
+    available: boolean | null
+    calls: number
+    failed: number
+    avg_seconds: number | null
+    tokens_in: number
+    tokens_out: number
+    waiting: number
+    active: AiCall[]
+    last: (Omit<AiCall, 'seconds' | 'images'> & { seconds: number; ok: boolean }) | null
+    calls_this_refresh: number | null
+  }
+  events: { at: string; text: string; tone: 'info' | 'ok' | 'warn' }[]
 }
 
 export type PromoSchedule = { mode: 'daily' | 'weekly' | 'interval'; times: string[]; days: number[] }

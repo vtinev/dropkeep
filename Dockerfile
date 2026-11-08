@@ -10,11 +10,16 @@ ENV VITE_BASE_PATH=$VITE_BASE_PATH
 RUN npm run build
 
 FROM python:3.12-slim
+COPY --from=ghcr.io/astral-sh/uv:0.12.3 /uv /usr/local/bin/uv
 ENV PYTHONUNBUFFERED=1 PW_API_HOST=0.0.0.0 PW_API_PORT=8000
+ENV PATH="/app/backend/.venv/bin:$PATH"
 WORKDIR /app/backend
-COPY backend/pyproject.toml ./
+COPY backend/pyproject.toml backend/uv.lock ./
 COPY backend/pricewatch ./pricewatch
-RUN pip install --no-cache-dir .
+RUN uv sync --locked --no-dev --no-editable
+ARG INSTALL_WEB_PUSH=false
+COPY backend/requirements-webpush.txt ./
+RUN if [ "$INSTALL_WEB_PUSH" = "true" ]; then uv pip install -r requirements-webpush.txt; fi
 COPY --from=frontend /build/frontend/dist /app/frontend/dist
 RUN mkdir -p /app/data && chmod 700 /app/data
 EXPOSE 8000

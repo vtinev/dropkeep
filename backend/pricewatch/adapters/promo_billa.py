@@ -36,6 +36,7 @@ from urllib.parse import urljoin, urlparse
 
 from selectolax.parser import HTMLParser, Node
 
+from pricewatch.adapters._dates import date_range
 from pricewatch.adapters._promo import ChainAdapter
 from pricewatch.adapters.base import SourceSpec
 from pricewatch.core.enums import SourceKind
@@ -49,10 +50,6 @@ MAX_CATALOGS = 4
 
 # "15.10. до сряда 21.10.2026", "15,10, до сряда 21,10,2026", "19.10. до 21.10.2026",
 # "15.10.-21.10.2026", "16.10. до неделя 18.10." (no year).
-_RANGE_RE = re.compile(
-    r"(\d{1,2})[.,](\d{1,2})[.,]?\s*(?:(\d{4})\s*)?(?:г\.?)?\s*(?:-|–|до)\s*"
-    r"(?:[А-Яа-я]+\s+)?(\d{1,2})[.,](\d{1,2})(?:[.,]\s?(\d{4}))?"
-)
 # Offer labels that prefix a line, "<label> - <product>". Value = loyalty programme.
 _LABELS: dict[str, str | None] = {
     "Кинг оферти": None,
@@ -79,22 +76,6 @@ _UNIT_RE = re.compile(
     r"(?:\d+\s*[xх]\s*)?\d+(?:[.,]\d+)?\s*(?:кг|г|л|мл|бр\.)(?![А-Яа-я])", re.IGNORECASE
 )
 
-
-def parse_range(text: str | None, ref_year: int | None = None) -> tuple[date | None, date | None]:
-    """First Bulgarian date range in `text`; a missing year comes from the end or `ref_year`."""
-    m = _RANGE_RE.search(text or "")
-    if not m:
-        return None, None
-    d1, m1, y1, d2, m2, y2 = m.groups()
-    year2 = int(y2) if y2 else int(y1) if y1 else ref_year or date.today().year
-    try:
-        end = date(year2, int(m2), int(d2))
-        start = date(int(y1) if y1 else year2, int(m1), int(d1))
-    except ValueError:
-        return None, None
-    if start > end and not y1:  # "28.12. - 03.01.2027"
-        start = start.replace(year=start.year - 1)
-    return start, end
 
 
 def _clean(text: str | None) -> str:
@@ -154,11 +135,10 @@ def parse_ssb_catalog(html: str, catalog: str = "sedmichna-broshura") -> list[Pr
             unit = f"{qty} бр."
         if price is None:
             # A header or note: track the validity it announces for the rows below.
-            ref_year = default[1].year if default[1] else None
             if text.startswith("Валидност") and default == (None, None):
-                default = current = parse_range(text)
+                default = current = date_range(text)
             elif re.match(r"(Когато|[Оо]т\s)", text):
-                start, end = parse_range(text, ref_year)
+                start, end = date_range(text, default[1])
                 current = (start, end) if end else default
             continue
 
@@ -177,7 +157,7 @@ def parse_ssb_catalog(html: str, catalog: str = "sedmichna-broshura") -> list[Pr
             title = re.sub(r"^Мултипак оферта\s*(?:за \d+ бр\.\s*)?", "", title).strip()
         if not title:
             continue
-        own_start, own_end = parse_range(notes, default[1].year if default[1] else None)
+        own_start, own_end = date_range(notes, default[1])
         valid_from, valid_to = (own_start, own_end) if own_end else current
         if unit is None:
             units = _UNIT_RE.findall(title)
@@ -195,7 +175,7 @@ def parse_ssb_catalog(html: str, catalog: str = "sedmichna-broshura") -> list[Pr
                 title=title,
                 url=BROCHURE_PAGE,
                 price=price,
-                old_price=old_price if old_price and old_price > price else None,
+                old_price=old_price,
                 currency="EUR",
                 unit=unit,
                 description=description,
@@ -240,9 +220,9 @@ def parse_publitas_data(
         return None
     origin = "{0.scheme}://{0.netloc}".format(urlparse(canonical))
     original = config.get("publicationOriginalTitle") or config.get("publicationTitle") or ""
-    start, end = parse_range(original.replace("_", " "))
+    start, end = date_range(original.replace("_", " "))
     name = title or original or "Брошура"
-    if start and end and not _RANGE_RE.search(name):
+    if start and end and not date_range(name)[1]:
         name = f"{name} {start:%d.%m} – {end:%d.%m.%Y}"
     cover = (data.get("coverScreenshot") or {}).get("at600")
     return BrochureItem(

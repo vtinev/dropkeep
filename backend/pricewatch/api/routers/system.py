@@ -29,6 +29,10 @@ EDITABLE = {
     "llm_provider": lambda: settings.llm_provider,
     "lm_studio_url": lambda: settings.lm_studio_url,
     "default_drop_threshold_pct": lambda: settings.default_drop_threshold_pct,
+    "deal_alerts_enabled": lambda: settings.deal_alerts_enabled,
+    "deal_alerts_scope": lambda: settings.deal_alerts_scope,
+    "deal_min_discount_pct": lambda: settings.deal_min_discount_pct,
+    "public_url": lambda: settings.public_url,
 }
 
 
@@ -51,9 +55,22 @@ def _validated_setting(key: str, value: Any) -> Any:
         if not isinstance(value, (int, float)) or isinstance(value, bool) or not 0 <= value <= 100:
             raise HTTPException(422, "default_drop_threshold_pct must be from 0 to 100")
         value = float(value)
-    elif key == "llm_enabled":
+    elif key in {"llm_enabled", "deal_alerts_enabled"}:
         if type(value) is not bool:
-            raise HTTPException(422, "llm_enabled must be a boolean")
+            raise HTTPException(422, f"{key} must be a boolean")
+    elif key == "deal_alerts_scope":
+        if value not in {"interests", "all"}:
+            raise HTTPException(422, "deal_alerts_scope must be interests or all")
+    elif key == "deal_min_discount_pct":
+        if not isinstance(value, (int, float)) or isinstance(value, bool) or not 15 <= value <= 90:
+            raise HTTPException(422, "deal_min_discount_pct must be from 15 to 90")
+        value = float(value)
+    elif key == "public_url":
+        value = str(value or "").strip().rstrip("/")
+        parsed = urlparse(value)
+        if value and (parsed.scheme not in {"http", "https"} or not parsed.netloc):
+            raise HTTPException(422, "public_url must be a full HTTP(S) address or empty")
+        value = value[:300]
     elif key == "llm_provider":
         if value not in {"ollama", "lm_studio"}:
             raise HTTPException(422, "llm_provider must be ollama or lm_studio")
@@ -221,16 +238,6 @@ async def reindex_embeddings(session: Session, limit: int = 1000) -> dict[str, A
     return {"updated": updated}
 
 
-# --------------------------------------------------------------------------
-# Scheduler
-# --------------------------------------------------------------------------
-@router.get("/jobs")
-async def list_jobs() -> list[dict[str, Any]]:
-    from pricewatch.tasks.scheduler import describe_jobs
-
-    return describe_jobs()
-
-
 @router.post("/maintenance/housekeeping")
 async def run_housekeeping() -> dict[str, Any]:
     from pricewatch.tasks.runner import housekeeping
@@ -246,10 +253,3 @@ async def run_backup() -> dict[str, Any]:
     return {"backup": path}
 
 
-@router.post("/maintenance/rematch")
-async def rematch(session: Session, limit: int = 200) -> dict[str, Any]:
-    from pricewatch.llm.matching import match_pending_offers
-
-    count = await match_pending_offers(session, limit)
-    await session.commit()
-    return {"matched": count}

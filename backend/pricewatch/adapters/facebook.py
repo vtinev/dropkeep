@@ -25,27 +25,43 @@ from pricewatch.adapters import _bg_realestate as bg
 from pricewatch.adapters.base import BaseAdapter, SourceSpec
 from pricewatch.config import settings
 from pricewatch.core.enums import Condition, FetchTier, ListingKind, SourceKind
+from pricewatch.core.places import area_key
+from pricewatch.core.property_locations import matches_location, settlements
 from pricewatch.core.schemas import Filters, RawItem
+from pricewatch.core.text import transliterate
 from pricewatch.scraping import parse as P
 from pricewatch.scraping.fetcher import default_headers
 
 BASE = "https://www.facebook.com"
 ITEM_RE = re.compile(r"/marketplace/item/(\d+)")
 
-# Facebook accepts a readable location slug in Marketplace URLs.  Keep the
-# Bulgarian regional capitals deterministic rather than relying on a lossy
-# Cyrillic transliteration.
-CITY_SLUGS = {
-    "благоевград": "blagoevgrad", "бургас": "burgas", "варна": "varna",
-    "велико търново": "veliko-tarnovo", "видин": "vidin", "враца": "vratsa",
-    "габрово": "gabrovo", "добрич": "dobrich", "кърджали": "kardzhali",
-    "кюстендил": "kyustendil", "ловеч": "lovech", "монтана": "montana",
-    "пазарджик": "pazardzhik", "перник": "pernik", "плевен": "pleven",
-    "пловдив": "plovdiv", "разград": "razgrad", "русе": "ruse",
-    "силистра": "silistra", "сливен": "sliven", "смолян": "smolyan",
-    "софия": "sofia", "стара загора": "stara-zagora", "търговище": "targovishte",
-    "хасково": "haskovo", "шумен": "shumen", "ямбол": "yambol",
+# Facebook accepts a readable location slug in Marketplace URLs: the city in
+# Bulgarian streamlined transliteration, except Sofia.
+CITY_SLUGS = bg.city_slugs({"софия": "sofia"})
+_LATIN_CITIES = set(CITY_SLUGS.values())
+_CYRILLIC = re.compile(r"[а-яА-Я]")
+
+# Logged out, the propertyforsale category ignores the city and shows random
+# San Francisco items, so sales go through plain search with a Bulgarian word.
+PROPERTY_WORDS = {
+    "apartment": "апартамент", "studio": "гарсониера", "maisonette": "мезонет",
+    "house": "къща", "house_floor": "етаж от къща", "villa": "вила", "plot": "парцел",
+    "land": "земя", "office": "офис", "shop": "магазин", "warehouse": "склад",
+    "garage": "гараж", "hotel": "хотел", "restaurant": "ресторант",
+    "industrial": "промишлен имот",
 }
+_RENT_RE = re.compile(r"под\s+наем|наем\b|\bfor\s+rent\b|\brental\b", re.IGNORECASE)
+
+
+def in_bulgaria(location: str | None) -> bool:
+    """Facebook names Bulgarian places in Cyrillic; anything else is a fallback
+    to some other region (logged out, that is the San Francisco Bay Area)."""
+    if not location:
+        return True
+    if _CYRILLIC.search(location):
+        return True
+    head = location.split(",")[0].strip().lower().replace(" ", "-")
+    return head in _LATIN_CITIES or "bulgaria" in location.lower()
 
 
 def _walk(value: Any) -> Iterator[dict[str, Any]]:
@@ -277,18 +293,35 @@ class _FacebookBase(BaseAdapter):
         return cookies
 
     @staticmethod
-    def _location_slug(city: str | None) -> str:
-        if not city:
-            return "bulgaria"
-        value = re.sub(r"^(град|гр\.)\s+", "", city.strip().lower())
-        return CITY_SLUGS.get(value, quote(value.replace(" ", "-"), safe="-"))
+    def _location_slug(city: str) -> str:
+        value = re.sub(r"^(град|гр\.|с\.)\s*", "", city.strip().lower())
+        if value in CITY_SLUGS:
+            return CITY_SLUGS[value]
+        return quote(re.sub(r"[\s_]+", "-", transliterate(value)), safe="-")
 
-    def _search_url(self, query: str, filters: Filters) -> str:
-        location = self._location_slug(filters.city)
+    @classmethod
+    def _locations(cls, filters: Filters) -> list[str]:
+        if cls.real_estate and filters.region:
+            return [cls._location_slug(filters.region)]
+        if filters.city and (not cls.real_estate or area_key(filters.city) in CITY_SLUGS):
+            return [cls._location_slug(filters.city)]
+        cities = [c.strip() for c in settings.facebook_cities.split(",") if c.strip()]
+        return [cls._location_slug(c) for c in cities] or ["sofia"]
+
+    def _search_urls(self, query: str, filters: Filters) -> list[str]:
+        return [self._search_url(query, filters, location) for location in self._locations(filters)]
+
+    def _search_url(self, query: str, filters: Filters, location: str | None = None) -> str:
+        location = location or self._locations(filters)[0]
         category = ""
         if self.real_estate:
-            text = f"{filters.property_type or ''} {query}".lower()
-            category = "propertyrentals/" if any(x in text for x in ("rent", "rental", "наем")) else "propertyforsale/"
+            if self._wants_rent(query, filters):
+                category = "propertyrentals/"
+            else:
+                category = "search/"
+                query = self._property_query(query, filters)
+                if filters.city and area_key(filters.city) not in CITY_SLUGS and filters.city.casefold() not in query.casefold():
+                    query = f"{query} {filters.city}"
         path = f"{BASE}/marketplace/{location}/{category}"
         params: dict[str, str | int] = {"query": query}
         if filters.min_price_eur is not None:
@@ -297,73 +330,85 @@ class _FacebookBase(BaseAdapter):
             params["maxPrice"] = int(filters.max_price_eur)
         return f"{path}?{urlencode(params)}"
 
-    def _matches_filters(self, item: RawItem, filters: Filters) -> bool:
-        from pricewatch.core.currency import to_eur
+    @staticmethod
+    def _wants_rent(query: str, filters: Filters) -> bool:
+        text = f"{filters.property_type or ''} {query}".lower()
+        return any(x in text for x in ("rent", "rental", "наем"))
 
-        price_eur = to_eur(item.price, item.currency)
-        if filters.min_price_eur is not None and (
-            price_eur is None or price_eur < filters.min_price_eur
-        ):
+    @staticmethod
+    def _property_query(query: str, filters: Filters) -> str:
+        """Bulgarian search words: an English type name finds nothing here."""
+        query = query.strip()
+        if query and query.lower() not in PROPERTY_WORDS:
+            return query
+        kind = (query or filters.property_type or "").lower()
+        return PROPERTY_WORDS.get(kind, "имот")
+
+    def _matches_filters(self, item: RawItem, filters: Filters) -> bool:
+        city_matches = self.real_estate and filters.city and matches_location(item, None, filters.city)
+        if not in_bulgaria(item.location) and not city_matches and not item.attrs.get("region"):
             return False
-        if filters.max_price_eur is not None and (
-            price_eur is None or price_eur > filters.max_price_eur
-        ):
+        if self.real_estate and filters.city and not city_matches:
             return False
         if filters.condition and item.condition not in (filters.condition, Condition.UNKNOWN):
             return False
-        if not self.real_estate:
-            return True
-        if filters.min_area_m2 is not None and (
-            item.area_m2 is None or item.area_m2 < filters.min_area_m2
-        ):
-            return False
-        if filters.max_area_m2 is not None and (
-            item.area_m2 is None or item.area_m2 > filters.max_area_m2
-        ):
-            return False
-        if filters.min_rooms is not None and (item.rooms is None or item.rooms < filters.min_rooms):
-            return False
-        if filters.max_rooms is not None and (item.rooms is None or item.rooms > filters.max_rooms):
-            return False
-        if filters.districts and not any(
-            district.lower() in (item.district or item.location or "").lower()
-            for district in filters.districts
-        ):
-            return False
-        if filters.property_type and item.property_type:
+        if self.real_estate and filters.property_type and item.property_type:
             expected = bg.canonical_property_type(filters.property_type) or filters.property_type.lower()
             if item.property_type != expected:
                 return False
-        return True
+        # Goods carry no area, rooms or neighbourhood, so only the price bounds apply to them.
+        return bg.within_filters(item, filters)
 
     async def search(self, query: str, filters: Filters) -> AsyncIterator[RawItem]:
-        url = self._search_url(query or "", filters)
-        result = await self.fetch(
-            url,
-            headers=self._headers(),
-            cookies=self._browser_cookies(),
-            wait_selector="a[href*='/marketplace/item/']",
-        )
-        if not result.ok:
-            if result.blocked:
-                logger.warning("{}: Facebook blocked the Marketplace request", self.slug)
-            return
-        items = parse_marketplace_html(result.text, real_estate=self.real_estate)
-        if not items:
-            self.degraded = True
-            logger.warning("{}: no Marketplace listing data found (session may have expired)", self.slug)
-            return
+        seen: set[str] = set()
         count = 0
-        for item in items:
-            if not self._matches_filters(item, filters):
+        parsed_any = False
+        regional_names = set()
+        if self.real_estate and filters.region:
+            choices = await settlements(filters.region)
+            regional_names = {transliterate(area_key(item["value"])) for item in choices}
+            regional_names.add(transliterate(area_key(filters.region)))
+        # Plain search mixes rentals into property sales.
+        sales_only = self.real_estate and not self._wants_rent(query or "", filters)
+        for url in self._search_urls(query or "", filters):
+            result = await self.fetch(
+                url,
+                headers=self._headers(),
+                cookies=self._browser_cookies(),
+                wait_selector="a[href*='/marketplace/item/']",
+            )
+            if not result.ok:
+                if result.blocked:
+                    logger.warning("{}: Facebook blocked the Marketplace request", self.slug)
                 continue
-            yield item
-            count += 1
-            if count >= filters.limit:
-                return
+            items = parse_marketplace_html(result.text, real_estate=self.real_estate)
+            if not items:
+                logger.warning("{}: no Marketplace listing data found at {}", self.slug, url)
+                continue
+            parsed_any = True
+            if not any(in_bulgaria(item.location) for item in items):
+                logger.warning("{}: Facebook ignored the location in {}", self.slug, url)
+            for item in items:
+                if regional_names and transliterate(area_key(item.city)) in regional_names:
+                    item.attrs["region"] = filters.region
+                if self.real_estate and filters.city and matches_location(item, None, filters.city):
+                    item.city = filters.city
+                if item.external_id in seen or not self._matches_filters(item, filters):
+                    continue
+                if sales_only and _RENT_RE.search(f"{item.title} {item.description or ''}"):
+                    continue
+                seen.add(item.external_id)
+                yield item
+                count += 1
+                if count >= filters.limit:
+                    return
+
+        if not parsed_any:
+            self.degraded = True
+            raise RuntimeError("Facebook returned no Marketplace listing data. Its public search may require a signed-in Facebook session; retry or connect a session.")
 
     async def crawl(self, query: str | None, filters: Filters) -> AsyncIterator[RawItem]:
-        async for item in self.search(query or filters.property_type or "", filters):
+        async for item in self.search(query or "", filters):
             yield item
 
     async def fetch_item(self, url: str) -> RawItem | None:

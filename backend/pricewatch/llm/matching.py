@@ -241,24 +241,6 @@ async def _queue_review(
     )
 
 
-async def match_pending_offers(session: AsyncSession, limit: int = 200) -> int:
-    """Attach any offers that have no product yet."""
-    offers = list(
-        (
-            await session.execute(
-                sa.select(Offer).where(Offer.product_id.is_(None)).limit(limit)
-            )
-        ).scalars()
-    )
-    for offer in offers:
-        try:
-            await match_offer(session, offer)
-        except Exception:
-            logger.exception("Matching failed for offer {}", offer.id)
-    await session.flush()
-    return len(offers)
-
-
 # --------------------------------------------------------------------------
 # Repost / duplicate detection for classifieds
 # --------------------------------------------------------------------------

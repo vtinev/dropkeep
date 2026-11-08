@@ -24,9 +24,9 @@ from urllib.parse import quote, urljoin
 
 from selectolax.parser import HTMLParser
 
+from pricewatch.adapters._dates import date_range
 from pricewatch.adapters._promo import ChainAdapter
 from pricewatch.adapters.base import SourceSpec
-from pricewatch.adapters.promo_burlex import parse_date_range
 from pricewatch.core.enums import SourceKind
 from pricewatch.promos.schemas import BrochureItem, PromoItem
 from pricewatch.scraping import parse as P
@@ -60,7 +60,7 @@ def parse_brochures(html: str) -> list[BrochureItem]:
             continue
         seen.add(match.group(1))
         caption = P.clean_text(P.select_text(card, ".date-posted")) or "Брошура My Market"
-        start, end = parse_date_range(caption)
+        start, end = date_range(caption)
         title = re.sub(r"\s*\d{1,2}\.\d{1,2}\..*$", "", caption).strip() or caption
         img = card.css_first("img")
         out.append(

@@ -52,35 +52,7 @@ BASE = "https://www.imoti.net"
 PAGE_SIZE = 30
 
 # Slugs exactly as the site's own city links use them (see module docstring).
-CITY_SLUGS: dict[str, str] = {
-    "благоевград": "blagoevgrad",
-    "бургас": "burgas",
-    "варна": "varna",
-    "велико търново": "tarnovo",
-    "видин": "vidin",
-    "враца": "vratsa",
-    "габрово": "gabrovo",
-    "добрич": "dobrich",
-    "кърджали": "kardzhali",
-    "кюстендил": "kustendil",
-    "ловеч": "lovech",
-    "монтана": "montana",
-    "пазарджик": "pazardzhik",
-    "перник": "pernik",
-    "плевен": "pleven",
-    "пловдив": "plovdiv",
-    "разград": "razgrad",
-    "русе": "ruse",
-    "силистра": "silistra",
-    "сливен": "sliven",
-    "смолян": "smolyan",
-    "софия": "sofia",
-    "стара загора": "stara-zagora",
-    "търговище": "targovishte",
-    "хасково": "haskovo",
-    "шумен": "shumen",
-    "ямбол": "yambol",
-}
+CITY_SLUGS = bg.city_slugs({"софия": "sofia", "велико търново": "tarnovo", "кюстендил": "kustendil"})
 
 # Canonical property type (bg.PROPERTY_TYPES) -> confirmed site slug.
 # "apartment" deliberately absent: see module docstring.
@@ -113,6 +85,14 @@ SLUG_TO_ROOMS = {slug: rooms for rooms, slug in ROOMS_TO_SLUG.items()}
 
 # Ids used by the POST search form (``world_area_id`` / ``property_type_id[]``
 # <select> options on every results page) - needed only for the sid search.
+REGION_AREA_IDS = {
+    "София": 60, "Пловдив": 38, "Варна": 7, "Бургас": 12, "Благоевград": 10,
+    "Велико Търново": 15, "Видин": 17, "Враца": 19, "Габрово": 22, "Добрич": 24,
+    "Кърджали": 26, "Кюстендил": 28, "Ловеч": 30, "Монтана": 32, "Пазарджик": 33,
+    "Перник": 35, "Плевен": 37, "Разград": 41, "Русе": 43, "Силистра": 45,
+    "Сливен": 47, "Смолян": 49, "Стара Загора": 51, "Търговище": 53,
+    "Хасково": 55, "Шумен": 57, "Ямбол": 59,
+}
 WORLD_AREA_IDS: dict[str, int] = {
     "sofia": 1, "plovdiv": 2, "varna": 13, "burgas": 11, "blagoevgrad": 9,
     "tarnovo": 14, "vidin": 16, "vratsa": 18, "gabrovo": 21, "dobrich": 23,
@@ -321,25 +301,7 @@ class ImotiNetAdapter(BaseAdapter):
     def _matches(self, item: RawItem, filters: Filters, want_type: str | None) -> bool:
         if want_type and item.property_type != want_type:
             return False
-        if filters.districts and not any(
-            d.lower() in (item.district or "").lower() for d in filters.districts
-        ):
-            return False
-        # Prices are compared in EUR; a BGN-only card is converted at the fixed rate.
-        price = item.price
-        if price is not None and item.currency == "BGN":
-            price = price / 1.95583
-        if filters.min_price_eur and (price or 0) < filters.min_price_eur:
-            return False
-        if filters.max_price_eur and price and price > filters.max_price_eur:
-            return False
-        if filters.min_area_m2 and (item.area_m2 or 0) < filters.min_area_m2:
-            return False
-        if filters.max_area_m2 and item.area_m2 and item.area_m2 > filters.max_area_m2:
-            return False
-        if filters.min_rooms and item.rooms is not None and item.rooms < filters.min_rooms:
-            return False
-        return not (filters.max_rooms and item.rooms and item.rooms > filters.max_rooms)
+        return bg.within_filters(item, filters)
 
     # -- crawling ----------------------------------------------------------
     def form_data(
@@ -379,16 +341,29 @@ class ImotiNetAdapter(BaseAdapter):
         return f"{SEARCH_URL}/{m.group(1)}", result
 
     async def _crawl_url(
-        self, city_slug: str, segment: str | None, filters: Filters, want_type: str | None
+        self, city_slug: str, segment: str | None, filters: Filters, want_type: str | None,
+        location: tuple[int, int | None] | None = None,
     ) -> AsyncIterator[RawItem]:
         seen: set[str] = set()
         count = 0
         form = self.form_data(city_slug, segment, filters, want_type)
+        if location:
+            area_id, settlement_id = location
+            form = form or [("ad_type_id", "2")]
+            form = [(key, value) for key, value in form if key != "world_area_id"]
+            form.append(("world_area_id", str(area_id)))
+            if settlement_id:
+                form.append(("second_descendant_id[]", str(settlement_id)))
+            if not any(key == "property_type_id[]" for key, _ in form):
+                type_ids = APARTMENT_FORM_IDS if want_type == "apartment" else SLUG_TO_FORM_IDS.get(segment, ())
+                form.extend(("property_type_id[]", str(type_id)) for type_id in type_ids)
         sid_base: str | None = None
         for page in range(1, max(1, filters.max_pages) + 1):
             result = None
             if page == 1 and form:
                 sid_base, posted = await self._first_page_via_form(form)
+                if location and not sid_base:
+                    raise RuntimeError("Imoti.net could not apply the selected region and settlement; please retry")
                 result = posted if sid_base else None
             if result is None:
                 url = f"{sid_base}?page={page}" if sid_base else self.list_url(city_slug, segment, page)
@@ -420,6 +395,8 @@ class ImotiNetAdapter(BaseAdapter):
             fresh = [item for item in items if item.external_id not in seen]
             for item in fresh:
                 seen.add(item.external_id)
+                if location and filters.region:
+                    item.attrs["region"] = filters.region
                 if not self._matches(item, filters, want_type):
                     continue
                 yield item
@@ -434,7 +411,36 @@ class ImotiNetAdapter(BaseAdapter):
         kind = self._canonical_type(filters.property_type)
         return kind if kind and segment is None else None
 
+    async def _resolve_location(self, filters: Filters) -> tuple[int, int | None] | None:
+        from pricewatch.core.places import area_key
+
+        if not filters.region:
+            if filters.city and _norm_city(filters.city) not in CITY_SLUGS:
+                raise ValueError("Choose a region for this town or village before searching Imoti.net")
+            return None
+        if filters.city and area_key(filters.city) == area_key(filters.region):
+            return None
+        area_id = REGION_AREA_IDS[filters.region]
+        if not filters.city:
+            return area_id, None
+        result = await self.fetch(
+            f"{BASE}/bg/application/xhr?method=get_second_descendants_by_wa_id&waid={area_id}",
+            tier=FetchTier.HTTP, ttl=86400,
+        )
+        if not result.ok:
+            raise RuntimeError("Imoti.net settlement lookup failed; please retry")
+        data = result.json()
+        candidates = [int(key.lstrip("+")) for key, value in data.items()
+                      if isinstance(value, dict) and area_key(value.get("title")) == area_key(filters.city)]
+        if len(candidates) != 1:
+            raise ValueError(f"Imoti.net could not resolve {filters.city!r} in {filters.region}")
+        return area_id, candidates[0]
+
     async def search(self, query: str, filters: Filters) -> AsyncIterator[RawItem]:
+        if filters.region:
+            async for item in self.crawl(None, filters):
+                yield item
+            return
         guessed_city, guessed_kind = self._guess_from_query(query) if query else (None, None)
         city_slug = self.city_slug(filters.city or guessed_city)
         if not filters.property_type and guessed_kind:
@@ -452,7 +458,8 @@ class ImotiNetAdapter(BaseAdapter):
             async for item in self.search(query, filters):
                 yield item
             return
-        city_slug = self.city_slug(filters.city)
+        location = await self._resolve_location(filters)
+        city_slug = self.city_slug(filters.region if location else filters.city)
         segments = self._segments_for_crawl(filters)
         quota = max(1, (filters.limit + len(segments) - 1) // len(segments))
         sliced = filters.model_copy(update={"limit": quota})
@@ -460,7 +467,7 @@ class ImotiNetAdapter(BaseAdapter):
         count = 0
         for segment in segments:
             want = self._want_type(filters, segment)
-            async for item in self._crawl_url(city_slug, segment, sliced, want):
+            async for item in self._crawl_url(city_slug, segment, sliced, want, location):
                 if item.external_id in seen:
                     continue
                 seen.add(item.external_id)

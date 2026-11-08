@@ -19,12 +19,15 @@ import {
 import { PageHeader } from '@/components/Layout'
 import { CATEGORY_ICONS, PromoWatchModal } from '@/components/PromoWatchModal'
 import { Button, EmptyState, ErrorNote, Input, SegmentedControl, Select, Skeleton, Toggle, useToast } from '@/components/ui'
+import { Chip } from '@/components/watchParts'
 import { api } from '@/lib/api'
 import type { Brochure, PriceInsight, PromoFacets, PromoStore, Promotion } from '@/lib/api'
-import { ago, cn, money } from '@/lib/format'
+import { AddToListButton } from '@/components/AddToList'
+import { PromoActivityPanel } from '@/components/PromoActivity'
+import { ago, cn, daysUntil, localDate, money, num, parseApiDate } from '@/lib/format'
+import { useDebounced } from '@/lib/hooks'
 
 const PAGE = 48
-
 
 type Tab = 'offers' | 'brochures'
 type When = 'now' | 'upcoming'
@@ -50,36 +53,16 @@ function usePersisted<T>(key: string, initial: T) {
   return [value, setValue] as const
 }
 
-function useDebounced<T>(value: T, delay = 300): T {
-  const [debounced, setDebounced] = useState(value)
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delay)
-    return () => clearTimeout(timer)
-  }, [value, delay])
-  return debounced
-}
-
 // ---------------------------------------------------------------- dates
-function localDate(iso: string): Date {
-  const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
-  return new Date(y, m - 1, d)
-}
-
 const dayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 const shortFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
 
-function daysFromToday(date: Date): number {
-  const now = new Date()
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  return Math.round((date.getTime() - today.getTime()) / 86_400_000)
-}
-
 function validity(from: string | null, to: string | null): { text: string; tone: 'accent' | 'warn' | 'plain' } | null {
-  if (from && daysFromToday(localDate(from)) > 0) {
+  if (from && daysUntil(from) > 0) {
     return { text: `From ${dayFormat.format(localDate(from))}`, tone: 'accent' }
   }
   if (!to) return null
-  const left = daysFromToday(localDate(to))
+  const left = daysUntil(to)
   if (left <= 0) return { text: 'Last day today', tone: 'warn' }
   if (left === 1) return { text: 'Ends tomorrow', tone: 'warn' }
   return { text: `Until ${dayFormat.format(localDate(to))}`, tone: 'plain' }
@@ -107,7 +90,7 @@ export function PromotionsPage() {
   const [minDiscount, setMinDiscount] = useState('')
   const [draft, setDraft] = useState('')
   const [alertOpen, setAlertOpen] = useState(false)
-  const q = useDebounced(draft.trim())
+  const q = useDebounced(draft.trim(), 300)
 
   // "/" jumps to search, like most catalogue sites.
   useEffect(() => {
@@ -173,9 +156,33 @@ export function PromotionsPage() {
     wasRefreshing.current = refreshing
   }, [refreshing, queryClient, toast])
 
+  // Live progress: which stores are being pulled, brochure reading, AI calls.
+  // Polls fast while anything runs (scheduled runs too), slowly otherwise.
+  const activity = useQuery({
+    queryKey: ['promo-activity'],
+    queryFn: api.promotionActivity,
+    refetchInterval: (query) => (query.state.data?.active || refreshing ? 1500 : 15000),
+  })
+  const busy = !!activity.data?.active
+  const [dismissed, setDismissed] = useState<string | null>(null)
+  const lastEvent = activity.data?.events[0]?.at
+  const recent = !!lastEvent && Date.now() - parseApiDate(lastEvent).getTime() < 5 * 60_000
+  const showActivity = !!activity.data && (busy || (recent && dismissed !== lastEvent))
+
+  // Brochure products land after the stores finish; reload when the work stops.
+  const wasBusy = useRef(false)
+  useEffect(() => {
+    if (wasBusy.current && !busy) {
+      void queryClient.invalidateQueries({ queryKey: ['promotions'] })
+      void queryClient.invalidateQueries({ queryKey: ['promo-facets'] })
+    }
+    wasBusy.current = busy
+  }, [busy, queryClient])
+
   const refresh = useMutation({
     mutationFn: api.refreshPromotions,
     onSuccess: (result) => {
+      void queryClient.invalidateQueries({ queryKey: ['promo-activity'] })
       if (!result.sources.length) toast('No store sources are enabled', 'error')
       else if (result.already_running) toast('A refresh is already running')
       else toast(`Checking ${result.sources.length} stores for new offers…`)
@@ -223,6 +230,12 @@ export function PromotionsPage() {
       />
 
       {facets.error && <ErrorNote error={facets.error} />}
+
+      {showActivity && activity.data && (
+        <div className="mb-4">
+          <PromoActivityPanel data={activity.data} onDismiss={() => setDismissed(lastEvent ?? null)} />
+        </div>
+      )}
 
       <div className="space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -274,7 +287,7 @@ export function PromotionsPage() {
         <section className="mt-5" aria-label="Offers">
           <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
             <p className="text-sm">
-              <strong className="tnum">{total.toLocaleString('en-GB')}</strong>{' '}
+              <strong className="tnum">{num(total)}</strong>{' '}
               <span className="muted">{total === 1 ? 'offer' : 'offers'}</span>
               {offers.isPlaceholderData && <span className="ml-2 text-xs faint">Updating…</span>}
             </p>
@@ -343,7 +356,7 @@ export function PromotionsPage() {
           {offers.hasNextPage && (
             <div className="mt-6 flex justify-center">
               <Button onClick={() => void offers.fetchNextPage()} loading={offers.isFetchingNextPage}>
-                Show more ({(total - items.length).toLocaleString('en-GB')} left)
+                Show more ({num(total - items.length)} left)
               </Button>
             </div>
           )}
@@ -406,35 +419,6 @@ function InsightNote({ insight }: { insight: PriceInsight }) {
 }
 
 // ---------------------------------------------------------------- filters
-function Chip({
-  active,
-  onClick,
-  children,
-  title,
-}: {
-  active: boolean
-  onClick: () => void
-  children: ReactNode
-  title?: string
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      title={title}
-      className={cn(
-        'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors',
-        active
-          ? 'border-[var(--accent)] bg-[var(--accent-soft)] font-medium text-[var(--accent)]'
-          : 'border-[var(--border)] bg-[var(--surface)] muted hover:border-[var(--border-strong)] hover:text-[var(--text)]',
-      )}
-    >
-      {children}
-    </button>
-  )
-}
-
 const ChipRow = ({ label, children }: { label: string; children: ReactNode }) => (
   <div role="group" aria-label={label} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
     {children}
@@ -448,14 +432,14 @@ function CategoryChips({ facets, value, onChange }: { facets?: PromoFacets; valu
   const visible = facets.categories.filter((c) => c.count > 0 || c.key === value)
   return (
     <ChipRow label="Category">
-      <Chip active={!value} onClick={() => onChange('')}>
-        <LayoutGrid size={14} /> All <span className="tnum opacity-70">{total.toLocaleString('en-GB')}</span>
+      <Chip className="h-8 shrink-0 px-3 text-[13px]" active={!value} onClick={() => onChange('')}>
+        <LayoutGrid size={14} /> All <span className="tnum opacity-70">{num(total)}</span>
       </Chip>
       {visible.map((category) => {
         const Icon = CATEGORY_ICONS[category.key] ?? Package
         return (
-          <Chip key={category.key} active={value === category.key} onClick={() => onChange(value === category.key ? '' : category.key)}>
-            <Icon size={14} /> {category.label} <span className="tnum opacity-70">{category.count.toLocaleString('en-GB')}</span>
+          <Chip className="h-8 shrink-0 px-3 text-[13px]" key={category.key} active={value === category.key} onClick={() => onChange(value === category.key ? '' : category.key)}>
+            <Icon size={14} /> {category.label} <span className="tnum opacity-70">{num(category.count)}</span>
           </Chip>
         )
       })}
@@ -486,7 +470,7 @@ function StoreChips({
   let lastSegment = ''
   return (
     <ChipRow label="Stores">
-      <Chip active={!selected.length} onClick={onClear}>All stores</Chip>
+      <Chip className="h-8 shrink-0 px-3 text-[13px]" active={!selected.length} onClick={onClear}>All stores</Chip>
       {stores.map((store) => {
         const divider = store.segment !== lastSegment
         lastSegment = store.segment
@@ -497,14 +481,14 @@ function StoreChips({
                 {labels[store.segment] ?? store.segment}
               </span>
             )}
-            <Chip
+            <Chip className="h-8 shrink-0 px-3 text-[13px]"
               active={selected.includes(store.slug)}
               onClick={() => onToggle(store.slug)}
               title={brochuresOnly ? undefined : `${store.count} offers at ${store.name} with the current filters`}
             >
               <StoreDot store={store} />
               {store.name}
-              {!brochuresOnly && <span className="tnum opacity-70">{store.count.toLocaleString('en-GB')}</span>}
+              {!brochuresOnly && <span className="tnum opacity-70">{num(store.count)}</span>}
             </Chip>
           </span>
         )
@@ -582,11 +566,16 @@ const PromoCard = memo(function PromoCard({ item, store }: { item: Promotion; st
       </div>
     </>
   )
-  const className = 'surface group flex flex-col overflow-hidden transition-colors hover:border-[var(--border-strong)]'
-  return item.url ? (
-    <a href={item.url} target="_blank" rel="noreferrer" className={className}>{body}</a>
-  ) : (
-    <div className={className}>{body}</div>
+  const className = 'surface group flex flex-1 flex-col overflow-hidden transition-colors hover:border-[var(--border-strong)]'
+  return (
+    <div className="relative flex">
+      {item.url ? (
+        <a href={item.url} target="_blank" rel="noreferrer" className={className}>{body}</a>
+      ) : (
+        <div className={className}>{body}</div>
+      )}
+      <AddToListButton target={{ kind: 'promotion', ref_id: item.id, title: item.title }} className="absolute right-2 top-2" />
+    </div>
   )
 })
 

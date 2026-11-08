@@ -3,7 +3,11 @@ services:
     # Served from the origin root (https://pricewatch.tinsoftwaresolutions.link via the
     # Cloudflare tunnel). To serve under a sub-path instead, set the build arg
     # VITE_BASE_PATH and PW_BASE_PATH to the same value.
-    build: .
+    build:
+      context: .
+      args:
+        VITE_BASE_PATH: ${PW_BASE_PATH:-}
+        INSTALL_WEB_PUSH: ${PW_INSTALL_WEB_PUSH:-false}
     restart: unless-stopped
     ports:
       # Localhost only (see README); remote access goes through a tunnel, not the LAN.
@@ -20,19 +24,26 @@ services:
       # site-packages (/usr/local/lib/python3.12/data) — outside the ./data volume. Pin it.
       PW_DATA_DIR: /app/data
       PW_DATABASE_URL: sqlite+aiosqlite:////app/data/pricewatch.db
+      PW_BASE_PATH: ${PW_BASE_PATH:-}
+      PW_API_HOST: 0.0.0.0
+      # Bulgarian wall-clock time for logs and "today" in store adapters; quiet hours
+      # and the digest use PW_TIMEZONE (default Europe/Sofia) either way.
+      TZ: Europe/Sofia
     volumes:
       - ./data:/app/data
     # Its own network for scraping, plus a shared network where Odysseus runs the
-    # PriceWatch MCP server (mcp/pricewatch_mcp.py) against http://pricewatch:8000.
+    # PriceWatch MCP server (mcp/pricewatch_mcp.py) and the Cloudflare tunnel reaches
+    # this service as http://pricewatch:8000. Without it the public URL shows "host down".
     networks: [default, pricewatch-mcp]
     healthcheck:
-      test: ["CMD", "python", "-c", "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:8000'+os.environ.get('PW_BASE_PATH','')+'/api/v1/healthz')"]
+      test: ["CMD", "python", "-c", "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:8000'+os.environ.get('PW_BASE_PATH','')+'/api/v1/readyz')"]
       interval: 30s
       timeout: 5s
       retries: 3
 
 networks:
-  # Created once with `docker network create pricewatch-mcp`.
+  # Created once with `docker network create pricewatch-mcp`; Odysseus's compose
+  # declares the same external network.
   pricewatch-mcp:
     external: true
     name: pricewatch-mcp

@@ -8,14 +8,14 @@ runner's single write lock so a refresh never fights other ingests for SQLite.
 from __future__ import annotations
 
 import asyncio
-from datetime import date, datetime, timedelta
+from datetime import timedelta
 from typing import Any
-from zoneinfo import ZoneInfo
 
 import sqlalchemy as sa
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from pricewatch.adapters._dates import today
 from pricewatch.adapters._promo import ChainAdapter
 from pricewatch.adapters.base import get_adapter
 from pricewatch.config import settings
@@ -29,15 +29,9 @@ from pricewatch.promos.categorize import categorize
 from pricewatch.promos.chains import CHAINS
 from pricewatch.promos.schemas import BrochureItem, PromoItem
 
-SOFIA = ZoneInfo("Europe/Sofia")
 MAX_PROMOTIONS = 5000
 MAX_BROCHURES = 200
 RUN_TIMEOUT_SECONDS = 600.0
-
-
-def today() -> date:
-    """Promotions are dated in shop-local days, not UTC."""
-    return datetime.now(SOFIA).date()
 
 
 def _eur(amount: float | None, currency: str) -> float | None:
@@ -85,15 +79,37 @@ def promotion_values(item: PromoItem) -> dict[str, Any]:
 
 
 async def ingest_promotions(
-    session: AsyncSession, source: Source, items: list[PromoItem], *, complete: bool
+    session: AsyncSession,
+    source: Source,
+    items: list[PromoItem],
+    *,
+    complete: bool,
+    brochure: Brochure | None = None,
 ) -> dict[str, int]:
     """Upsert promotions. When `complete`, anything this source did not return
-    this time is retired - the chain has taken the offer down."""
+    this time is retired - the chain has taken the offer down.
+
+    Rows read out of a brochure PDF (`brochure` given) form their own scope:
+    the chain's web run never retires them and they never retire web rows, so
+    the two can be refreshed on different schedules.
+    """
     now = utcnow()
+    scope = (
+        Promotion.brochure_id == brochure.id if brochure is not None
+        else Promotion.brochure_id.is_(None)
+    )
+    # Retired rows are kept for months; only the ones this run brings back matter.
+    incoming = {f"{item.chain}:{item.external_id}"[:256] for item in items}
     existing = {
         row.external_id: row
         for row in (
-            await session.execute(sa.select(Promotion).where(Promotion.source_id == source.id))
+            await session.execute(
+                sa.select(Promotion).where(
+                    Promotion.source_id == source.id,
+                    scope,
+                    sa.or_(Promotion.is_active.is_(True), Promotion.external_id.in_(incoming)),
+                )
+            )
         ).scalars()
     }
     seen: set[str] = set()
@@ -118,7 +134,14 @@ async def ingest_promotions(
         )
         row = existing.get(key)
         if row is None:
-            session.add(Promotion(source_id=source.id, external_id=key, **values))
+            session.add(
+                Promotion(
+                    source_id=source.id,
+                    external_id=key,
+                    brochure_id=brochure.id if brochure is not None else None,
+                    **values,
+                )
+            )
             new += 1
             continue
         if row.price_eur != values["price_eur"] or not row.is_active:
@@ -136,6 +159,9 @@ async def ingest_promotions(
             row.is_active = False
             retired += 1
     price_changes = await history.record(session, prices, cutoff)
+    from pricewatch.promos.query import forget_primary_sources  # query imports this module
+
+    forget_primary_sources()
     return {
         "found": len(seen),
         "new": new,
@@ -209,12 +235,23 @@ async def collect(adapter: ChainAdapter) -> tuple[list[PromoItem], list[Brochure
 
 
 async def run_chain_source(slug: str, *, trigger: str = "schedule") -> dict[str, Any]:
-    """Refresh one chain source. Never raises."""
-    from pricewatch.tasks.runner import _apply_rate_limit, _write_lock, get_source, sync_sources
+    """Refresh one chain source. Never raises. Reports to the live activity panel."""
+    from pricewatch.promos.activity import activity
 
     adapter = get_adapter(slug)
     if not isinstance(adapter, ChainAdapter):
         return {"error": f"no chain adapter '{slug}'"}
+    activity.source_started(slug, adapter.spec.name, trigger)
+    result: dict[str, Any] = {"error": "interrupted"}
+    try:
+        result = await _run_chain_source(slug, adapter, trigger)
+        return result
+    finally:
+        activity.source_finished(slug, result)
+
+
+async def _run_chain_source(slug: str, adapter: ChainAdapter, trigger: str) -> dict[str, Any]:
+    from pricewatch.tasks.runner import _apply_rate_limit, _write_lock, get_source, sync_sources
 
     async with session_scope() as session:
         source = await get_source(session, slug)
@@ -316,6 +353,7 @@ async def chain_slugs(session: AsyncSession, *, enabled_only: bool = True) -> li
 
 
 _refresh_task: asyncio.Task | None = None
+_brochure_task: asyncio.Task | None = None
 
 
 def refresh_running() -> bool:
@@ -323,13 +361,33 @@ def refresh_running() -> bool:
 
 
 async def refresh_all(slugs: list[str], *, concurrency: int = 4) -> list[dict[str, Any]]:
+    from pricewatch.promos.activity import activity
+
     gate = asyncio.Semaphore(concurrency)
+    names = {s: a.spec.name for s in slugs if isinstance(a := get_adapter(s), ChainAdapter)}
+    activity.refresh_started(slugs, names)
 
     async def one(slug: str) -> dict[str, Any]:
         async with gate:
             return await run_chain_source(slug, trigger="manual")
 
-    return list(await asyncio.gather(*(one(s) for s in slugs)))
+    try:
+        return list(await asyncio.gather(*(one(s) for s in slugs)))
+    finally:
+        activity.refresh_finished()
+        _start_brochure_reading()
+
+
+def _start_brochure_reading() -> None:
+    """Read the brochures this refresh found now rather than at the next
+    scheduled sweep. Runs on its own so the Refresh button frees up while the
+    model works through pages; the activity panel follows it."""
+    global _brochure_task
+    if _brochure_task is not None and not _brochure_task.done():
+        return
+    from pricewatch.promos.brochure_extract import extract_pending
+
+    _brochure_task = asyncio.create_task(extract_pending())
 
 
 def start_refresh(slugs: list[str]) -> bool:

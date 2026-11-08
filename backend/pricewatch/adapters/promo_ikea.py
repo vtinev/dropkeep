@@ -44,6 +44,7 @@ from urllib.parse import urljoin, urlparse
 from loguru import logger
 from selectolax.parser import HTMLParser, Node
 
+from pricewatch.adapters._dates import MONTHS, make_range
 from pricewatch.adapters._promo import ChainAdapter
 from pricewatch.adapters.base import SourceSpec
 from pricewatch.core.enums import SourceKind
@@ -63,11 +64,6 @@ PAGE_SIZE = 12
 MAX_PAGES_PER_CAMPAIGN = 5
 MAX_REQUESTS = 28
 
-_MONTHS = {
-    "януари": 1, "февруари": 2, "март": 3, "април": 4, "май": 5, "юни": 6,
-    "юли": 7, "август": 8, "септември": 9, "октомври": 10, "ноември": 11,
-    "декември": 12,
-}
 # "от 16 октомври до 05 ноември 2026г." / "за периода 15 октомври 2026 г. до 29 октомври 2026 г."
 _RANGE = re.compile(
     r"(?:от|периода)\s+(\d{1,2})\s+([а-я]+)(?:\s+(\d{4}))?\s*(?:г\.?)?\s*(?:до|-|–)\s*"
@@ -143,15 +139,10 @@ def parse_validity(text: str) -> tuple[date | None, date | None]:
     if not match:
         return None, None
     d1, m1, y1, d2, m2, y2 = match.groups()
-    mon1, mon2 = _MONTHS.get(m1.lower()), _MONTHS.get(m2.lower())
+    mon1, mon2 = MONTHS.get(m1.lower()), MONTHS.get(m2.lower())
     if not mon1 or not mon2:
         return None, None
-    end_year = int(y2)
-    start_year = int(y1) if y1 else (end_year - 1 if mon1 > mon2 else end_year)
-    try:
-        return date(start_year, mon1, int(d1)), date(end_year, mon2, int(d2))
-    except ValueError:
-        return None, None
+    return make_range(int(d1), mon1, int(y1) if y1 else None, int(d2), mon2, int(y2))
 
 
 def parse_campaigns(html: str) -> list[Campaign]:

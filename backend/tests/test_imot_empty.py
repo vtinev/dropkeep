@@ -12,7 +12,7 @@ async def _crawl(adapter, filters):
     async def fetch(url, **kwargs):
         return SimpleNamespace(ok=True, blocked=False, text=EMPTY)
 
-    adapter._fetch = fetch
+    adapter.fetch = fetch
     return [item async for item in adapter.crawl(None, filters)]
 
 

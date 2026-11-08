@@ -26,6 +26,9 @@ dependencies = [
     "rapidfuzz>=3.10",
     "python-dateutil>=2.9",
     "curl-cffi>=0.16.0",
+    # Brochure PDFs are flat page images; these render them for the vision model.
+    "pypdfium2>=4.30",
+    "pillow>=11.0",
 ]
 
 [project.optional-dependencies]

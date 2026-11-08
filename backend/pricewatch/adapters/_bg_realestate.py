@@ -1,4 +1,4 @@
-"""Shared Bulgarian real-estate parsing helpers for `imot.py` and `homes.py`.
+"""Shared Bulgarian real-estate parsing helpers for the property adapters.
 
 Both portals describe flats with the same handful of Bulgarian idioms
 ("двустаен", "кв.м", "ет. 3 от 6", "Въведен в експлоатация 2025 г.") but wrap
@@ -12,12 +12,17 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from pricewatch.core.currency import to_eur
+from pricewatch.core.schemas import Filters, RawItem
+from pricewatch.core.text import transliterate
+
 # "едностаен"=1 room ... "многостаен"=5+; "гарсониера"/"студио" are colloquial
 # 1-room synonyms. Used when a listing gives the room count only as a word.
 ROOM_WORDS: dict[str, int] = {
     "едностаен": 1,
     "гарсониера": 1,
     "студио": 1,
+    "ателие": 1,
     "двустаен": 2,
     "тристаен": 3,
     "четиристаен": 4,
@@ -35,6 +40,13 @@ SUPPORTED_CITIES = [
     "Сливен", "Смолян", "София", "Стара Загора", "Търговище", "Хасково",
     "Шумен", "Ямбол",
 ]
+
+
+def city_slugs(overrides: dict[str, str] | None = None) -> dict[str, str]:
+    """{"велико търново": "veliko-tarnovo", ...}: the supported cities as most
+    portals spell them in URLs, plus a portal's own exceptions."""
+    slugs = {city.lower(): transliterate(city).replace(" ", "-") for city in SUPPORTED_CITIES}
+    return slugs | (overrides or {})
 
 PROPERTY_TYPES = [
     ("apartment", "Apartment"),
@@ -54,13 +66,15 @@ PROPERTY_TYPES = [
     ("industrial", "Industrial property"),
 ]
 
-_AREA_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:кв\.?\s*м\.?|m\s*2\b|m²)", re.IGNORECASE)
-_ROOM_DIGIT_RE = re.compile(r"(\d+)\s*-\s*ста(?:ен|йни|йно)", re.IGNORECASE)
+_AREA_RE = re.compile(
+    r"(\d+(?:[.,]\d+)?)\s*(?:кв\.?\s*м(?:\.|етра)?|м2|m\s*2\b|m²|sq\.?\s*m|квадрата)", re.IGNORECASE
+)
+_ROOM_DIGIT_RE = re.compile(r"(\d+)\s*-?\s*ста(?:ен|йни|йно|йн)", re.IGNORECASE)
 _FLOOR_RE = re.compile(
     r"(Партер|Сутерен)\s*от\s*(\d+)|(\d+)-?\S*?\s*ет\.?\s*от\s*(\d+)", re.IGNORECASE
 )
 _YEAR_RE = re.compile(r"(19|20)\d{2}")
-_CITY_PREFIX_RE = re.compile(r"^(град|гр\.|с\.|село)\s+", re.IGNORECASE)
+_CITY_PREFIX_RE = re.compile(r"^(?:(?:град|село)\s+|(?:гр\.|с\.)\s*)", re.IGNORECASE)
 
 _UTILITY_PATTERNS = {
     "water": re.compile(r"\b(?:вода|водоснабд\w*|водопровод\w*|water)\b", re.IGNORECASE),
@@ -159,6 +173,8 @@ def canonical_property_type(text: str | None) -> str | None:
         ("къща", "house"), ("вила", "villa"), ("парцел", "plot"),
         ("земя", "land"), ("магазин", "shop"), ("офис", "office"),
         ("склад", "warehouse"), ("гараж", "garage"), ("паркомясто", "garage"),
+        ("хотел", "hotel"), ("ресторант", "restaurant"), ("заведение", "restaurant"),
+        ("производств", "industrial"),
     ):
         if marker in label:
             return canonical
@@ -205,3 +221,27 @@ def split_location(text: str | None, city_first: bool = True) -> tuple[str | Non
     city_part, district_part = (parts[0], parts[1]) if city_first else (parts[-1], parts[0])
     city = _CITY_PREFIX_RE.sub("", city_part).strip() or None
     return city, district_part
+
+
+def within_filters(item: RawItem, filters: Filters) -> bool:
+    """The checks every property adapter applies to a card after its own URL
+    filters: price (in EUR), area, rooms and neighbourhood. A missing value
+    fails a minimum - it could be anything - but passes a maximum."""
+    from pricewatch.core.property_locations import matches_location
+
+    if filters.region and not matches_location(item, filters.region, filters.city):
+        return False
+    bounds = (
+        (to_eur(item.price, item.currency), filters.min_price_eur, filters.max_price_eur),
+        (item.area_m2, filters.min_area_m2, filters.max_area_m2),
+        (item.rooms, filters.min_rooms, filters.max_rooms),
+    )
+    for value, low, high in bounds:
+        if low and (value is None or value < low):
+            return False
+        if high and value is not None and value > high:
+            return False
+    if not filters.districts:
+        return True
+    where = f"{item.district or ''} {item.location or ''}".casefold()
+    return any(d.casefold() in where for d in filters.districts)

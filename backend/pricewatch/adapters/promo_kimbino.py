@@ -21,20 +21,20 @@ Verified against the live site, 2026-10:
 
 from __future__ import annotations
 
-import json
 import re
-from collections.abc import AsyncIterator, Iterator
-from datetime import date
+from collections.abc import AsyncIterator
 from typing import Any
 from urllib.parse import quote
 
 from loguru import logger
 from selectolax.parser import HTMLParser
 
+from pricewatch.adapters._dates import iso_day
 from pricewatch.adapters._promo import ChainAdapter
 from pricewatch.adapters.base import SourceSpec
 from pricewatch.core.enums import SourceKind
 from pricewatch.promos.schemas import BrochureItem
+from pricewatch.scraping import parse as P
 
 BASE = "https://www.kimbino.bg"
 
@@ -67,29 +67,6 @@ STORES: dict[str, str] = {
 _ID_RE = re.compile(r"-(\d+)/?$")
 
 
-def _graph_nodes(tree: HTMLParser) -> Iterator[dict[str, Any]]:
-    for script in tree.css('script[type="application/ld+json"]'):
-        try:
-            data = json.loads(script.text() or "")
-        except ValueError:
-            continue
-        for node in data if isinstance(data, list) else [data]:
-            if not isinstance(node, dict):
-                continue
-            graph = node.get("@graph")
-            if isinstance(graph, list):
-                yield from (n for n in graph if isinstance(n, dict))
-            else:
-                yield node
-
-
-def _iso_date(raw: str | None) -> date | None:
-    try:
-        return date.fromisoformat(raw[:10]) if raw else None
-    except ValueError:
-        return None
-
-
 def _image_url(ref: Any, nodes: dict[str, dict[str, Any]]) -> str | None:
     if not isinstance(ref, dict):
         return None
@@ -106,7 +83,7 @@ def parse_store(html: str, chain: str) -> list[BrochureItem] | None:
     an empty list when the store simply has no current brochure.
     """
     tree = HTMLParser(html)
-    graph = list(_graph_nodes(tree))
+    graph = list(P.iter_jsonld(tree))
     nodes = {n["@id"]: n for n in graph if isinstance(n.get("@id"), str)}
     lists = [n for n in graph if n.get("@type") == "ItemList"]
     if not lists:
@@ -131,8 +108,8 @@ def parse_store(html: str, chain: str) -> list[BrochureItem] | None:
                     title=(item.get("name") or "").strip() or "Брошура",
                     url=quote(url, safe=":/?#=&%+"),
                     cover_url=_image_url(item.get("primaryImageOfPage"), nodes),
-                    valid_from=_iso_date(start),
-                    valid_to=_iso_date(end),
+                    valid_from=iso_day(start),
+                    valid_to=iso_day(end),
                 )
             )
     return out

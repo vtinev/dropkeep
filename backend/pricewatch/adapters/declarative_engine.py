@@ -71,10 +71,6 @@ class FieldResolver:
         self.default: Any = spec.get("default")
         self.multiple: bool = bool(spec.get("multiple", False))
 
-    @property
-    def is_empty(self) -> bool:
-        return self.selector is None and self.const is None
-
     def _one(self, node: Node, base_url: str) -> str | None:
         if self.attr:
             # `data-src||src` tries each attribute in order (lazy-loaded images).

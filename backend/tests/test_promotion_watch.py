@@ -11,7 +11,6 @@ from pricewatch.promos.schemas import PromoItem
 from pricewatch.promos.watch import (
     PromoCriteria,
     default_name,
-    describe_schedule,
     format_promotions,
     match,
     triggers,
@@ -50,13 +49,9 @@ def test_triggers_fire_at_chosen_sofia_times() -> None:
     # From a Tuesday, the next run is Thursday 08:30 Sofia time.
     nxt = trigger.get_next_fire_time(None, datetime(2026, 10, 20, 12, 0, tzinfo=SOFIA))
     assert (nxt.weekday(), nxt.hour, nxt.minute) == (3, 8, 30)
-    assert describe_schedule(watch) == "Mon, Thu at 08:30"
 
     watch.criteria = {"keywords": ["x"], "schedule": {"mode": "daily", "times": ["07:00", "19:00"]}}
     assert len(triggers(watch)) == 2
-    watch.criteria = {"keywords": ["x"], "schedule": {"mode": "interval"}}
-    watch.check_interval_minutes = 360
-    assert describe_schedule(watch) == "Every 6 h"
 
 
 async def test_match_any_keyword_and_filters(tmp_path) -> None:
@@ -106,7 +101,8 @@ def test_message_format_stays_within_telegram_limit() -> None:
     ]
     text = format_promotions({"watch_name": "Кафе", "shown": 30, "total": 30, "only_new": True, "items": items})
     assert len(text) <= 4096
-    assert text.startswith("🏷 <b>Кафе</b> — 30 new offers")
+    assert text.startswith("🏷 <b>Кафе</b>  ·  30 new offers")
+    assert "\n<b>Lidl</b>\n" in text  # offers are grouped under a store heading
     assert "&lt;0&gt;" in text  # titles are escaped
     assert "more on the Promotions page" in text
     assert "until 26.10" in text

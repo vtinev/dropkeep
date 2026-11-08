@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from functools import lru_cache
 
 # Cyrillic -> Latin, ordered so multi-character sequences match first.
 _TRANSLIT = [
@@ -30,7 +31,7 @@ _STOPWORDS_SOURCE = {
     "best", "price", "buy", "online", "store", "shop", "bg", "eu", "brand",
 }
 
-_UNIT_FIXES = [
+_UNIT_FIXES = [(re.compile(pattern), repl) for pattern, repl in (
     (r"\b(\d+)\s*(gb|гб|гигабайта?)\b", r"\1gb"),
     (r"\b(\d+)\s*(tb|тб|терабайта?)\b", r"\1tb"),
     (r"\b(\d+)\s*(mb|мб)\b", r"\1mb"),
@@ -38,7 +39,7 @@ _UNIT_FIXES = [
     (r"\b(\d+)\s*(инча|инч|inch|\"|”)\b", r"\1in"),
     (r"\b(\d+)\s*(hz|хц|херца?)\b", r"\1hz"),
     (r"\b(\d+)\s*(w|вата?)\b", r"\1w"),
-]
+)]
 
 _PUNCT_RE = re.compile(r"[^\w\s]", re.UNICODE)
 _WS_RE = re.compile(r"\s+")
@@ -61,13 +62,16 @@ def strip_accents(text: str) -> str:
     )
 
 
+# Matching normalises the same titles over and over (each offer against up to
+# 200 candidates, each watch against every new listing).
+@lru_cache(maxsize=65536)
 def normalize(text: str | None, drop_stopwords: bool = True) -> str:
     """Canonical form used for equality checks, fuzzy scoring and embeddings."""
     if not text:
         return ""
     out = transliterate(strip_accents(text.lower()))
     for pattern, repl in _UNIT_FIXES:
-        out = re.sub(pattern, repl, out)
+        out = pattern.sub(repl, out)
     out = _PUNCT_RE.sub(" ", out)
     out = _WS_RE.sub(" ", out).strip()
     if drop_stopwords:
@@ -79,28 +83,25 @@ def tokens(text: str | None) -> set[str]:
     return set(normalize(text).split())
 
 
-def extract_model_codes(text: str | None) -> set[str]:
+@lru_cache(maxsize=65536)
+def extract_model_codes(text: str | None) -> frozenset[str]:
     """Alphanumeric identifiers ('sm-a546b', 'rtx4070', '15pro') that are strong
     evidence two titles describe the same product."""
     if not text:
-        return set()
-    norm = normalize(text, drop_stopwords=False)
-    found = set()
-    for token in norm.split():
-        has_digit = any(c.isdigit() for c in token)
-        has_alpha = any(c.isalpha() for c in token)
-        if has_digit and (has_alpha or len(token) >= 4):
-            found.add(token)
-    return found
-
-
-def title_fingerprint(text: str | None) -> str:
-    """Order-independent fingerprint for cheap exact-duplicate detection."""
-    return " ".join(sorted(tokens(text)))
+        return frozenset()
+    return frozenset(
+        token
+        for token in normalize(text, drop_stopwords=False).split()
+        if any(c.isdigit() for c in token) and (any(c.isalpha() for c in token) or len(token) >= 4)
+    )
 
 
 _PRODUCT_FAMILY_RE = re.compile(
     r"\b(rtx|gtx|rx|arc)\s*(\d{3,4})\s*(ti|super|xtx|xt)?\b", re.IGNORECASE
+)
+# "Nvidia 3090" / "Radeon 7900 XTX" without the family prefix.
+_BRANDED_GPU_RE = re.compile(
+    r"\b(nvidia|geforce|radeon)\s+(\d{4})\s*(ti|super|xtx|xt)?\b", re.IGNORECASE
 )
 _CAPACITY_RE = re.compile(r"\b\d+(?:gb|tb)\b")
 _NUMBER_RE = re.compile(r"\b\d{2,6}\b")
@@ -125,6 +126,13 @@ def product_identity(text: str | None) -> set[str]:
         family, number, suffix = match.groups()
         family_numbers.add(number)
         identities.add(f"{family}{number}{suffix or ''}")
+    for match in _BRANDED_GPU_RE.finditer(norm):
+        brand, number, suffix = match.groups()
+        if number in family_numbers:
+            continue
+        family = "rx" if brand.lower() == "radeon" else "rtx" if int(number) >= 2000 else "gtx"
+        family_numbers.add(number)
+        identities.add(f"{family}{number}{(suffix or '').lower()}")
     identities.update(_CAPACITY_RE.findall(norm))
     identities.update(number for number in _NUMBER_RE.findall(norm) if number not in family_numbers)
     identities.difference_update(family_numbers)
@@ -141,7 +149,13 @@ def search_relevance(query: str | None, title: str | None) -> float:
         return 0.0
 
     wanted, offered = product_identity(query), product_identity(title)
-    if wanted and not wanted.issubset(offered):
+    # A capacity the seller left out is not a mismatch ("RTX 3090 Trinity" is
+    # still a 24GB card); a different stated capacity is.
+    wanted_capacity = {token for token in wanted if _CAPACITY_RE.fullmatch(token)}
+    offered_capacity = {token for token in offered if _CAPACITY_RE.fullmatch(token)}
+    if wanted_capacity and offered_capacity and not wanted_capacity & offered_capacity:
+        return 0.0
+    if not (wanted - wanted_capacity).issubset(offered):
         return 0.0
     if (
         any(code.startswith(("rtx", "gtx", "rx", "arc")) for code in wanted)

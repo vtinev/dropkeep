@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import time
 from datetime import timedelta
 from typing import Literal
 
@@ -60,31 +61,44 @@ def adapter_breadth() -> dict[str, int]:
     }
 
 
+# (computed at, {chain: source id}): one Promotions page load asks several times.
+_primary: tuple[float, dict[str, int]] = (0.0, {})
+_PRIMARY_TTL = 60.0
+
+
 async def primary_sources(session: AsyncSession) -> sa.ColumnElement[bool] | None:
     """Per chain, keep promotions from the most specific source only, so an
     aggregator never duplicates a chain that has its own adapter."""
-    breadth = adapter_breadth()
-    rows = (
-        await session.execute(
-            sa.select(Promotion.chain, Promotion.source_id, Source.slug)
-            .join(Source, Source.id == Promotion.source_id)
-            .where(Promotion.is_active.is_(True))
-            .distinct()
-        )
-    ).all()
-    best: dict[str, tuple[int, int]] = {}
-    for chain, source_id, slug in rows:
-        rank = breadth.get(slug, 99)
-        if chain not in best or rank < best[chain][0]:
-            best[chain] = (rank, source_id)
-    if not best:
+    global _primary
+    computed_at, chosen = _primary
+    if time.monotonic() - computed_at > _PRIMARY_TTL:
+        breadth = adapter_breadth()
+        rows = (
+            await session.execute(
+                sa.select(Promotion.chain, Promotion.source_id, Source.slug)
+                .join(Source, Source.id == Promotion.source_id)
+                .where(Promotion.is_active.is_(True))
+                .distinct()
+            )
+        ).all()
+        best: dict[str, tuple[int, int]] = {}
+        for chain, source_id, slug in rows:
+            rank = breadth.get(slug, 99)
+            if chain not in best or rank < best[chain][0]:
+                best[chain] = (rank, source_id)
+        chosen = {chain: source_id for chain, (_, source_id) in best.items()}
+        _primary = (time.monotonic(), chosen)
+    if not chosen:
         return None
     return sa.or_(
-        *[
-            sa.and_(Promotion.chain == chain, Promotion.source_id == source_id)
-            for chain, (_, source_id) in best.items()
-        ]
+        *[sa.and_(Promotion.chain == chain, Promotion.source_id == source_id) for chain, source_id in chosen.items()]
     )
+
+
+def forget_primary_sources() -> None:
+    """After promotions change: recompute on the next request."""
+    global _primary
+    _primary = (0.0, {})
 
 
 def base_conditions(when: When) -> list[sa.ColumnElement[bool]]:

@@ -27,6 +27,8 @@ from urllib.parse import urljoin
 
 from selectolax.parser import HTMLParser, Node
 
+from pricewatch.adapters._dates import date_range
+from pricewatch.adapters._dates import today as current_day
 from pricewatch.adapters._promo import ChainAdapter
 from pricewatch.adapters.base import SourceSpec
 from pricewatch.core.enums import SourceKind
@@ -38,22 +40,7 @@ BROCHURES_URL = f"{BASE}/home-max-brochures/"
 HOT_URL = f"{BASE}/hot-offers/"
 CATEGORY_PAGE_SIZE = 500
 MAX_HOT_PAGES = 10
-_PERIOD = re.compile(r"(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?\s*[-–]\s*(\d{1,2})\.(\d{1,2})\.(\d{4})")
 _CATEGORY_LINK = re.compile(r"/home-max-brochures/[^/]+/products/(\d+)/[^/]+/?$")
-
-
-def parse_period(text: str) -> tuple[date | None, date | None]:
-    """'За периода 07.10 - 03.11.2026' -> (2026-10-07, 2026-11-03)."""
-    match = _PERIOD.search(text or "")
-    if not match:
-        return None, None
-    d1, m1, y1, d2, m2, y2 = match.groups()
-    end_year = int(y2)
-    start_year = int(y1) if y1 else (end_year - 1 if int(m1) > int(m2) else end_year)
-    try:
-        return date(start_year, int(m1), int(d1)), date(end_year, int(m2), int(d2))
-    except ValueError:
-        return None, None
 
 
 def brochure_slug(url: str) -> str:
@@ -75,7 +62,7 @@ def parse_brochures(html: str) -> list[BrochureItem]:
             None,
         )
         img = card.css_first("img")
-        valid_from, valid_to = parse_period(P.text_of(card.css_first(".article-date")))
+        valid_from, valid_to = date_range(P.text_of(card.css_first(".article-date")))
         out.append(
             BrochureItem(
                 chain="homemax",
@@ -93,7 +80,7 @@ def parse_brochures(html: str) -> list[BrochureItem]:
 
 def current_brochure(brochures: list[BrochureItem], today: date | None = None) -> BrochureItem | None:
     """The brochure running today, else the newest listed (the site lists newest first)."""
-    today = today or date.today()
+    today = today or current_day()
     for b in brochures:
         if b.valid_from and b.valid_to and b.valid_from <= today <= b.valid_to:
             return b

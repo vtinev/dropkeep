@@ -10,7 +10,6 @@ from pricewatch.adapters.promo_billa import (
     parse_catalog_links,
     parse_publitas_data,
     parse_publitas_embeds,
-    parse_range,
     parse_ssb_catalog,
     publitas_data_url,
 )
@@ -60,20 +59,6 @@ def test_section_and_item_validity_override_the_brochure_period() -> None:
     assert len(two_week) >= 20  # "Двуседмична валидност от 08.10. до 21.10.2026 г."
 
 
-def test_parse_range_variants() -> None:
-    assert parse_range("от четвъртък 15,10, до сряда 21,10,2026 г.") == (
-        date(2026, 10, 15),
-        date(2026, 10, 21),
-    )
-    assert parse_range("BG weekly Digital Leaflet 15.10.-21.10.2026") == (
-        date(2026, 10, 15),
-        date(2026, 10, 21),
-    )
-    assert parse_range("от петък 16.10. до неделя 18.10.", 2026) == (
-        date(2026, 10, 16),
-        date(2026, 10, 18),
-    )
-    assert parse_range("без дати") == (None, None)
 
 
 def test_catalogue_tabs_and_brochure() -> None:

@@ -4,17 +4,16 @@ from __future__ import annotations
 
 import asyncio
 import json
-from typing import Annotated, Any
+from typing import Annotated
 
 import sqlalchemy as sa
 from fastapi import APIRouter, Query
 from sse_starlette.sse import EventSourceResponse
 
-from pricewatch.api.deps import Auth, Paging, Session
+from pricewatch.api.deps import Auth, Paging, Session, csv_list, title_words
 from pricewatch.core.enums import ListingKind, ListingStatus, SourceKind
 from pricewatch.core.models import Listing, Offer, PricePoint, Source
 from pricewatch.core.schemas import Filters, SearchResult
-from pricewatch.core.text import normalize
 from pricewatch.llm.client import llm
 from pricewatch.llm.extraction import parse_query
 from pricewatch.tasks.runner import search_source
@@ -45,7 +44,7 @@ def _filters(
 async def _target_slugs(session: Session, sources: str | None, kind: str | None) -> list[str]:
     stmt = sa.select(Source.slug).where(Source.enabled.is_(True))
     if sources:
-        stmt = stmt.where(Source.slug.in_([s.strip() for s in sources.split(",") if s.strip()]))
+        stmt = stmt.where(Source.slug.in_(csv_list(sources)))
     elif kind == ListingKind.REAL_ESTATE.value:
         stmt = stmt.where(Source.kind == SourceKind.REAL_ESTATE.value)
     else:
@@ -193,19 +192,15 @@ async def search_stored(
         row.id: (row.slug, row.name)
         for row in (await session.execute(sa.select(Source.id, Source.slug, Source.name))).all()
     }
-    normalized = normalize(q) if q else None
+    attention = set((await session.scalars(sa.select(Source.slug).where(sa.or_(Source.needs_attention.is_(True), Source.last_status.in_(["error", "blocked", "degraded"]))))).all())
     out: list[SearchResult] = []
 
     if kind != "offer":
         stmt = sa.select(Listing).where(Listing.status == ListingStatus.ACTIVE.value)
         if kind in (ListingKind.SECONDHAND.value, ListingKind.REAL_ESTATE.value):
             stmt = stmt.where(Listing.kind == kind)
-        if normalized:
-            stmt = stmt.where(
-                sa.or_(
-                    *[Listing.normalized_title.contains(w) for w in normalized.split()[:4]]
-                )
-            )
+        if (match := title_words(Listing.normalized_title, q, any_word=True)) is not None:
+            stmt = stmt.where(match)
         if min_price is not None:
             stmt = stmt.where(Listing.price_eur >= min_price)
         if max_price is not None:
@@ -235,16 +230,16 @@ async def search_stored(
                     location=listing.location or listing.city,
                     seller=listing.seller,
                     posted_at=listing.posted_at,
+                    last_seen_at=listing.last_seen_at,
+                    source_attention=slug in attention,
                 )
             )
 
     if kind not in (ListingKind.SECONDHAND.value, ListingKind.REAL_ESTATE.value):
-        landed = Offer.current_price_eur + sa.func.coalesce(Offer.shipping_eur, 0)
+        landed = Offer.landed_eur
         stmt = sa.select(Offer).where(Offer.is_active.is_(True))
-        if normalized:
-            stmt = stmt.where(
-                sa.or_(*[Offer.normalized_title.contains(w) for w in normalized.split()[:4]])
-            )
+        if (match := title_words(Offer.normalized_title, q, any_word=True)) is not None:
+            stmt = stmt.where(match)
         if min_price is not None:
             stmt = stmt.where(landed >= min_price)
         if max_price is not None:
@@ -280,16 +275,15 @@ async def search_stored(
                     url=offer.url,
                     price=offer.current_price,
                     currency=offer.currency,
-                    price_eur=(
-                        offer.current_price_eur + (offer.shipping_eur or 0)
-                        if offer.current_price_eur is not None
-                        else None
-                    ),
+                    price_eur=offer.landed_eur,
                     image_url=offer.image_url,
                     condition=offer.condition,
                     seller=offer.seller,
                     product_id=offer.product_id,
                     has_history=offer.id in with_history,
+                    last_seen_at=offer.last_seen_at,
+                    shipping_eur=offer.shipping_eur,
+                    source_attention=slug in attention,
                 )
             )
 
@@ -297,8 +291,3 @@ async def search_stored(
     return out[: paging.limit]
 
 
-@router.get("/parse")
-async def parse_search_query(q: str) -> dict[str, Any]:
-    """Preview how a free-text phrase is interpreted (used by the search bar)."""
-    query, filters = await parse_query(q)
-    return {"query": query, "filters": filters.model_dump(mode="json", exclude_none=True)}

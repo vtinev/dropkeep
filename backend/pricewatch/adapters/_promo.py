@@ -17,16 +17,31 @@ Conventions for implementers:
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar, Literal
 
 from pricewatch.adapters.base import BaseAdapter
-from pricewatch.core.schemas import Filters, RawItem
 from pricewatch.promos.schemas import BrochureItem, PromoItem
+
+if TYPE_CHECKING:
+    from pricewatch.core.models import Brochure
 
 
 class ChainAdapter(BaseAdapter):
     # Chain slugs (promos.chains.CHAINS) this adapter can produce.
     chains: ClassVar[tuple[str, ...]] = ()
+    # Opt in to `promos.brochure_extract`: read products out of the brochure
+    # PDFs with the vision model. Only for chains whose web offers are a small
+    # subset of the brochure; chains with full online catalogues (Lidl,
+    # Kaufland...) would just get duplicates.
+    extract_brochure_items: ClassVar[bool] = False
+    # How the PDFs are read: "vision" renders pages for the multimodal model;
+    # "text" hands the PDF to `brochure_text_items`, for brochures with a real
+    # text layer (METRO). Text reading needs no model and takes seconds.
+    brochure_reader: ClassVar[Literal["vision", "text"]] = "vision"
+    # Download cap for this chain's PDFs (None: the extractor's default).
+    brochure_pdf_max_bytes: ClassVar[int | None] = None
+    # `search` and `crawl` stay the base class's empty ones: chain sources take
+    # no part in product search or watches.
 
     async def promotions(self) -> AsyncIterator[PromoItem]:
         return
@@ -36,14 +51,10 @@ class ChainAdapter(BaseAdapter):
         return
         yield  # pragma: no cover
 
-    # Chain sources take no part in product search or watches.
-    async def search(self, query: str, filters: Filters) -> AsyncIterator[RawItem]:
-        return
-        yield  # pragma: no cover
-
-    async def crawl(self, query: str | None, filters: Filters) -> AsyncIterator[RawItem]:
-        return
-        yield  # pragma: no cover
+    def brochure_text_items(self, brochure: Brochure, pdf: bytes) -> tuple[list[PromoItem], int]:
+        """(items, page count) from a brochure PDF's text layer, for
+        `brochure_reader = "text"`. CPU-bound; the extractor runs it in a thread."""
+        raise NotImplementedError
 
     def handles_url(self, url: str) -> bool:
         # Never claim product URLs: the chain's retailer adapter (if any) owns them.

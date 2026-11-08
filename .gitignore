@@ -20,6 +20,7 @@ __pycache__/
 # Frontend
 node_modules/
 dist/
+dist-e2e-prefix/
 *.tsbuildinfo
 test-results/
 playwright-report/

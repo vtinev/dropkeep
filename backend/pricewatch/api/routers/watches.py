@@ -11,7 +11,7 @@ from pydantic import ValidationError
 
 from pricewatch.api.deps import Auth, Paging, Session
 from pricewatch.core.enums import WatchType
-from pricewatch.core.models import Notification, Product, Watch, utcnow
+from pricewatch.core.models import Notification, Product, PushDelivery, Watch, utcnow
 from pricewatch.core.schemas import Filters, NotificationOut, WatchCreate, WatchOut, WatchUpdate
 from pricewatch.watches.engine import backfill_watch, dry_run
 
@@ -49,9 +49,9 @@ def _default_name(payload: WatchCreate, product: Product | None) -> str:
         return payload.query[:120]
     criteria = payload.criteria or {}
     bits = [
-        criteria.get("city"),
+        criteria.get("city") or criteria.get("region"),
         ", ".join(criteria.get("districts") or []) or None,
-        criteria.get("property_type"),
+        ", ".join(criteria.get("property_types") or []) or criteria.get("property_type"),
         f"≤ €{criteria['max_price_eur']:,.0f}" if criteria.get("max_price_eur") else None,
     ]
     return " · ".join(str(b) for b in bits if b)[:120] or "Untitled watch"
@@ -118,11 +118,41 @@ async def create_watch(session: Session, payload: WatchCreate):
 
     # Alert on already-stored matches so a new watch is not silent until the
     # next crawl.
-    if watch.type not in (WatchType.PRODUCT.value, WatchType.PROMOTION.value):
+    if payload.send_existing and watch.type not in (WatchType.PRODUCT.value, WatchType.PROMOTION.value):
         await backfill_watch(session, watch)
     await session.commit()
     await _reschedule()
     return watch
+
+
+PREVIEW_SCAN = 100
+
+
+@router.post("/watches/preview")
+async def preview_watch(session: Session, payload: WatchCreate) -> dict[str, Any]:
+    """What an unsaved search, property or product watch would match among
+    stored listings and offers right now. Saves and sends nothing."""
+    if payload.type == WatchType.PROMOTION:
+        raise HTTPException(400, "Use /promotion-watches/preview for promotion alerts")
+    if payload.type == WatchType.SEARCH and not payload.query:
+        return {"total": 0, "more": False, "items": []}
+    if payload.type == WatchType.PRODUCT and payload.product_id is None:
+        raise HTTPException(400, "product_id is required for a product watch")
+    if payload.type != WatchType.PRODUCT:
+        _validate_criteria(payload.criteria)
+    draft = Watch(
+        type=payload.type.value,
+        name="preview",
+        product_id=payload.product_id,
+        query=payload.query,
+        source_ids=payload.source_ids,
+        criteria=payload.criteria,
+        notify_on=payload.notify_on.value,
+        drop_threshold_pct=payload.drop_threshold_pct,
+        target_price_eur=payload.target_price_eur,
+    )
+    rows = await dry_run(session, draft, limit=PREVIEW_SCAN)
+    return {"total": len(rows), "more": len(rows) >= PREVIEW_SCAN, "items": rows[:5]}
 
 
 @router.get("/watches/{watch_id}", response_model=WatchOut)
@@ -246,7 +276,16 @@ async def list_notifications(
     if status:
         stmt = stmt.where(Notification.status == status)
     stmt = stmt.order_by(Notification.created_at.desc()).limit(paging.limit).offset(paging.offset)
-    return list((await session.execute(stmt)).scalars())
+    notifications = list((await session.execute(stmt)).scalars())
+    deliveries = list((await session.scalars(sa.select(PushDelivery).where(
+        PushDelivery.notification_id.in_([n.id for n in notifications])
+    ).order_by(PushDelivery.id))).all()) if notifications else []
+    for notification in notifications:
+        notification.push_deliveries = [
+            {key: getattr(delivery, key) for key in ('id', 'subscription_id', 'status', 'attempts', 'error')}
+            for delivery in deliveries if delivery.notification_id == notification.id
+        ]
+    return notifications
 
 
 @router.post("/notifications/flush")
@@ -259,10 +298,17 @@ async def flush_now(session: Session) -> dict[str, Any]:
     return {"sent": sent}
 
 
-@router.post("/notifications/digest")
-async def send_digest_now(session: Session) -> dict[str, Any]:
-    from pricewatch.notify.digest import send_digest
-
-    ok = await send_digest(session, force=True)
+@router.post("/notifications/{notification_id}/retry", response_model=NotificationOut)
+async def retry_notification(session: Session, notification_id: int):
+    notification = await session.get(Notification, notification_id)
+    if notification is None:
+        raise HTTPException(404, "Notification not found")
+    if notification.status != "failed":
+        raise HTTPException(409, "Only failed notifications can be retried")
+    notification.status = "pending"
+    notification.attempts = 0
+    notification.error = None
     await session.commit()
-    return {"sent": ok}
+    return notification
+
+

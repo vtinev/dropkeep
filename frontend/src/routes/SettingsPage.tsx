@@ -3,8 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BellRing, Bot, Cpu, Database, Download, KeyRound, RefreshCw } from 'lucide-react'
 import { PageHeader } from '@/components/Layout'
 import { Badge, Button, ErrorNote, Input, Select, Skeleton, Toggle, useToast } from '@/components/ui'
+import { downloadFile } from '@/lib/download'
 import { api, getToken, setToken, usesHubSession } from '@/lib/api'
-import { browserNotificationsEnabled, browserNotificationsSupported, canInstallPwa, disableBrowserNotifications, enableBrowserNotifications, installPwa, showBrowserNotification } from '@/lib/pwa'
+import { backgroundPushEnabled, backgroundPushSupported, enableBackgroundPush, disableBackgroundPush, browserNotificationsEnabled, browserNotificationsSupported, canInstallPwa, disableBrowserNotifications, enableBrowserNotifications, installPwa, showBrowserNotification } from '@/lib/pwa'
 
 export function SettingsPage() {
   const client = useQueryClient()
@@ -23,14 +24,21 @@ export function SettingsPage() {
   const [telegramToken, setTelegramToken] = useState('')
   const [pairing, setPairing] = useState<{ instructions: string; deep_link: string | null } | null>(null)
   const [browserAlerts, setBrowserAlerts] = useState(browserNotificationsEnabled)
+  const [backgroundAlerts, setBackgroundAlerts] = useState(backgroundPushEnabled)
+  const [pushBusy, setPushBusy] = useState(false)
+  const [transferBusy, setTransferBusy] = useState(false)
+  const [transferError, setTransferError] = useState('')
+  const pushConfig = useQuery({ queryKey: ['push-config'], queryFn: api.pushConfig })
   const [installable, setInstallable] = useState(canInstallPwa)
   const settings = useQuery({ queryKey: ['settings'], queryFn: api.settings })
   const telegram = useQuery({ queryKey: ['telegram'], queryFn: api.telegramStatus })
   const llm = useQuery({ queryKey: ['llm'], queryFn: api.llmStatus })
   useEffect(() => {
+    const updateAlerts = () => { setBackgroundAlerts(backgroundPushEnabled()); setBrowserAlerts(browserNotificationsEnabled()) }
+    window.addEventListener('pricewatch:notification-setting', updateAlerts)
     const updateInstall = () => setInstallable(canInstallPwa())
     window.addEventListener('pricewatch:installable', updateInstall)
-    return () => window.removeEventListener('pricewatch:installable', updateInstall)
+    return () => { window.removeEventListener('pricewatch:installable', updateInstall); window.removeEventListener('pricewatch:notification-setting', updateAlerts) }
   }, [])
   useEffect(() => {
     if (!settings.data) return
@@ -114,6 +122,15 @@ export function SettingsPage() {
               const enabled = await enableBrowserNotifications(); setBrowserAlerts(enabled); toast(enabled ? 'Browser notifications enabled' : 'Notification permission was not granted', enabled ? 'ok' : 'error')
             }} disabled={!browserNotificationsSupported()}>{browserAlerts ? 'Disable' : 'Enable'}</Button></div>
             {browserAlerts && <Button className="w-full" variant="ghost" onClick={() => showBrowserNotification('PriceWatch is ready', 'Browser notifications are working.', '/settings')}>Send test notification</Button>}
+            <div className="flex items-center justify-between gap-3 border-t border-[var(--border)] pt-3"><div><p className="text-sm font-medium">Background browser alerts</p><p className="text-xs faint">Arrive even after this tab closes. {pushConfig.data?.enabled ? 'Server ready.' : 'Requires the Web Push server add-on.'}</p></div><Button loading={pushBusy} disabled={!backgroundPushSupported() || (!backgroundAlerts && !pushConfig.data?.enabled)} onClick={async () => {
+              setPushBusy(true)
+              try {
+                if (backgroundAlerts) { await disableBackgroundPush(); setBackgroundAlerts(false) }
+                else { await enableBackgroundPush(); setBackgroundAlerts(true) }
+                toast(backgroundAlerts ? 'Background alerts disabled' : 'Background alerts enabled')
+              } catch (error) { toast(error instanceof Error ? error.message : 'Could not update background alerts', 'error') }
+              finally { setPushBusy(false) }
+            }}>{backgroundAlerts ? 'Disable background' : 'Enable background'}</Button></div>
             <div className="flex items-center justify-between gap-3 border-t border-[var(--border)] pt-3"><div><p className="text-sm font-medium">Install PriceWatch</p><p className="text-xs faint">Standalone window, offline shell, and quick actions.</p></div><Button disabled={!installable} onClick={async () => { const installed = await installPwa(); setInstallable(canInstallPwa()); if (installed) toast('PriceWatch installed') }}><Download size={14} /> {installable ? 'Install' : 'Installed / unavailable'}</Button></div>
             <div className="grid grid-cols-2 gap-3 border-t border-[var(--border)] pt-3">
               <label className="space-y-1"><span className="text-xs faint">Digest hour</span><Input type="number" min="0" max="23" value={digestHour} onChange={(event) => setDigestHour(event.target.value)} /></label>
@@ -128,6 +145,31 @@ export function SettingsPage() {
           <h2 className="mb-1 flex items-center gap-2 font-semibold"><Database size={17} /> Maintenance</h2>
           <p className="mb-4 text-sm muted">Create a consistent backup, refresh AI matching data, or run cleanup now.</p>
           <div className="grid gap-2 sm:grid-cols-3"><Button loading={backup.isPending} onClick={() => backup.mutate()}><Download size={14} /> Backup</Button><Button loading={reindex.isPending} onClick={() => reindex.mutate()}><RefreshCw size={14} /> Reindex</Button><Button loading={housekeeping.isPending} onClick={() => housekeeping.mutate()}>Clean up</Button></div>
+        </section>
+        <section className="surface p-5 xl:col-span-2">
+          <h2 className="font-semibold">Move watches & preferences</h2>
+          <p className="mt-1 text-sm muted">Export a JSON configuration or add watches from another installation. Credentials and price history stay out of the export. Product links refresh on their next scheduled check.</p>
+          {transferError && <p role="alert" className="mt-3 text-sm text-[var(--color-up)]">{transferError}</p>}
+          <div className="mt-4 flex flex-wrap items-center gap-3"><Button loading={transferBusy} onClick={async () => {
+            setTransferBusy(true); setTransferError('')
+            try { const config = await api.exportConfiguration(); downloadFile(JSON.stringify({ ...config, browser: { theme: localStorage.getItem('pricewatch.theme') || 'system' } }, null, 2), 'pricewatch-config.json') }
+            catch (error) { setTransferError(error instanceof Error ? error.message : 'Export failed') }
+            finally { setTransferBusy(false) }
+          }}>Export configuration</Button><label className="text-sm">Import configuration<input aria-label="Import configuration" className="ml-3 max-w-full text-xs" type="file" accept="application/json,.json" disabled={transferBusy} onChange={async (event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            if (!file) return
+            setTransferBusy(true); setTransferError('')
+            try {
+              if (file.size > 2_000_000) throw new Error('Choose a configuration smaller than 2 MB.')
+              const config = JSON.parse(await file.text())
+              const result = await api.importConfiguration(config)
+              if (['light', 'dark', 'system'].includes(config.browser?.theme)) { localStorage.setItem('pricewatch.theme', config.browser.theme); window.dispatchEvent(new Event('pricewatch:theme')) }
+              await client.invalidateQueries()
+              toast(`Imported ${result.created} watches; ${result.skipped} already present`)
+            } catch (error) { setTransferError(error instanceof Error ? error.message : 'Import failed') }
+            finally { setTransferBusy(false) }
+          }} /></label></div>
         </section>
       </div>
       <div className="mt-5 flex justify-end"><Button variant="primary" loading={save.isPending} onClick={() => save.mutate()}>Save settings</Button></div>

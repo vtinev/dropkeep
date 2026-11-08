@@ -12,22 +12,16 @@ import contextlib
 import re
 from typing import Any
 
-from loguru import logger
-
+from pricewatch.adapters import _bg_realestate as bg
 from pricewatch.core.schemas import Filters, RawItem
 from pricewatch.llm.client import llm
 
 # --------------------------------------------------------------------------
 # Real-estate vocabulary
 # --------------------------------------------------------------------------
-ROOM_WORDS = {
-    "едностаен": 1, "1-стаен": 1, "гарсониера": 1, "студио": 1, "ателие": 1,
-    "двустаен": 2, "2-стаен": 2,
-    "тристаен": 3, "3-стаен": 3,
-    "четиристаен": 4, "4-стаен": 4,
-    "многостаен": 5, "5-стаен": 5,
-}
-
+# Checked in this order against a whole advert, so the flat words come first:
+# "апартамент ... има гараж" is an apartment. `canonical_property_type` reads
+# short portal labels instead, where the order does not matter.
 PROPERTY_TYPES = {
     "апартамент": "apartment", "едностаен": "apartment", "двустаен": "apartment",
     "тристаен": "apartment", "четиристаен": "apartment", "многостаен": "apartment",
@@ -38,10 +32,6 @@ PROPERTY_TYPES = {
     "хотел": "hotel", "заведение": "restaurant", "производствено": "industrial",
 }
 
-_AREA_RE = re.compile(
-    r"(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:кв\.?\s*м|кв\.м|m2|м2|кв\. метра|sq\.?m|квадрата)",
-    re.IGNORECASE,
-)
 _FLOOR_RE = re.compile(r"ет(?:аж)?\.?\s*(\d{1,2})\s*(?:от|/)\s*(\d{1,2})", re.IGNORECASE)
 _FLOOR_SIMPLE_RE = re.compile(r"(\d{1,2})\s*-?\s*(?:ти|ри|ви|ми)?\s*ет(?:аж)?\.?", re.IGNORECASE)
 _YEAR_RE = re.compile(r"(?:строеж|построена?|година|г\.)\D{0,12}(19\d{2}|20\d{2})", re.IGNORECASE)
@@ -55,21 +45,11 @@ def extract_real_estate_regex(text: str) -> dict[str, Any]:
         return out
     lowered = text.lower()
 
-    if match := _AREA_RE.search(text):
-        try:
-            area = float(match.group(1).replace(",", "."))
-            if 5 <= area <= 10000:
-                out["area_m2"] = area
-        except ValueError:
-            pass
-
-    for word, count in ROOM_WORDS.items():
-        if word in lowered:
-            out["rooms"] = count
-            break
-    else:
-        if match := re.search(r"(\d)\s*-?\s*ста(?:ен|йн)", lowered):
-            out["rooms"] = int(match.group(1))
+    area = bg.area_m2(text)
+    if area is not None and 5 <= area <= 10000:
+        out["area_m2"] = area
+    if rooms := bg.rooms_from_word(text) or bg.rooms_from_digit(text):
+        out["rooms"] = rooms
 
     for word, canonical in PROPERTY_TYPES.items():
         if word in lowered:
@@ -295,77 +275,3 @@ async def parse_query(text: str, *, use_llm: bool = True) -> tuple[str, Filters]
     return query, filters
 
 
-# --------------------------------------------------------------------------
-# Self-healing extraction when selectors break
-# --------------------------------------------------------------------------
-_ITEM_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "title": {"type": "string"},
-        "price": {"type": ["number", "null"]},
-        "currency": {"type": ["string", "null"]},
-        "in_stock": {"type": ["boolean", "null"]},
-        "brand": {"type": ["string", "null"]},
-        "description": {"type": ["string", "null"]},
-    },
-    "required": ["title"],
-}
-
-_ITEM_SYSTEM = (
-    "You read the visible text of one product or advert page and extract its "
-    "details. Return the single main product of the page, never a related or "
-    "recommended item. price is the current selling price as a number with no "
-    "currency symbol or thousands separators."
-)
-
-
-def html_to_text(html: str, limit: int = 6000) -> str:
-    """Strip a page to readable text for the LLM fallback."""
-    from selectolax.parser import HTMLParser
-
-    tree = HTMLParser(html)
-    for tag in ("script", "style", "noscript", "svg", "iframe", "header", "footer", "nav"):
-        for node in tree.css(tag):
-            node.decompose()
-    body = tree.body or tree.root
-    if body is None:
-        return ""
-    text = body.text(deep=True, separator="\n")
-    lines = [ln.strip() for ln in text.splitlines()]
-    return "\n".join([ln for ln in lines if ln])[:limit]
-
-
-async def extract_item_from_html(html: str, url: str) -> RawItem | None:
-    """Last-resort extraction used when a site redesign breaks an adapter.
-
-    The run that uses this is recorded as degraded so the UI can prompt for a
-    selector fix rather than silently drifting on LLM output forever.
-    """
-    if not await llm.available():
-        return None
-    text = html_to_text(html)
-    if not text:
-        return None
-    out = await llm.generate_json(
-        f"URL: {url}\n\nPage text:\n{text}", _ITEM_SCHEMA, system=_ITEM_SYSTEM
-    )
-    if not out or not out.get("title"):
-        return None
-
-    from pricewatch.scraping.parse import canonical_url, id_from_url
-
-    try:
-        return RawItem(
-            external_id=id_from_url(url),
-            url=canonical_url(url),
-            title=str(out["title"]),
-            price=float(out["price"]) if out.get("price") is not None else None,
-            currency=str(out.get("currency") or "EUR"),
-            in_stock=bool(out.get("in_stock", True)),
-            brand=out.get("brand"),
-            description=out.get("description"),
-            raw={"extracted_by": "llm"},
-        )
-    except Exception as exc:
-        logger.warning("LLM extraction produced an unusable item for {}: {}", url, exc)
-        return None

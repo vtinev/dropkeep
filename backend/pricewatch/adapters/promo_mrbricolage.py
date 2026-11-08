@@ -35,6 +35,7 @@ from urllib.parse import quote, urlparse
 
 from loguru import logger
 
+from pricewatch.adapters._dates import make_range
 from pricewatch.adapters._promo import ChainAdapter
 from pricewatch.adapters.base import SourceSpec
 from pricewatch.core.enums import SourceKind
@@ -104,12 +105,9 @@ def parse_period(texts: list[str]) -> tuple[date | None, date | None]:
     for text in reversed(texts):  # the terms sit on the last pages
         for match in _PERIOD.finditer(text or ""):
             d1, m1, y1, d2, m2, y2 = match.groups()
-            end_year = int(y2)
-            start_year = int(y1) if y1 else (end_year - 1 if int(m1) > int(m2) else end_year)
-            try:
-                return date(start_year, int(m1), int(d1)), date(end_year, int(m2), int(d2))
-            except ValueError:
-                continue
+            found = make_range(int(d1), int(m1), int(y1) if y1 else None, int(d2), int(m2), int(y2))
+            if found[1]:
+                return found
     return None, None
 
 

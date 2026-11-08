@@ -26,11 +26,10 @@ import json
 import time
 from collections import Counter
 from collections.abc import AsyncIterator
-from datetime import date
 
+from pricewatch.adapters._dates import date_range, iso_day
 from pricewatch.adapters._promo import ChainAdapter
 from pricewatch.adapters.base import SourceSpec
-from pricewatch.adapters.promo_billa import parse_range
 from pricewatch.core.enums import SourceKind
 from pricewatch.promos.schemas import BrochureItem, PromoItem
 from pricewatch.scraping import parse as P
@@ -81,7 +80,7 @@ def parse_kzp_csv(text: str) -> list[PromoItem]:
         if not title:
             continue
         (promo, regular, validity, kind), _ = counter.most_common(1)[0]
-        start, end = parse_range(validity)
+        start, end = date_range(validity)
         pct = (row.get(COL_PCT) or "").strip()
         # Loyalty types go to `loyalty`; mechanics such as "1+1" are worth showing.
         description = kind if kind and kind not in LOYALTY else None
@@ -91,7 +90,7 @@ def parse_kzp_csv(text: str) -> list[PromoItem]:
                 external_id=f"{code}-{start.isoformat() if start else f'{promo:.2f}'}",
                 title=title,
                 price=promo,
-                old_price=regular if regular and regular > promo else None,
+                old_price=regular,
                 currency="EUR",
                 description=description,
                 loyalty=LOYALTY.get(kind),
@@ -109,27 +108,17 @@ def parse_kzp_csv(text: str) -> list[PromoItem]:
     return out
 
 
-def _date(raw: str | None) -> date | None:
-    try:
-        return date.fromisoformat((raw or "")[:10])
-    except ValueError:
-        return None
-
-
-def parse_brochures(text: str, today: date | None = None) -> list[BrochureItem]:
+def parse_brochures(text: str) -> list[BrochureItem]:
     try:
         data = json.loads(text)
     except ValueError:
         return []
-    today = today or date.today()
     out: list[BrochureItem] = []
     for b in data if isinstance(data, list) else []:
         url, title, bid = b.get("url"), P.clean_text(b.get("title")), b.get("id")
         if not url or not title or not bid:
             continue
-        start, end = _date(b.get("startDate")), _date(b.get("endDate"))
-        if end and end < today:
-            continue
+        start, end = iso_day(b.get("startDate")), iso_day(b.get("endDate"))
         if title.isupper():  # "БРОШУРА КАРТА БЛАГОДАРЯ" -> "Брошура Карта Благодаря"
             title = title.capitalize().replace("карта благодаря", "Карта Благодаря")
         stores = b.get("associatedStores") or []

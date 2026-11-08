@@ -43,10 +43,10 @@ from urllib.parse import urljoin
 from loguru import logger
 from selectolax.parser import HTMLParser
 
+from pricewatch.adapters._dates import date_range, iso_day
 from pricewatch.adapters._promo import ChainAdapter
 from pricewatch.adapters.base import SourceSpec
 from pricewatch.adapters.promo_lidl import (
-    ddmm_range,
     flyer_identifier,
     parse_schwarz_flyer,
     schwarz_flyer_url,
@@ -95,21 +95,9 @@ def _lines(text: Any) -> list[str]:
 
 
 def _money(raw: Any) -> float | None:
-    if isinstance(raw, int | float):
-        return float(raw) if raw > 0 else None
-    if isinstance(raw, str) and raw.strip():
-        amount, _ = P.parse_price(raw, "EUR")
-        return amount if amount and amount > 0 else None
-    return None
+    """A positive amount from a number or a "1,99 €" string."""
+    return (P.parse_price(raw, "EUR")[0] or None) if isinstance(raw, str | int | float) else None
 
-
-def _day(raw: Any) -> date | None:
-    if not isinstance(raw, str) or not raw:
-        return None
-    try:
-        return date.fromisoformat(raw[:10])
-    except ValueError:
-        return None
 
 
 def _offer_title(offer: dict[str, Any]) -> str | None:
@@ -164,8 +152,8 @@ def parse_offer(
     if old_price is None and isinstance(discount, int | float) and discount > 0:
         discount_pct = float(discount)
 
-    valid_from = _day(offer.get("dateFrom"))
-    valid_to = _day(offer.get("dateTo"))
+    valid_from = iso_day(offer.get("dateFrom"))
+    valid_to = iso_day(offer.get("dateTo"))
     theme_from, theme_to = theme_window
     if theme_from and (valid_from is None or theme_from > valid_from):
         valid_from = theme_from
@@ -226,7 +214,7 @@ def parse_offers(html: str, page_url: str = OFFERS_URL) -> list[PromoItem]:
             if cat.get("main"):
                 main_of.setdefault(oid, label)
             elif _THEME_DATES_RE.search(label):
-                window_of.setdefault(oid, ddmm_range(label))
+                window_of.setdefault(oid, date_range(label))
 
     items: list[PromoItem] = []
     seen: set[str] = set()
@@ -285,7 +273,7 @@ def parse_brochures(html: str) -> list[BrochureItem]:
             sizes = [s.strip().split(" ")[0] for s in srcset.split(",") if s.strip()]
             # The 666px rendition is legible; the 150px default is a thumbnail.
             cover = next((s for s in sizes if "rs:fit:666" in s), None) or img.attributes.get("data-src")
-        valid_from, valid_to = ddmm_range(P.select_text(tile, ".m-flyer-tile__validity-date"))
+        valid_from, valid_to = date_range(P.select_text(tile, ".m-flyer-tile__validity-date"))
         uuid = _PDF_UUID_RE.search(pdf or "")
         ident = flyer_identifier(href) if href else None
         external_id = uuid.group(1) if uuid else (ident[0] if ident else href)

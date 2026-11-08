@@ -34,7 +34,6 @@ SOFIA = "Europe/Sofia"
 # Price-history verdicts that mean "this discount is not what it claims".
 SUSPICIOUS = {"inflated", "worse"}
 INSIGHT_ICONS = {"best": "✅", "same": "🔁", "worse": "⚠️", "inflated": "⚠️"}
-DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 MESSAGE_ITEMS = 20
 MESSAGE_BUDGET = 3800  # Telegram caps a message at 4096 characters
 STALE_AFTER = timedelta(hours=3)
@@ -126,16 +125,6 @@ def default_name(criteria: PromoCriteria) -> str:
         return ", ".join(criteria.keywords)[:120]
     bits = [chain_name(c) for c in criteria.chains[:3]] + criteria.categories[:3]
     return ("Offers: " + ", ".join(bits))[:120]
-
-
-def describe_schedule(watch: Watch) -> str:
-    sched = criteria_of(watch).schedule
-    if sched.mode == "interval":
-        return f"Every {watch.check_interval_minutes / 60:g} h"
-    times = ", ".join(sched.times)
-    if sched.mode == "weekly" and len(sched.days) < 7:
-        return f"{', '.join(DAY_NAMES[d] for d in sched.days)} at {times}"
-    return f"Daily at {times}"
 
 
 def triggers(watch: Watch) -> list[Any]:
@@ -283,7 +272,10 @@ async def run_promotion_watch(
         seen = set(
             (
                 await session.execute(
-                    sa.select(PromotionAlert.promotion_key).where(PromotionAlert.watch_id == watch_id)
+                    sa.select(PromotionAlert.promotion_key).where(
+                        PromotionAlert.watch_id == watch_id,
+                        PromotionAlert.promotion_key.in_({alert_key(p) for p in rows}),
+                    )
                 )
             ).scalars()
         )
@@ -302,6 +294,7 @@ async def run_promotion_watch(
             dedup_key=f"promo:{watch_id}:{now.isoformat()}",
             payload={
                 "watch_name": watch.name,
+                "reason": {"type": "promotion", "criteria": watch.criteria},
                 "total": total,
                 "new": len(fresh),
                 "shown": len(report),
@@ -338,49 +331,69 @@ async def deliver(session: AsyncSession, notification: Notification) -> bool:
 
 
 def format_promotions(payload: dict[str, Any]) -> str:
-    """Telegram HTML for one grouped promotions message. Items are added while
-    they fit, so the HTML is never cut mid-tag."""
-    from pricewatch.notify.telegram import _esc, _money
+    """Telegram HTML for one grouped promotions message: a header, then the
+    offers under a heading per store. Items are added while they fit, so the
+    HTML is never cut mid-tag."""
+    from pricewatch.core.currency import format_money
+    from pricewatch.notify.telegram import _esc, _link, _short
 
     items = payload.get("items") or []
     shown = payload.get("shown", len(items))
     total = payload.get("total", shown)
     head = f"🏷 <b>{_esc(payload.get('watch_name') or 'Promotions')}</b>"
     if payload.get("only_new"):
-        head += f" — {shown} new offer{'s' if shown != 1 else ''}"
+        head += f"  ·  {shown} new offer{'s' if shown != 1 else ''}"
     else:
-        head += f" — {total} current offer{'s' if total != 1 else ''}"
-    lines = [head, ""]
+        head += f"  ·  {total} current offer{'s' if total != 1 else ''}"
+
+    # Keep the relevance order of stores as they first appear.
+    by_store: dict[str, list[dict[str, Any]]] = {}
+    for item in items:
+        by_store.setdefault(item.get("chain") or "Other", []).append(item)
+
+    lines = [head]
     used = len(head)
     included = 0
-    for item in items:
-        title = _esc(item.get("title") or "")
-        if item.get("url"):
-            title = f'<a href="{_esc(item["url"])}">{title}</a>'
-        price = (
-            f"<b>{_money(item['price_eur'])}</b>"
-            if item.get("price_eur") is not None
-            else "price in brochure"
-        )
-        if item.get("old_price_eur"):
-            price += f" <s>{_money(item['old_price_eur'])}</s>"
-        if item.get("discount_pct"):
-            price += f" −{round(item['discount_pct'])}%"
-        extra = [_esc(item.get("chain") or "")]
-        if item.get("loyalty"):
-            extra.append(f"💳 {_esc(item['loyalty'])}")
-        if item.get("valid_to"):
-            _, month, day = item["valid_to"].split("-")
-            extra.append(f"until {day}.{month}")
-        line = f"• {title}\n   {price} · {' · '.join(e for e in extra if e)}"
-        if insight := item.get("insight"):
-            icon = INSIGHT_ICONS.get(insight.get("kind"), "ℹ️")
-            line += f"\n   {icon} {_esc(insight.get('label') or '')}"
-        if used + len(line) > MESSAGE_BUDGET:
+    full = False
+    for store, store_items in by_store.items():
+        heading = f"\n<b>{_esc(store)}</b>"
+        if used + len(heading) + 120 > MESSAGE_BUDGET:
             break
-        lines.append(line)
-        used += len(line) + 1
-        included += 1
+        lines.append(heading)
+        used += len(heading) + 1
+        for item in store_items:
+            title = _link(item.get("url"), _esc(_short(item.get("title") or "", 90)))
+            price = (
+                f"<b>{format_money(item['price_eur'])}</b>"
+                if item.get("price_eur") is not None
+                else "<i>price in brochure</i>"
+            )
+            if item.get("unit"):
+                price += f" /{_esc(item['unit'])}"
+            if item.get("old_price_eur"):
+                price += f"  <s>{format_money(item['old_price_eur'])}</s>"
+            if item.get("discount_pct"):
+                price += f"  <b>−{round(item['discount_pct'])}%</b>"
+            if item.get("valid_to"):
+                _, month, day = item["valid_to"].split("-")
+                price += f"  ·  until {day}.{month}"
+            line = f"• {title}\n   {price}"
+            notes = []
+            if item.get("loyalty"):
+                notes.append(f"💳 {_esc(item['loyalty'])}")
+            if insight := item.get("insight"):
+                icon = INSIGHT_ICONS.get(insight.get("kind"), "ℹ️")
+                notes.append(f"{icon} {_esc(insight.get('label') or '')}")
+            if notes:
+                line += "\n   " + "  ·  ".join(notes)
+            if used + len(line) > MESSAGE_BUDGET:
+                full = True
+                break
+            lines.append(line)
+            used += len(line) + 1
+            included += 1
+        if full:
+            break
     if shown > included:
-        lines.append(f"\n…and {shown - included} more on the Promotions page.")
+        lines.append(f"\n<i>…and {shown - included} more on the Promotions page.</i>")
     return "\n".join(lines)

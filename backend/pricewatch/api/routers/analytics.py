@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
 from pricewatch.analytics import queries
 from pricewatch.api.deps import Auth, Session
@@ -43,13 +43,15 @@ async def districts(session: Session, city: str | None = None) -> list[dict[str,
     return await queries.district_summary(session, city)
 
 
-@router.get("/category/trend")
-async def category_trend(
-    session: Session, category: str | None = None, range: str = "1y"
-) -> dict[str, Any]:
-    return await queries.category_trend(session, category, range)
-
-
 @router.get("/deals")
-async def deals(session: Session, hours: int = 24, limit: int = 10) -> list[dict[str, Any]]:
-    return await queries.best_deals(session, hours=hours, limit=limit)
+async def deals(
+    session: Session,
+    hours: int = Query(24, ge=1, le=24 * 90),
+    limit: int = Query(10, ge=1, le=100),
+    scope: Literal["all", "interests"] = "all",
+    min_discount: float = Query(15, ge=0, le=95),
+) -> list[dict[str, Any]]:
+    """`scope=interests` keeps deals that match a watch or a shopping list."""
+    return await queries.best_deals(
+        session, hours=hours, limit=limit, scope=scope, min_discount=min_discount
+    )

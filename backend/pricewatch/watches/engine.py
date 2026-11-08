@@ -75,7 +75,12 @@ def listing_matches_criteria(listing: Listing, criteria: dict[str, Any]) -> bool
     ):
         return False
 
-    if (city := criteria.get("city")) and not (
+    from pricewatch.core.property_locations import matches_location
+
+    if criteria.get("region"):
+        if not matches_location(listing, criteria["region"], criteria.get("city")):
+            return False
+    elif (city := criteria.get("city")) and not (
         _text_contains(listing.city, city) or _text_contains(listing.location, city)
     ):
         return False
@@ -86,11 +91,14 @@ def listing_matches_criteria(listing: Listing, criteria: dict[str, Any]) -> bool
         if not any(_text_contains(haystack, d) for d in districts):
             return False
 
-    if (
-        (ptype := criteria.get("property_type"))
-        and listing.property_type != ptype
+    ptypes = [t for t in (criteria.get("property_types") or []) if t]
+    if criteria.get("property_type") and criteria["property_type"] not in ptypes:
+        ptypes.append(criteria["property_type"])
+    if ptypes and not any(
+        listing.property_type == ptype
         # Fall back to the raw Bulgarian string adapters put in attrs.
-        and not _text_contains((listing.attrs or {}).get("property_type_bg"), ptype)
+        or _text_contains((listing.attrs or {}).get("property_type_bg"), ptype)
+        for ptype in ptypes
     ):
         return False
 
@@ -176,11 +184,7 @@ def watch_matches_search_offer(watch: Watch, offer: Offer) -> bool:
     if _seller_excluded(offer.seller, criteria):
         return False
     if not _within(
-        (
-            offer.current_price_eur + (offer.shipping_eur or 0)
-            if offer.current_price_eur is not None
-            else None
-        ),
+        offer.landed_eur,
         _num(criteria, "min_price_eur"),
         _num(criteria, "max_price_eur"),
     ):
@@ -207,6 +211,18 @@ async def _queue(
     session: AsyncSession, watch: Watch, event_name: str, dedup_key: str, payload: dict[str, Any]
 ) -> bool:
     """Insert an outbox row unless an identical one already exists."""
+    payload = {
+        **payload,
+        "watch_name": watch.name,
+        "reason": {
+            "type": watch.type,
+            "query": watch.query,
+            "criteria": watch.criteria,
+            "notify_on": watch.notify_on,
+            "target_price_eur": watch.target_price_eur,
+            "drop_threshold_pct": watch.drop_threshold_pct,
+        },
+    }
     existing = (
         await session.execute(
             sa.select(Notification.id).where(Notification.dedup_key == dedup_key)
@@ -358,7 +374,16 @@ def _listing_payload(listing: Listing, event: ChangeEvent) -> dict[str, Any]:
         "rooms": listing.rooms,
         "price_per_m2_eur": listing.price_per_m2_eur,
         "condition": listing.condition,
+        "auction": _auction_info(listing),
     }
+
+
+def _auction_info(listing: Listing) -> dict[str, Any] | None:
+    attrs = listing.attrs or {}
+    if not attrs.get("auction"):
+        return None
+    keys = ("bidding_from", "bidding_to", "partial_share")
+    return {key: attrs[key] for key in keys if attrs.get(key)}
 
 
 def _offer_payload(offer: Offer, event: ChangeEvent, product_title: str | None) -> dict[str, Any]:
@@ -448,16 +473,12 @@ async def dry_run(session: AsyncSession, watch: Watch, limit: int = 25) -> list[
             stmt = stmt.where(Offer.source_id.in_(watch.source_ids))
         if watch.type == WatchType.PRODUCT.value:
             stmt = stmt.where(Offer.product_id == watch.product_id)
-        landed = Offer.current_price_eur + sa.func.coalesce(Offer.shipping_eur, 0)
+        landed = Offer.landed_eur
         rows = list((await session.execute(stmt.order_by(landed).limit(500))).scalars())
         for offer in rows:
             if watch.type == WatchType.SEARCH.value and not watch_matches_search_offer(watch, offer):
                 continue
-            landed = (
-                offer.current_price_eur + (offer.shipping_eur or 0)
-                if offer.current_price_eur is not None
-                else None
-            )
+            landed = offer.landed_eur
             out.append(
                 {
                     "kind": "offer",

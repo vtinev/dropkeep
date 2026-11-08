@@ -17,6 +17,7 @@ minimal install still runs every adapter that does not truly need a browser.
 from __future__ import annotations
 
 import asyncio
+import importlib.util
 import random
 import re
 from dataclasses import dataclass, field
@@ -80,13 +81,36 @@ def looks_blocked(status: int, body: str) -> bool:
     return any(marker in head for marker in BLOCK_MARKERS)
 
 
+_META_CHARSET = re.compile(rb'<meta[^>]+charset=["\']?([\w-]+)', re.IGNORECASE)
+
+
+def decode_body(content: bytes, headers: dict[str, str]) -> str:
+    """The response text in the page's own encoding: the Content-Type charset,
+    else the `<meta charset>` (imot.bg declares windows-1251 only there), else
+    UTF-8. Decoding as UTF-8 regardless would turn such pages into U+FFFD."""
+    ctype = next((v for k, v in headers.items() if k.lower() == "content-type"), "")
+    m = re.search(r"charset=([\w-]+)", ctype, re.IGNORECASE)
+    charset = m.group(1) if m else None
+    if not charset and (meta := _META_CHARSET.search(content[:4096])):
+        charset = meta.group(1).decode("ascii", "ignore")
+    try:
+        return content.decode(charset or "utf-8", errors="replace")
+    except LookupError:
+        return content.decode("utf-8", errors="replace")
+
+
+# httpx can only decode brotli with the optional `brotli` package; asking for it
+# without one gets compressed bytes back as the "text".
+_ENCODINGS = "gzip, deflate, br" if importlib.util.find_spec("brotli") else "gzip, deflate"
+
+
 def default_headers(referer: str | None = None) -> dict[str, str]:
     headers = {
         "User-Agent": settings.user_agent,
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,"
         "image/webp,*/*;q=0.8",
         "Accept-Language": random.choice(_ACCEPT_LANGS),
-        "Accept-Encoding": "gzip, deflate, br",
+        "Accept-Encoding": _ENCODINGS,
         "Upgrade-Insecure-Requests": "1",
         "Sec-Fetch-Dest": "document",
         "Sec-Fetch-Mode": "navigate",
@@ -115,7 +139,7 @@ async def _fetch_httpx(url: str, **kw) -> tuple[int, str, dict[str, str]]:
         http2=False,
     ) as client:
         resp = await client.request(method, url, json=kw.get("json_body"), data=kw.get("data"))
-        return resp.status_code, resp.text, dict(resp.headers)
+        return resp.status_code, decode_body(resp.content, dict(resp.headers)), dict(resp.headers)
 
 
 async def _fetch_curl_cffi(url: str, **kw) -> tuple[int, str, dict[str, str]]:
@@ -137,7 +161,7 @@ async def _fetch_curl_cffi(url: str, **kw) -> tuple[int, str, dict[str, str]]:
             timeout=settings.http_timeout_seconds,
             allow_redirects=True,
         )
-        return resp.status_code, resp.text, dict(resp.headers)
+        return resp.status_code, decode_body(resp.content, dict(resp.headers)), dict(resp.headers)
 
 
 async def _fetch_scrapling(url: str, **kw) -> tuple[int, str, dict[str, str]]:
@@ -281,7 +305,7 @@ class Fetcher:
         tier = FetchTier(tier)
         max_tier = FetchTier(max_tier)
 
-        if use_cache and (cached := cache.get(url, ttl)):
+        if use_cache and (cached := await asyncio.to_thread(cache.get, url, ttl)):
             return FetchResult(url, 200, cached, tier, from_cache=True)
 
         start = TIER_ORDER.index(tier)
@@ -341,7 +365,7 @@ class Fetcher:
 
             result = FetchResult(url, status, body, tier, headers=headers)
             if result.ok and use_cache:
-                cache.set(url, body, status)
+                await asyncio.to_thread(cache.set, url, body, status)
             return result
         return FetchResult(url, 0, "", tier, error="retries exhausted")
 

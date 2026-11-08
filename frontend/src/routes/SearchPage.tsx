@@ -1,9 +1,11 @@
+import { appUrl } from '@/lib/paths'
 import { useEffect, useMemo, useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { AlertTriangle, BellPlus, BrainCircuit, Check, Circle, Link2, Search, SlidersHorizontal } from 'lucide-react'
+import { useMutation } from '@tanstack/react-query'
+import { BellPlus, BrainCircuit, Link2, Search, SlidersHorizontal } from 'lucide-react'
 import { CardSkeleton, ResultCard } from '@/components/ResultCard'
 import { PageHeader } from '@/components/Layout'
-import { Button, Checkbox, EmptyState, ErrorNote, Input, Modal, Select, useToast } from '@/components/ui'
+import { WatchModal } from '@/components/WatchModal'
+import { Button, EmptyState, ErrorNote, Input, Modal, Select, SourceChip, useToast } from '@/components/ui'
 import { api, streamSearch } from '@/lib/api'
 import type { SearchResult } from '@/lib/api'
 import { useRouter } from '@/lib/router'
@@ -43,7 +45,7 @@ export function SearchPage() {
     setSearchError('')
     setQueryProgress({ status: 'connecting', label: 'Connecting to search…' })
     setSourceProgress({})
-    history.replaceState({}, '', `/?q=${encodeURIComponent(submitted.query)}`)
+    history.replaceState({}, '', appUrl(`/?q=${encodeURIComponent(submitted.query)}`))
     return streamSearch(
       { q: submitted.query, kind: submitted.kind || undefined, min_price: submitted.minPrice || undefined, max_price: submitted.maxPrice || undefined },
       (event) => {
@@ -94,6 +96,7 @@ export function SearchPage() {
           <Input
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
+            aria-label="Search products"
             placeholder="iPhone 15 Pro, ThinkPad T14…"
             className="pl-10"
             autoFocus
@@ -142,14 +145,18 @@ export function SearchPage() {
         ))}
         {pending && !sorted.length && Array.from({ length: 4 }, (_, index) => <CardSkeleton key={index} />)}
       </div>
-      <TrackSearchModal
+      <WatchModal
         open={trackSeed !== null}
-        initialQuery={trackSeed ?? submitted?.query ?? draft}
-        initialMinPrice={submitted?.minPrice ?? ''}
-        initialMaxPrice={submitted?.maxPrice ?? ''}
-        initialExcludeSellers={hiddenSellers}
         onClose={() => setTrackSeed(null)}
-        onCreated={() => { setTrackSeed(null); toast('Saved search created; selected sources will be checked on schedule') }}
+        initial={{
+          type: 'search',
+          query: trackSeed ?? submitted?.query ?? draft,
+          criteria: {
+            ...(submitted?.minPrice ? { min_price_eur: Number(submitted.minPrice) } : {}),
+            ...(submitted?.maxPrice ? { max_price_eur: Number(submitted.maxPrice) } : {}),
+            exclude_sellers: hiddenSellers,
+          },
+        }}
       />
       <TrackUrlModal open={trackUrl} onClose={() => setTrackUrl(false)} onTracked={(result) => { setTrackUrl(false); toast(result.created ? 'Watch created' : 'Existing watch updated'); navigate(result.product_id ? `/product/${result.product_id}` : '/watches') }} />
     </>
@@ -190,11 +197,7 @@ function SearchProgressPanel({ query, sources, resultCount }: { query: QueryProg
             </div>
             <div className="flex flex-wrap gap-2">
               {entries.map(([slug, source]) => (
-                <span key={slug} title={source.error} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs">
-                  {source.status === 'done' ? <Check size={12} className="text-[var(--color-down)]" /> : source.status === 'error' ? <AlertTriangle size={12} className="text-[var(--color-up)]" /> : <Circle size={10} className="animate-pulse text-[var(--accent)]" fill="currentColor" />}
-                  <span>{slug}</span>
-                  {source.status !== 'searching' && <span className="faint tnum">{source.status === 'error' ? 'failed' : source.count}</span>}
-                </span>
+                <SourceChip key={slug} label={slug} status={source.status} error={source.error} detail={source.status === 'searching' ? null : source.status === 'error' ? 'failed' : source.count} />
               ))}
             </div>
           </div>
@@ -221,54 +224,4 @@ function TrackUrlModal({ open, onClose, onTracked }: { open: boolean; onClose: (
       <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={onClose}>Cancel</Button><Button type="submit" variant="primary" loading={track.isPending} disabled={!url.trim()}>Inspect and track</Button></div>
     </form>
   </Modal>
-}
-
-function TrackSearchModal({ open, initialQuery, initialMinPrice, initialMaxPrice, initialExcludeSellers, onClose, onCreated }: { open: boolean; initialQuery: string; initialMinPrice: string; initialMaxPrice: string; initialExcludeSellers: string[]; onClose: () => void; onCreated: () => void }) {
-  const [watchQuery, setWatchQuery] = useState(initialQuery)
-  // null means every eligible source; [] means the user explicitly selected none.
-  const [selected, setSelected] = useState<number[] | null>(null)
-  const [interval, setInterval] = useState('60')
-  const [excludeWords, setExcludeWords] = useState('')
-  const [excludeSellers, setExcludeSellers] = useState(initialExcludeSellers.join(', '))
-  const sources = useQuery({ queryKey: ['sources'], queryFn: () => api.sources({ enabled: true }) })
-  const eligible = (sources.data ?? []).filter((source) => source.kind !== 'real_estate')
-
-  useEffect(() => {
-    if (!open) return
-    setWatchQuery(initialQuery)
-    setSelected(null)
-    setExcludeSellers(initialExcludeSellers.join(', '))
-  }, [open, initialQuery, initialExcludeSellers])
-
-  const create = useMutation({
-    mutationFn: () => api.createWatch({
-      type: 'search',
-      name: watchQuery,
-      query: watchQuery,
-      source_ids: selected ?? eligible.map((source) => source.id),
-      criteria: { ...(initialMinPrice ? { min_price_eur: Number(initialMinPrice) } : {}), ...(initialMaxPrice ? { max_price_eur: Number(initialMaxPrice) } : {}), exclude_words: excludeWords.split(',').map((word) => word.trim()).filter(Boolean), exclude_sellers: excludeSellers.split(',').map((seller) => seller.trim()).filter(Boolean) },
-      check_interval_minutes: Number(interval),
-    }),
-    onSuccess: onCreated,
-  })
-
-  const allSelected = eligible.length > 0 && (selected === null || selected.length === eligible.length)
-  return (
-    <Modal open={open} onClose={onClose} title="Track a search">
-      <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); create.mutate() }}>
-        <p className="text-sm muted">PriceWatch will rerun this query on each selected source and alert only for matching model/spec variants.</p>
-        <label className="block space-y-1.5"><span className="text-sm font-medium">Query</span><Input value={watchQuery} onChange={(event) => setWatchQuery(event.target.value)} required /></label>
-        <label className="block space-y-1.5"><span className="text-sm font-medium">Check every</span><Select value={interval} onChange={(event) => setInterval(event.target.value)}><option value="30">30 minutes</option><option value="60">Hour</option><option value="360">6 hours</option><option value="1440">Day</option></Select></label>
-        <div className="grid grid-cols-2 gap-3"><label className="space-y-1.5"><span className="text-sm font-medium">Exclude words</span><Input value={excludeWords} onChange={(event) => setExcludeWords(event.target.value)} placeholder="broken, parts" /></label><label className="space-y-1.5"><span className="text-sm font-medium">Exclude sellers</span><Input value={excludeSellers} onChange={(event) => setExcludeSellers(event.target.value)} placeholder="seller name" /></label></div>
-        <fieldset className="space-y-2"><legend className="mb-2 text-sm font-medium">Sources</legend>
-          <Checkbox checked={allSelected} onChange={(checked) => setSelected(checked ? null : [])} label="All enabled product sources" />
-          <div className="grid grid-cols-2 gap-2 rounded-lg border border-[var(--border)] p-3">
-            {eligible.map((source) => <Checkbox key={source.id} checked={selected === null || selected.includes(source.id)} onChange={(checked) => setSelected((current) => { const base = current ?? eligible.map((item) => item.id); return checked ? [...new Set([...base, source.id])] : base.filter((id) => id !== source.id) })} label={source.name} />)}
-          </div>
-        </fieldset>
-        {create.error && <p className="text-sm text-[var(--color-up)]">{create.error.message}</p>}
-        <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={onClose}>Cancel</Button><Button type="submit" variant="primary" loading={create.isPending} disabled={!watchQuery.trim() || !eligible.length || selected?.length === 0}>Create saved search</Button></div>
-      </form>
-    </Modal>
-  )
 }

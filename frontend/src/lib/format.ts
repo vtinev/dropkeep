@@ -26,17 +26,28 @@ export function num(value: number | null | undefined, digits = 0): string {
   return value.toLocaleString('bg-BG', { maximumFractionDigits: digits })
 }
 
-export function pct(value: number | null | undefined, digits = 1): string {
-  if (value === null || value === undefined) return '—'
-  return `${value > 0 ? '+' : ''}${value.toFixed(digits)}%`
+/** A "YYYY-MM-DD" day as local midnight; `new Date(iso)` would read it as UTC. */
+export function localDate(iso: string): Date {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
+  return new Date(y, m - 1, d)
 }
 
-/** Compact relative time: the exact timestamp is rarely what you want here. */
+/** Whole days from today to a "YYYY-MM-DD" day; negative once it has passed. */
+export function daysUntil(iso: string): number {
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  return Math.round((localDate(iso).getTime() - today.getTime()) / 86_400_000)
+}
+
+/** The list name for items with no store. */
+export const NO_STORE = 'Other'
+
 /** The API stores UTC without a zone suffix; without this, browsers read it as local time. */
 export function parseApiDate(iso: string): Date {
   return new Date(/T\d{2}:\d{2}/.test(iso) && !/(Z|[+-]\d{2}:?\d{2})$/.test(iso) ? `${iso}Z` : iso)
 }
 
+/** Compact relative time: the exact timestamp is rarely what you want here. */
 export function ago(iso: string | null | undefined): string {
   if (!iso) return 'never'
   const then = parseApiDate(iso).getTime()
@@ -84,14 +95,6 @@ export const PROPERTY_LABELS: Record<string, string> = {
   house_floor: 'Floor of a house',
 }
 
-export const STATUS_TONE: Record<string, string> = {
-  ok: 'text-[var(--color-down)]',
-  degraded: 'text-amber-500',
-  blocked: 'text-[var(--color-up)]',
-  error: 'text-[var(--color-up)]',
-  running: 'muted',
-}
-
 /*
   Categorical series colours: a fixed, validated order, assigned by slot rather
   than generated per series. Both columns pass CVD and normal-vision separation
@@ -128,11 +131,3 @@ export function buildColorMap(allSlugs: string[], dark: boolean): Record<string,
   return map
 }
 
-export function initials(text: string): string {
-  return text
-    .split(/[\s.]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('')
-}

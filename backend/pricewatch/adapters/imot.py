@@ -2,14 +2,8 @@
 
 Why a Python adapter and not YAML:
 
-1. **Encoding.** imot.bg still serves `windows-1251` (no `charset` on the
-   `Content-Type` header, only in a `<meta>` tag). The shared HTTP tier
-   (`scraping/fetcher.py`, `curl_cffi`) decodes every response as UTF-8 before
-   handing back `FetchResult.text`, which turns Cyrillic into `U+FFFD`
-   mush that can never be recovered from the string alone. `base.py` /
-   `fetcher.py` are shared files we must not touch, so this adapter fetches
-   its own bytes (still through the shared politeness `gate` and `cache`) and
-   decodes them correctly - see `_fetch()`.
+1. **Encoding.** imot.bg still serves `windows-1251`, declared only in a
+   `<meta>` tag; the shared fetcher reads it from there (`decode_body`).
 2. **No query-string search.** The "fast search" form on imot.bg posts a
    pile of internal numeric region ids (`mainRegion`, `subRegion`, ...) that
    only exist inside the page's own JS, so there is no keyword search to
@@ -48,44 +42,13 @@ from pricewatch.adapters.base import BaseAdapter, SourceSpec
 from pricewatch.core.enums import Condition, FetchTier, ListingKind, SourceKind
 from pricewatch.core.schemas import Filters, RawItem
 from pricewatch.scraping import parse as P
-from pricewatch.scraping.cache import cache as http_cache
-from pricewatch.scraping.fetcher import FetchResult, default_headers, looks_blocked
-from pricewatch.scraping.ratelimit import gate
 
 BASE = "https://www.imot.bg"
 
 # Oblast-capital cities imot.bg exposes as "grad-<slug>" (from the site's own
 # nav; the same 28 the API/menu use). Not exhaustive of every BG town, but
 # covers every city a watch is realistically set on.
-CITY_SLUGS: dict[str, str] = {
-    "благоевград": "blagoevgrad",
-    "бургас": "burgas",
-    "добрич": "dobrich",
-    "габрово": "gabrovo",
-    "хасково": "haskovo",
-    "кърджали": "kardzhali",
-    "кюстендил": "kyustendil",
-    "ловеч": "lovech",
-    "монтана": "montana",
-    "пазарджик": "pazardzhik",
-    "перник": "pernik",
-    "плевен": "pleven",
-    "пловдив": "plovdiv",
-    "разград": "razgrad",
-    "русе": "ruse",
-    "шумен": "shumen",
-    "силистра": "silistra",
-    "сливен": "sliven",
-    "смолян": "smolyan",
-    "софия": "sofiya",
-    "стара загора": "stara-zagora",
-    "търговище": "targovishte",
-    "велико търново": "veliko-tarnovo",
-    "видин": "vidin",
-    "враца": "vratsa",
-    "ямбол": "yambol",
-    "варна": "varna",
-}
+CITY_SLUGS = bg.city_slugs()
 
 # Property-type / room-count -> URL segment (also overloads the "district"
 # slot in imot.bg's path). Values confirmed against the site's own nav links.
@@ -133,26 +96,6 @@ ALL_TYPE_SEGMENTS: tuple[str | None, ...] = (
     "hotel",
 )
 
-_CHARSET_RE = re.compile(rb'charset=["\']?([\w-]+)', re.IGNORECASE)
-
-
-def _decode(content: bytes, headers: dict[str, str]) -> str:
-    """imot.bg omits `charset` from the Content-Type header but always sets
-    it in a `<meta http-equiv="Content-Type" ...>` tag; fall back to that,
-    then to windows-1251 (the site's actual default)."""
-    ctype = headers.get("content-type") or headers.get("Content-Type") or ""
-    m = re.search(r"charset=([\w-]+)", ctype, re.IGNORECASE)
-    charset = m.group(1) if m else None
-    if not charset:
-        m2 = _CHARSET_RE.search(content[:2048])
-        charset = m2.group(1).decode("ascii", "ignore") if m2 else None
-    charset = (charset or "windows-1251").strip()
-    try:
-        return content.decode(charset, errors="replace")
-    except LookupError:
-        return content.decode("windows-1251", errors="replace")
-
-
 class ImotBgAdapter(BaseAdapter):
     spec = SourceSpec(
         slug="imot",
@@ -163,46 +106,9 @@ class ImotBgAdapter(BaseAdapter):
         rate_limit_rps=0.2,
         schedule_minutes=180,
         cache_ttl_seconds=1800,
-        notes="windows-1251 encoded; uses a private cp1251-aware fetch(), see module docstring",
+        notes="windows-1251 encoded; decoded from its <meta> charset",
     )
     listing_kind = ListingKind.REAL_ESTATE
-
-    # -- fetching ----------------------------------------------------------
-    async def _fetch(self, url: str, ttl: int | None = None) -> FetchResult:
-        """Same politeness (`gate`) and on-disk `cache` as the shared
-        fetcher, but decodes windows-1251 correctly. See module docstring."""
-        ttl = self.spec.cache_ttl_seconds if ttl is None else ttl
-        cached = http_cache.get(url, ttl)
-        if cached is not None:
-            return FetchResult(url, 200, cached, FetchTier.HTTP, from_cache=True)
-
-        gate.configure(gate.domain_of(url), self.spec.rate_limit_rps)
-        try:
-            from curl_cffi.requests import AsyncSession
-        except ImportError:
-            logger.error("imot: curl_cffi not installed")
-            return FetchResult(url, 0, "", FetchTier.HTTP, error="curl_cffi not installed")
-
-        async with gate.slot(url):
-            try:
-                async with AsyncSession() as session:
-                    resp = await session.get(
-                        url, headers=default_headers(), impersonate="chrome131", timeout=25
-                    )
-            except Exception as exc:
-                return FetchResult(url, 0, "", FetchTier.HTTP, error=str(exc))
-
-        headers = dict(resp.headers)
-        text = _decode(resp.content, headers)
-        blocked = looks_blocked(resp.status_code, text)
-        if blocked:
-            gate.cooldown(gate.domain_of(url), 60)
-        result = FetchResult(
-            url, resp.status_code, text, FetchTier.HTTP, blocked=blocked, headers=headers
-        )
-        if result.ok:
-            http_cache.set(url, text, resp.status_code)
-        return result
 
     # -- URL building --------------------------------------------------------
     def _segment_for(self, filters: Filters) -> str | None:
@@ -223,7 +129,7 @@ class ImotBgAdapter(BaseAdapter):
         return ALL_TYPE_SEGMENTS
 
     def _list_url(self, city_slug: str, segment: str | None, page: int) -> str:
-        parts = [BASE, "obiavi", "prodazhbi", f"grad-{city_slug}"]
+        parts = [BASE, "obiavi", "prodazhbi", city_slug if city_slug.startswith("oblast-") else f"grad-{city_slug}"]
         if segment:
             parts.append(segment)
         url = "/".join(parts)
@@ -320,22 +226,6 @@ class ImotBgAdapter(BaseAdapter):
             attrs={"raw_info": info_text} if info_text else {},
         )
 
-    def _matches(self, item: RawItem, filters: Filters) -> bool:
-        if filters.districts and not any(
-            d.lower() in (item.district or "").lower() for d in filters.districts
-        ):
-            return False
-        if filters.min_price_eur and (item.price or 0) < filters.min_price_eur:
-            return False
-        if filters.max_price_eur and item.price and item.price > filters.max_price_eur:
-            return False
-        if filters.min_area_m2 and (item.area_m2 or 0) < filters.min_area_m2:
-            return False
-        if filters.max_area_m2 and item.area_m2 and item.area_m2 > filters.max_area_m2:
-            return False
-        if filters.min_rooms and (item.rooms or 0) < filters.min_rooms:
-            return False
-        return not (filters.max_rooms and item.rooms and item.rooms > filters.max_rooms)
 
     async def _crawl_url(
         self, city_slug: str, segment: str | None, filters: Filters, empty_first: list[str] | None = None
@@ -352,7 +242,7 @@ class ImotBgAdapter(BaseAdapter):
         pages = max(1, filters.max_pages)
         for page in range(1, pages + 1):
             url = self._list_url(city_slug, segment, page)
-            result = await self._fetch(url)
+            result = await self.fetch(url)
             if not result.ok:
                 if result.blocked:
                     logger.warning("imot: blocked fetching {}", url)
@@ -372,7 +262,9 @@ class ImotBgAdapter(BaseAdapter):
                 if item is None or item.external_id in seen:
                     continue
                 seen.add(item.external_id)
-                if not self._matches(item, filters):
+                if filters.region and filters.property_type and bg.canonical_property_type(item.property_type) != filters.property_type:
+                    continue
+                if not bg.within_filters(item, filters):
                     continue
                 yield item
                 count += 1
@@ -381,6 +273,10 @@ class ImotBgAdapter(BaseAdapter):
 
     async def search(self, query: str, filters: Filters) -> AsyncIterator[RawItem]:
         city_slug, segment = self._guess_from_query(query) if query else ("sofiya", None)
+        if filters.region:
+            async for item in self.crawl(None, filters):
+                yield item
+            return
         if filters.city:
             city_slug = self._city_slug(filters.city)
         segment = self._segment_for(filters) or segment
@@ -394,6 +290,18 @@ class ImotBgAdapter(BaseAdapter):
             return
         city_slug = self._city_slug(filters.city)
         segments = self._segments_for_crawl(filters)
+        if filters.region:
+            from pricewatch.core.places import area_key
+            from pricewatch.core.text import transliterate
+
+            region_slug = self._city_slug(filters.region)
+            city_slug = f"oblast-{region_slug}"
+            if filters.city:
+                if area_key(filters.city) == area_key(filters.region):
+                    city_slug = region_slug
+                else:
+                    slug = transliterate(area_key(filters.city)).replace(" ", "-")
+                    segments = (f"gr-{slug}", f"s-{slug}")
         quota = max(1, (filters.limit + len(segments) - 1) // len(segments))
         sliced = filters.model_copy(update={"limit": quota})
         seen: set[str] = set()
@@ -413,7 +321,7 @@ class ImotBgAdapter(BaseAdapter):
             logger.info("imot: no listings on {}", empty_first[0])
 
     async def fetch_item(self, url: str) -> RawItem | None:
-        result = await self._fetch(url, ttl=0)
+        result = await self.fetch(url, ttl=0)
         if not result.ok:
             return None
         tree = P.parse_html(result.text)

@@ -133,3 +133,14 @@ def to_eur(amount: Decimal | float | int | None, currency: str | None) -> Decima
         logger.warning("No FX rate for {}, treating amount as EUR", code)
         return value.quantize(Decimal("0.01"))
     return (value / rate).quantize(Decimal("0.01"))
+
+
+def format_money(value: float | None, currency: str = "EUR") -> str:
+    """'85 000 €' for big amounts, '12.99 €' for small ones. The thousands
+    separator is a no-break space so a price never wraps mid-number."""
+    if value is None:
+        return "—"
+    symbol = {"EUR": "€", "BGN": "лв.", "USD": "$", "GBP": "£"}.get(currency, currency)
+    nbsp = " "
+    formatted = (f"{value:,.0f}" if abs(value) >= 1000 else f"{value:,.2f}").replace(",", nbsp)
+    return f"{formatted}{nbsp}{symbol}"

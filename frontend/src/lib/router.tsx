@@ -6,6 +6,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
+import { appUrl, routePath } from '@/lib/paths'
 
 type RouterValue = {
   path: string
@@ -17,12 +18,12 @@ type RouterValue = {
 const RouterContext = createContext<RouterValue | null>(null)
 
 export function RouterProvider({ children }: { children: ReactNode }) {
-  const [path, setPath] = useState(() => window.location.pathname)
+  const [path, setPath] = useState(() => routePath(window.location.pathname))
   const [search, setSearch] = useState(() => window.location.search)
 
   useEffect(() => {
     const onPop = () => {
-      setPath(window.location.pathname)
+      setPath(routePath(window.location.pathname))
       setSearch(window.location.search)
     }
     window.addEventListener('popstate', onPop)
@@ -30,10 +31,10 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const navigate = useCallback((to: string, options?: { replace?: boolean }) => {
-    const url = new URL(to, window.location.origin)
+    const url = new URL(appUrl(to), window.location.origin)
     if (url.pathname === window.location.pathname && url.search === window.location.search) return
-    window.history[options?.replace ? 'replaceState' : 'pushState']({}, '', to)
-    setPath(url.pathname)
+    window.history[options?.replace ? 'replaceState' : 'pushState']({}, '', url.pathname + url.search + url.hash)
+    setPath(routePath(url.pathname))
     setSearch(url.search)
     window.scrollTo({ top: 0 })
   }, [])
@@ -84,7 +85,7 @@ export function Link({
   const { navigate } = useRouter()
   return (
     <a
-      href={to}
+      href={appUrl(to)}
       className={className}
       onClick={(event) => {
         // Let modified clicks open a new tab, as any link should.

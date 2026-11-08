@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   Activity,
+  Inbox,
   Bell,
   Flame,
   Building2,
@@ -11,6 +12,7 @@ import {
   Radio,
   Search,
   Settings,
+  ShoppingCart,
   Sun,
   Tag,
   X,
@@ -26,9 +28,11 @@ import { api } from '@/lib/api'
 const NAV = [
   { to: '/', label: 'Search', icon: Search },
   { to: '/watches', label: 'Watches', icon: Bell },
+  { to: '/notifications', label: 'Alert inbox', icon: Inbox },
   { to: '/property', label: 'Property', icon: Building2 },
   { to: '/analytics', label: 'Analytics', icon: LineChart },
   { to: '/promotions', label: 'Promotions', icon: Tag },
+  { to: '/lists', label: 'Shopping lists', icon: ShoppingCart },
   { to: '/deals', label: 'Deals', icon: Flame },
   { to: '/sources', label: 'Sources', icon: Radio },
   { to: '/settings', label: 'Settings', icon: Settings },
@@ -38,6 +42,11 @@ function useTheme() {
   const [theme, setTheme] = useState<Theme>(
     () => (localStorage.getItem('pricewatch.theme') as Theme) ?? 'system',
   )
+  useEffect(() => {
+    const update = () => setTheme((localStorage.getItem('pricewatch.theme') as Theme) || 'system')
+    window.addEventListener('pricewatch:theme', update)
+    return () => window.removeEventListener('pricewatch:theme', update)
+  }, [])
   useEffect(() => {
     const root = document.documentElement
     if (theme === 'system') root.removeAttribute('data-theme')

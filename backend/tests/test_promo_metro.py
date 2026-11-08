@@ -61,7 +61,7 @@ def test_category_prefers_merchandise_tree_and_multi_bundle() -> None:
 
 
 def test_catalogues() -> None:
-    items = parse_catalogs(CATALOGS, date(2026, 10, 19))
+    items = parse_catalogs(CATALOGS)
     assert len(items) == 18
     assert len({b.external_id for b in items}) == len(items)
     food = next(b for b in items if b.external_id == "3433874")
@@ -69,8 +69,6 @@ def test_catalogues() -> None:
     assert food.url == "https://catalogues.metro.bg/food-2622/page/1"
     assert food.cover_url and "cover_page.jpg" in food.cover_url
     assert (food.valid_from, food.valid_to) == (date(2026, 10, 22), date(2026, 11, 4))
-    # Catalogues that ended before "today" are dropped.
-    assert len(parse_catalogs(CATALOGS, date(2026, 10, 25))) < len(items)
 
 
 def test_variants_url_batches() -> None:

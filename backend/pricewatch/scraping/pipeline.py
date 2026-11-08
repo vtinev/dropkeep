@@ -9,12 +9,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 import sqlalchemy as sa
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from pricewatch.adapters._bg_realestate import (
+    canonical_property_type,
+    rooms_from_digit,
+    rooms_from_word,
+    utility_availability,
+)
 from pricewatch.core.currency import to_eur
 from pricewatch.core.enums import Condition, ListingKind, ListingStatus, SourceKind
 from pricewatch.core.models import Listing, Offer, PricePoint, Source, utcnow
@@ -254,9 +259,16 @@ def _apply_listing_fields(listing: Listing, item: RawItem, price_eur: float | No
     listing.district = item.district or listing.district
     listing.lat = item.lat if item.lat is not None else listing.lat
     listing.lon = item.lon if item.lon is not None else listing.lon
-    listing.property_type = item.property_type or listing.property_type
+    # Portals label types their own way ("2-СТАЕН", "Къща"); store the shared
+    # vocabulary the filters use, and keep the portal's label alongside.
+    label = item.property_type
+    canonical = canonical_property_type(label or item.title)
+    if label and canonical and canonical != label:
+        item.attrs = {**item.attrs, "property_type_source": label}
+    listing.property_type = canonical or label or listing.property_type
     listing.area_m2 = item.area_m2 if item.area_m2 is not None else listing.area_m2
-    listing.rooms = item.rooms if item.rooms is not None else listing.rooms
+    rooms = item.rooms if item.rooms is not None else rooms_from_digit(label) or rooms_from_word(label)
+    listing.rooms = rooms if rooms is not None else listing.rooms
     listing.floor = item.floor if item.floor is not None else listing.floor
     listing.total_floors = (
         item.total_floors if item.total_floors is not None else listing.total_floors
@@ -268,9 +280,7 @@ def _apply_listing_fields(listing: Listing, item: RawItem, price_eur: float | No
         listing.images = [item.image_url]
     if item.attrs:
         listing.attrs = {**(listing.attrs or {}), **item.attrs}
-    from pricewatch.adapters._bg_realestate import canonical_property_type, utility_availability
-
-    if canonical_property_type(listing.property_type or listing.title) == "plot":
+    if listing.property_type == "plot":
         utilities = utility_availability(listing.title, listing.description, listing.attrs)
         known = {f"has_{name}": value for name, value in utilities.items() if value is not None}
         if known:
@@ -354,7 +364,7 @@ async def ingest_listing(
             )
 
     last = await _last_price_point(session, listing_id=listing.id)
-    if _should_record(last, price_eur, True, now):
+    if _should_record(last, price_eur, True, now) or (last and last.area_m2 != listing.area_m2):
         session.add(
             PricePoint(
                 listing_id=listing.id,
@@ -362,6 +372,7 @@ async def ingest_listing(
                 price=item.price,
                 currency=item.currency,
                 price_eur=price_eur,
+                area_m2=listing.area_m2,
                 in_stock=True,
             )
         )
@@ -418,21 +429,3 @@ async def mark_stale_listings(session: AsyncSession, source: Source, days: int =
     return result.rowcount or 0
 
 
-async def price_summary(session: AsyncSession, offer_ids: list[int]) -> dict[str, Any]:
-    if not offer_ids:
-        return {"min": None, "max": None, "avg": None}
-    landed = PricePoint.price_eur + sa.func.coalesce(PricePoint.shipping_eur, 0)
-    row = (
-        await session.execute(
-            sa.select(
-                sa.func.min(landed),
-                sa.func.max(landed),
-                sa.func.avg(landed),
-            ).where(
-                PricePoint.offer_id.in_(offer_ids),
-                PricePoint.price_eur.is_not(None),
-                PricePoint.in_stock.is_(True),
-            )
-        )
-    ).one()
-    return {"min": row[0], "max": row[1], "avg": round(row[2], 2) if row[2] else None}

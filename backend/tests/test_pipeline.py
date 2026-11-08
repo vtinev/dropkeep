@@ -189,6 +189,21 @@ def test_search_relevance_enforces_gpu_model_capacity_and_product_type() -> None
     assert search_relevance(query, "Gaming computer Ryzen 9, RTX 3090 24GB, 64GB RAM") == 0
 
 
+def test_search_relevance_tolerates_unstated_capacity_and_missing_family_prefix() -> None:
+    """Real titles the RTX 3090 watch used to miss."""
+    query = "Nvidia RTX 3090 24GB"
+    assert search_relevance(query, "GeForce RTX 3090 Trinity") >= 0.62
+    assert search_relevance(query, "MSI GeForce RTX 3090 SUPRIM X 24G") >= 0.62
+    assert search_relevance(query, "RTX 3090 Palit Gaming Pro - ГАРАНЦИЯ, AI ready") >= 0.62
+    assert search_relevance(query, "Nvidia 3090 GPU 24GB VRAM, EVGA hybrid cooling") >= 0.62
+    # Still strict where it matters.
+    assert search_relevance(query, "RTX 3090 Ti Zotac AMP Extreme") == 0
+    assert search_relevance(query, "Nvidia 4090 24GB") == 0
+    assert search_relevance(query, "RTX 3090 12GB") == 0
+    assert search_relevance("iPhone 15 Pro 256GB", "iPhone 15 Pro 128GB") == 0
+    assert search_relevance("iPhone 15 Pro 256GB", "iPhone 15 Pro black") >= 0.62
+
+
 def test_property_adapters_honor_non_sofia_city_and_structured_filters() -> None:
     assert canonical_property_type("2-стаен") == "apartment"
     assert canonical_property_type("гарсониера") == "studio"
@@ -414,7 +429,17 @@ def test_facebook_product_and_property_urls_use_separate_categories() -> None:
     property_url = FacebookRealEstateAdapter()._search_url("апартамент", filters)
 
     assert "/marketplace/plovdiv/?" in product_url
-    assert "/marketplace/plovdiv/propertyforsale/?" in property_url
+    assert "/marketplace/plovdiv/search/?" in property_url  # propertyforsale ignores the city
     assert "minPrice=50000" in property_url and "maxPrice=200000" in property_url
     assert FacebookMarketplaceAdapter.spec.opt_in
     assert FacebookRealEstateAdapter.spec.opt_in
+
+
+def test_pages_are_decoded_in_their_own_charset() -> None:
+    from pricewatch.scraping.fetcher import decode_body
+
+    imot = '<html><head><meta http-equiv="Content-Type" content="text/html; charset=windows-1251"></head>Двустаен'
+    assert decode_body(imot.encode("cp1251"), {"Content-Type": "text/html"}).endswith("Двустаен")
+    assert decode_body("Къща".encode("cp1251"), {"content-type": "text/html; charset=windows-1251"}) == "Къща"
+    assert decode_body("Къща".encode(), {}) == "Къща"  # UTF-8 when nothing is declared
+    assert decode_body(b"x", {"Content-Type": "text/html; charset=nonsense"}) == "x"

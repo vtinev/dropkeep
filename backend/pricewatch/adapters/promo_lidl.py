@@ -23,6 +23,13 @@ Brochures
     which returns the PDF URL, the page list and ISO offer dates. Kaufland runs on
     the same service, so `parse_schwarz_flyer` is shared with ``promo_kaufland``.
 
+Brochure products
+    Many brochure offers (bakery, dairy, fruit, the "Сваляме цените" range) are
+    never on the campaign pages. The flyer PDFs have a text layer, so the
+    brochure extractor reads them with `_lidl_brochure` (no model needed) and
+    leaves out products the web already lists: same article number (``nat`` on
+    the web, "№ 524674" in print) or same title and price.
+
 A run costs 1 (home) + ~18 (campaigns) + 1 (brochure list) + ~3 (flyer API)
 requests.
 """
@@ -36,11 +43,12 @@ from collections.abc import AsyncIterator
 from datetime import UTC, date, datetime
 from typing import Any
 from urllib.parse import quote, urljoin, urlparse
-from zoneinfo import ZoneInfo
 
 from loguru import logger
 from selectolax.parser import HTMLParser
 
+from pricewatch.adapters import _lidl_brochure
+from pricewatch.adapters._dates import SOFIA, date_range, iso_day
 from pricewatch.adapters._promo import ChainAdapter
 from pricewatch.adapters.base import SourceSpec
 from pricewatch.core.enums import SourceKind
@@ -50,51 +58,19 @@ from pricewatch.scraping import parse as P
 BASE = "https://www.lidl.bg"
 BROCHURES_URL = f"{BASE}/c/broshura/s10020060"
 SCHWARZ_FLYER_API = "https://endpoints.leaflets.schwarz/v4/flyer"
-SOFIA = ZoneInfo("Europe/Sofia")
 CHAIN = "lidl"
 LOYALTY = "Lidl Plus"
 # Safety cap: the home page links ~18 campaigns; a sudden flood means the link
 # pattern started matching something else.
-MAX_CAMPAIGNS = 24
+MAX_CAMPAIGNS = 40
 
-_CAMPAIGN_RE = re.compile(r"^(?:https://www\.lidl\.bg)?/c/(?:[^/?#]+/)?a(\d+)(?:[?#]|$)")
-_DDMM_RANGE_RE = re.compile(r"(\d{1,2})\.(\d{1,2})\.(\d{4})?\D+?(\d{1,2})\.(\d{1,2})\.(\d{4})?")
+# "/c/<slug>/a<id>", and "/c/store/<slug>/a<id>" for fruit and vegetables.
+_CAMPAIGN_RE = re.compile(r"^(?:https://www\.lidl\.bg)?/c/(?:[^/?#]+/){0,2}a(\d+)(?:[?#]|$)")
 
 
 # --------------------------------------------------------------------------
 # Shared helpers (also used by promo_kaufland)
 # --------------------------------------------------------------------------
-def ddmm_range(text: str | None, today: date | None = None) -> tuple[date | None, date | None]:
-    """'от 19.10. до 25.10.' / '19.10.2026 – 25.10.2026' -> (from, to).
-
-    A missing year is taken from `today`, moved back a year when that would put
-    the start more than ~half a year ahead (a December flyer read in January).
-    """
-    m = _DDMM_RANGE_RE.search(text or "")
-    if not m:
-        return None, None
-    d1, m1, y1, d2, m2, y2 = m.groups()
-    today = today or datetime.now(SOFIA).date()
-    try:
-        year1 = int(y1) if y1 else today.year
-        start = date(year1, int(m1), int(d1))
-        if not y1 and (start - today).days > 180:
-            start = start.replace(year=year1 - 1)
-        end = date(int(y2) if y2 else start.year, int(m2), int(d2))
-        if end < start and not y2:
-            end = end.replace(year=end.year + 1)
-    except ValueError:
-        return None, None
-    return start, end
-
-
-def _iso_date(raw: Any) -> date | None:
-    if not raw or not isinstance(raw, str):
-        return None
-    try:
-        return date.fromisoformat(raw[:10])
-    except ValueError:
-        return None
 
 
 def flyer_identifier(viewer_url: str) -> tuple[str, str] | None:
@@ -133,8 +109,8 @@ def parse_schwarz_flyer(payload: dict[str, Any]) -> dict[str, Any] | None:
         "cover_url": flyer.get("thumbnailUrl") or flyer.get("publicThumbnail"),
         "url": flyer.get("flyerUrlAbsolute"),
         "page_count": len(pages) if isinstance(pages, list) and pages else None,
-        "valid_from": _iso_date(flyer.get("offerStartDate") or flyer.get("startDate")),
-        "valid_to": _iso_date(flyer.get("offerEndDate") or flyer.get("endDate")),
+        "valid_from": iso_day(flyer.get("offerStartDate") or flyer.get("startDate")),
+        "valid_to": iso_day(flyer.get("offerEndDate") or flyer.get("endDate")),
     }
 
 
@@ -248,6 +224,8 @@ def parse_grid_item(data: dict[str, Any]) -> PromoItem | None:
             "campaign_id": data.get("listId"),
             "discount_text": discount.get("discountText"),
             "lidl_category": data.get("category"),
+            # The article number printed in the brochure ("№ 524674").
+            "articles": [str(data["nat"]).lstrip("0")] if data.get("nat") else [],
         },
     )
 
@@ -283,7 +261,7 @@ def parse_brochure_overview(html: str, today: date | None = None) -> list[Brochu
         title = P.select_text(a, ".flyer__title") or name
         if not href or not title:
             continue
-        valid_from, valid_to = ddmm_range(name, today)
+        valid_from, valid_to = date_range(name, today)
         if name and name != title and not valid_from:
             title = f"{title}: {name}"  # the "name" line is a subtitle, not dates
         out.append(
@@ -333,6 +311,22 @@ class LidlPromoAdapter(ChainAdapter):
         ),
     )
     chains = (CHAIN,)
+    # The flyers have a text layer: products are read from it, no model needed.
+    extract_brochure_items = True
+    brochure_reader = "text"
+
+    def brochure_text_items(self, brochure: Any, pdf: bytes) -> tuple[list[PromoItem], int]:
+        pages = _lidl_brochure.pdf_pages(pdf)
+        items = _lidl_brochure.brochure_items(
+            pages,
+            chain=brochure.chain,
+            brochure_key=brochure.external_id.removeprefix(f"{brochure.chain}:"),
+            brochure_id=brochure.id,
+            url=brochure.url,
+            valid_from=brochure.valid_from,
+            valid_to=brochure.valid_to,
+        )
+        return items, len(pages)
 
     async def promotions(self) -> AsyncIterator[PromoItem]:
         home = await self.fetch(BASE + "/")

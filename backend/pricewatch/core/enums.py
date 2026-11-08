@@ -116,7 +116,3 @@ TIER_ORDER: list[FetchTier] = [
 ]
 
 
-def next_tier(tier: FetchTier) -> FetchTier | None:
-    """The next tier to try after `tier` was blocked, or None if exhausted."""
-    idx = TIER_ORDER.index(tier)
-    return TIER_ORDER[idx + 1] if idx + 1 < len(TIER_ORDER) else None

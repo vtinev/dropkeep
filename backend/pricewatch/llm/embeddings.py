@@ -16,7 +16,6 @@ import hashlib
 import struct
 
 import numpy as np
-from loguru import logger
 
 from pricewatch.config import settings
 from pricewatch.core.text import normalize
@@ -148,6 +147,3 @@ async def describe_backend() -> dict[str, object]:
     }
 
 
-def warn_if_fallback(tag: str) -> None:
-    if tag == _FALLBACK_TAG:
-        logger.debug("Using local hashed embeddings; install Ollama + bge-m3 for semantic matching")

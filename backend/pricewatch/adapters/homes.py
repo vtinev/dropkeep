@@ -40,6 +40,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import AsyncIterator
+from urllib.parse import urlencode
 
 from loguru import logger
 
@@ -48,14 +49,6 @@ from pricewatch.adapters.base import BaseAdapter, SourceSpec
 from pricewatch.core.enums import Condition, FetchTier, ListingKind, SourceKind
 from pricewatch.core.schemas import Filters, RawItem
 from pricewatch.scraping import parse as P
-from pricewatch.scraping.fetcher import default_headers
-
-# The shared `default_headers()` advertises `Accept-Encoding: ... br`, but the
-# FEED tier's httpx client has no brotli decoder installed (it's an optional
-# dependency of the `stealth` extra, not a base one) - homes.bg's API happily
-# serves brotli, which then arrives as undecodable garbage. Drop `br` for
-# just this adapter's requests rather than touching the shared header helper.
-_API_HEADERS = {**default_headers(), "Accept-Encoding": "gzip, deflate"}
 
 BASE = "https://www.homes.bg"
 API = f"{BASE}/api/offers"
@@ -134,6 +127,18 @@ def _parse_preloaded_state(html: str) -> dict | None:
     return obj
 
 
+def _split_location(text: str | None) -> tuple[str | None, str | None, str | None]:
+    city, district = bg.split_location(text, city_first=False)
+    region = None
+    # Homes writes "гр.Балчик, Добрич": settlement first, province/municipality last.
+    if district and re.match(r"^(?:гр\.|град|с\.|село)\s*", district, re.I):
+        settlement, _ = bg.split_location(district)
+        if city in bg.SUPPORTED_CITIES and city != settlement:
+            region = city
+        city, district = settlement, None
+    return city, district, region
+
+
 def _image_url(photo: dict) -> str | None:
     name = photo.get("name")
     path = photo.get("path")
@@ -163,6 +168,29 @@ class HomesBgAdapter(BaseAdapter):
         if key not in LOCATION_IDS:
             raise ValueError(f"homes.bg does not support city {city!r}")
         return LOCATION_IDS[key]
+
+    async def _resolve_location_id(self, filters: Filters) -> int:
+        from pricewatch.core.places import area_key
+
+        key = area_key(filters.city)
+        if not key or key in LOCATION_IDS:
+            return self._location_id(filters.city)
+        url = f"{BASE}/api/locations?" + urlencode({"search": filters.city, "typeId": self._type_id(filters)})
+        result = await self.fetch(url, ttl=86400)
+        if not result.ok:
+            raise RuntimeError("Homes.bg location lookup failed; please retry")
+        choices = result.json()
+        candidates = []
+        for location_id, label in (choices.items() if isinstance(choices, dict) else []):
+            if area_key(label) != key:
+                continue
+            oblast = re.search(r"област\s+([^()]+)", label, re.I)
+            if filters.region and oblast and area_key(oblast[1]) != area_key(filters.region):
+                continue
+            candidates.append(int(location_id))
+        if len(candidates) != 1:
+            raise ValueError(f"Homes.bg could not uniquely resolve {filters.city!r}; choose its region")
+        return candidates[0]
 
     def _type_id(self, filters: Filters, query: str | None = None) -> str:
         text = (filters.property_type or "") + " " + (query or "")
@@ -223,7 +251,7 @@ class HomesBgAdapter(BaseAdapter):
         rooms, prop_type = bg.rooms_and_type(title_raw.split(",")[0]) if title_raw else (None, None)
 
         location_text = raw.get("location")
-        city, district = bg.split_location(location_text, city_first=False)
+        city, district, region = _split_location(location_text)
 
         price_info = raw.get("price") or {}
         price_val = price_info.get("value")
@@ -257,13 +285,11 @@ class HomesBgAdapter(BaseAdapter):
             property_type=prop_type,
             area_m2=area,
             rooms=rooms,
-            attrs={"posted_relative": raw.get("time")} if raw.get("time") else {},
+            attrs={
+                **({"posted_relative": raw["time"]} if raw.get("time") else {}),
+                **({"region": region} if region else {}),
+            },
         )
-
-    def _matches_districts(self, item: RawItem, filters: Filters) -> bool:
-        if not filters.districts:
-            return True
-        return any(d.lower() in (item.district or "").lower() for d in filters.districts)
 
     async def _crawl(
         self, type_id: str, location_id: int, apartment_type: int | None, filters: Filters
@@ -274,7 +300,7 @@ class HomesBgAdapter(BaseAdapter):
         for page in range(pages):
             start = page * 20
             url = self._api_url(type_id, location_id, apartment_type, filters, start)
-            result = await self.fetch(url, use_cache=True, headers=_API_HEADERS)
+            result = await self.fetch(url, use_cache=True)
             if not result.ok:
                 if result.blocked:
                     logger.warning("homes: blocked fetching {}", url)
@@ -286,15 +312,21 @@ class HomesBgAdapter(BaseAdapter):
                 logger.warning("homes: non-JSON response from {}", url)
                 break
             results = data.get("result") or []
-            if not results and page == 0:
+            if "result" not in data:
                 self.degraded = True
-                logger.warning("homes: empty result set for {}", url)
+                logger.warning("homes: response has no result field for {}", url)
             for raw in results:
                 item = self._item_from_result(raw)
                 if item is None or item.external_id in seen:
                     continue
                 seen.add(item.external_id)
-                if not self._matches_districts(item, filters):
+                if filters.region and filters.city:
+                    from pricewatch.core.property_locations import matches_location
+
+                    if not matches_location(item, None, filters.city):
+                        continue
+                    item.attrs.setdefault("region", filters.region)
+                if not bg.within_filters(item, filters):
                     continue
                 yield item
                 count += 1
@@ -322,11 +354,13 @@ class HomesBgAdapter(BaseAdapter):
         return 1
 
     async def crawl(self, query: str | None, filters: Filters) -> AsyncIterator[RawItem]:
+        if filters.region and not filters.city:
+            raise ValueError("homes does not support whole-region searches")
         if query:
             async for item in self.search(query, filters):
                 yield item
             return
-        location_id = self._location_id(filters.city)
+        location_id = await self._resolve_location_id(filters)
         apartment_type = self._apartment_type(filters)
         type_ids = self._type_ids_for_crawl(filters)
         quota = max(1, (filters.limit + len(type_ids) - 1) // len(type_ids))
@@ -354,7 +388,7 @@ class HomesBgAdapter(BaseAdapter):
         # e.g. " Център, София" - homes.bg quirk: leading space, district first.
         location_text = address.get("city")
         location_stripped = location_text.strip() if location_text else None
-        city, district = bg.split_location(location_stripped, city_first=False)
+        city, district, region = _split_location(location_stripped)
 
         price_info = offer.get("price") or {}
         price_str = str(price_info.get("value") or "").replace(",", "") or None
@@ -410,5 +444,8 @@ class HomesBgAdapter(BaseAdapter):
             floor=floor_num,
             total_floors=total_floors,
             year_built=year,
-            attrs={k: v for k, v in attr_by_key.items() if k not in {"notes"}},
+            attrs={
+                **{k: v for k, v in attr_by_key.items() if k != "notes"},
+                **({"region": region} if region else {}),
+            },
         )

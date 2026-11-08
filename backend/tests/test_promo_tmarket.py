@@ -41,11 +41,11 @@ def test_known_kzp_offers() -> None:
     assert one_plus_one and all(i.loyalty is None for i in one_plus_one)
 
 
-def test_brochures_skip_ended_and_name_editions() -> None:
-    items = parse_brochures(BROCHURES, date(2026, 10, 19))
+def test_brochures_name_editions() -> None:
+    # Ended brochures come through too; the promotions service retires them.
+    items = [b for b in parse_brochures(BROCHURES) if b.valid_to and b.valid_to >= date(2026, 10, 19)]
     assert len(items) == 10
     assert len({b.external_id for b in items}) == len(items)
-    assert all(b.valid_to and b.valid_to >= date(2026, 10, 19) for b in items)
     weekly = next(b for b in items if b.url.endswith("/430962467/"))
     assert weekly.title == "Седмична брошура (54 магазина)"
     assert (weekly.valid_from, weekly.valid_to) == (date(2026, 10, 20), date(2026, 10, 26))
@@ -53,7 +53,7 @@ def test_brochures_skip_ended_and_name_editions() -> None:
         "https://cdncloudcart.com/17690/files/image/43-nacionalna.png?1792045237"
     )
     assert any(b.title == "Брошура Карта Благодаря (54 магазина)" for b in items)
-    assert parse_brochures("<html>", date(2026, 10, 19)) == []
+    assert parse_brochures("<html>") == []
 
 
 def test_brochures_url_busts_cdn_hourly() -> None:

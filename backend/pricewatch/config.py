@@ -54,11 +54,22 @@ class Settings(BaseSettings):
     # model gateway issues one per module. Empty sends no Authorization header, as before.
     lm_studio_api_key: str = ""
     llm_model: str = "qwen3:8b"
+    # Multimodal model for reading brochure page images; empty uses `llm_model`.
+    llm_vision_model: str = ""
     embed_model: str = "bge-m3"
     llm_enabled: bool = True
     llm_concurrency: int = 2
     llm_timeout_seconds: float = 120.0
+    # A leaflet page with boxes is ~90 s on an 8B vision model, more when calls overlap.
+    llm_vision_timeout_seconds: float = 600.0
     embedding_dim: int = 1024  # bge-m3; the local fallback matches this
+
+    # --- brochures -------------------------------------------------------
+    # Read products out of image-only brochure PDFs with the vision model, for
+    # chains whose adapter opts in (Burlex). Needs a multimodal `llm_model` or
+    # `llm_vision_model`; off, or with no model, brochures stay links only.
+    brochure_extract_enabled: bool = True
+    brochure_extract_max_pages: int = 40
 
     # --- telegram --------------------------------------------------------
     telegram_bot_token: str = ""
@@ -75,16 +86,30 @@ class Settings(BaseSettings):
     # sources are opt-in and disabled by default; this secret stays in env and
     # is never persisted to the source configuration/database.
     facebook_cookie: str = ""
+    # Marketplace location slugs searched when a search names no city.
+    # Facebook has no country-wide search: an unknown location silently falls
+    # back to the account's (or, logged out, San Francisco's) area.
+    facebook_cities: str = "sofia,plovdiv,varna,burgas"
 
     # --- notifications ---------------------------------------------------
+    # Wall-clock zone for the digest time and quiet hours. Containers run on
+    # UTC, so without this "22:00" would mean midnight in Bulgaria.
+    timezone: str = "Europe/Sofia"
+    # Public origin of the web app (e.g. https://pricewatch.example.com); used
+    # for "Open in PriceWatch" links in Telegram. Empty leaves them out.
+    public_url: str = ""
+    # Deals in the daily digest: on/off, only things you watch or everything,
+    # and how far below the usual price something must be.
+    deal_alerts_enabled: bool = True
+    deal_alerts_scope: Literal["interests", "all"] = "interests"
+    deal_min_discount_pct: float = 20.0
     digest_hour: int = 8
     digest_minute: int = 30
     quiet_hours_start: int = 22
     quiet_hours_end: int = 8
     default_drop_threshold_pct: float = 5.0
-
-    # --- currency --------------------------------------------------------
-    display_currency: str = "EUR"
+    web_push_enabled: bool = False
+    web_push_subject: str = ""
 
     @property
     def sync_database_url(self) -> str:

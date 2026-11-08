@@ -13,15 +13,15 @@ export function AnalyticsPage() {
   const [propertyType, setPropertyType] = useState('')
   const [rooms, setRooms] = useState('')
   const [range, setRange] = useState('1y')
-  const overview = useQuery({ queryKey: ['analytics-overview'], queryFn: api.overview })
+  const overview = useQuery({ queryKey: ['overview'], queryFn: api.overview })
   const facets = useQuery({ queryKey: ['analytics-facets', city], queryFn: () => api.propertyFacets(city || undefined) })
   const trendParams = { city: city || undefined, district: district || undefined, property_type: propertyType || undefined, rooms: rooms || undefined, range, granularity: range === '1m' || range === '3m' ? 'week' : 'month' }
   const trend = useQuery({ queryKey: ['real-estate-trend', trendParams], queryFn: () => api.realEstateTrend(trendParams) })
   const districts = useQuery({ queryKey: ['district-stats', city], queryFn: () => api.districts(city || undefined) })
-  const deals = useQuery({ queryKey: ['analytics-deals'], queryFn: () => api.deals(168, 8) })
+  const deals = useQuery({ queryKey: ['analytics-deals'], queryFn: () => api.deals({ hours: 168, limit: 8 }) })
 
   return <>
-    <PageHeader title="Analytics" description="Explore collected price history and compare Bulgarian property markets." />
+    <PageHeader title="Analytics" description="Observed prices, with each listing counted once per period. Segment filters use current listing details; historical €/m² requires a recorded area." />
     {overview.isPending ? <Skeleton className="mb-5 h-24" /> : overview.error ? <ErrorNote error={overview.error} /> : overview.data && <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <Stat label="Canonical products" value={overview.data.products} sub={`${overview.data.offers} source offers`} />
       <Stat label="Property listings" value={overview.data.real_estate} sub={`${overview.data.new_last_24h} new today`} />

@@ -85,13 +85,10 @@ def _date(raw: Any) -> date | None:
 
 
 def _amount(raw: Any) -> float | None:
-    if raw in (None, ""):
-        return None
-    if isinstance(raw, int | float):
-        return float(raw) if raw > 0 else None
     # "34,99 € /бр." - drop the unit so it cannot confuse the parser.
-    amount, _ = P.parse_price(str(raw).split("/")[0], "EUR")
-    return amount or None
+    if isinstance(raw, str):
+        raw = raw.split("/")[0]
+    return (P.parse_price(raw, "EUR")[0] or None) if isinstance(raw, str | int | float) else None
 
 
 def parse_offers(payload: dict[str, Any]) -> list[PromoItem]:

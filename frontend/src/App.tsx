@@ -5,9 +5,10 @@ import { Layout } from '@/components/Layout'
 import { useMatch, useRouter } from '@/lib/router'
 import { Button, EmptyState, Input } from '@/components/ui'
 import { api, ApiError, getToken, setToken, usesHubSession } from '@/lib/api'
-import { browserNotificationsEnabled, deliverNewNotifications } from '@/lib/pwa'
+import { reconcileBackgroundPush, backgroundPushEnabled, browserNotificationsEnabled, deliverNewNotifications } from '@/lib/pwa'
 import { useQuery } from '@tanstack/react-query'
 
+const NotificationsPage = lazy(() => import('@/routes/NotificationsPage').then((module) => ({ default: module.NotificationsPage })))
 const ProductPage = lazy(() => import('@/routes/ProductPage').then((module) => ({ default: module.ProductPage })))
 const AnalyticsPage = lazy(() => import('@/routes/AnalyticsPage').then((module) => ({ default: module.AnalyticsPage })))
 const PropertyPage = lazy(() => import('@/routes/PropertyPage').then((module) => ({ default: module.PropertyPage })))
@@ -17,6 +18,7 @@ const SourcesPage = lazy(() => import('@/routes/SourcesPage').then((module) => (
 const WatchesPage = lazy(() => import('@/routes/WatchesPage').then((module) => ({ default: module.WatchesPage })))
 const PromotionsPage = lazy(() => import('@/routes/PromotionsPage').then((module) => ({ default: module.PromotionsPage })))
 const DealsPage = lazy(() => import('@/routes/DealsPage').then((module) => ({ default: module.DealsPage })))
+const ListsPage = lazy(() => import('@/routes/ListsPage').then((module) => ({ default: module.ListsPage })))
 
 export default function App() {
   const [authState, setAuthState] = useState<'checking' | 'authorised' | 'required' | 'unavailable'>(() => usesHubSession || getToken() ? 'checking' : 'required')
@@ -44,11 +46,13 @@ export default function App() {
     const titles: Record<string, string> = {
       '/': 'Search prices',
       '/watches': 'Saved watches',
+      '/notifications': 'Alert inbox',
       '/sources': 'Source health',
       '/property': 'Property search',
       '/analytics': 'Price analytics',
       '/deals': 'Recent deals',
       '/promotions': 'Store promotions',
+      '/lists': 'Shopping lists',
       '/settings': 'Settings',
     }
     document.title = `${product ? 'Product details' : (titles[path] ?? 'Page not found')} · PriceWatch`
@@ -70,12 +74,14 @@ export default function App() {
   let page
   if (product) page = <ProductPage id={Number(product.id)} />
   else if (path === '/') page = <SearchPage key={query.get('q') ?? ''} />
+  else if (path === '/notifications') page = <NotificationsPage />
   else if (path === '/watches') page = <WatchesPage key={query.get('new') ?? ''} />
   else if (path === '/sources') page = <SourcesPage />
   else if (path === '/property') page = <PropertyPage />
   else if (path === '/analytics') page = <AnalyticsPage />
   else if (path === '/deals') page = <DealsPage />
   else if (path === '/promotions') page = <PromotionsPage />
+  else if (path === '/lists') page = <ListsPage />
   else if (path === '/settings') page = <SettingsPage />
   else page = <EmptyState title="Page not found" description="This section has not been built yet." />
 
@@ -100,11 +106,14 @@ class PageErrorBoundary extends Component<{ children: ReactNode }, { error: Erro
 }
 
 function BrowserNotificationBridge() {
-  const [enabled, setEnabled] = useState(browserNotificationsEnabled)
+  const [enabled, setEnabled] = useState(() => browserNotificationsEnabled() && !backgroundPushEnabled())
   useEffect(() => {
-    const update = () => setEnabled(browserNotificationsEnabled())
+    const update = () => setEnabled(browserNotificationsEnabled() && !backgroundPushEnabled())
+    const reconcile = () => { void reconcileBackgroundPush().catch(() => undefined) }
+    reconcile()
+    window.addEventListener('focus', reconcile)
     window.addEventListener('pricewatch:notification-setting', update)
-    return () => window.removeEventListener('pricewatch:notification-setting', update)
+    return () => { window.removeEventListener('pricewatch:notification-setting', update); window.removeEventListener('focus', reconcile) }
   }, [])
   const notifications = useQuery({
     queryKey: ['browser-notifications'],

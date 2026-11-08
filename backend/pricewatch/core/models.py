@@ -18,6 +18,7 @@ from typing import Any
 
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from pricewatch.core.enums import (
@@ -28,7 +29,6 @@ from pricewatch.core.enums import (
     MatchStatus,
     NotificationStatus,
     RunStatus,
-    SourceKind,
     WatchType,
 )
 
@@ -78,13 +78,18 @@ class Source(Base, TimestampMixin):
     # Set when selectors failed and the LLM extraction fallback carried the run.
     needs_attention: Mapped[bool] = mapped_column(default=False)
 
+    @property
+    def in_cooldown(self) -> bool:
+        if self.cooldown_until is None:
+            return False
+        until = self.cooldown_until
+        if until.tzinfo is None:
+            until = until.replace(tzinfo=UTC)
+        return until > utcnow()
+
     offers: Mapped[list[Offer]] = relationship(back_populates="source")
     listings: Mapped[list[Listing]] = relationship(back_populates="source")
     runs: Mapped[list[ScrapeRun]] = relationship(back_populates="source")
-
-    @property
-    def is_real_estate(self) -> bool:
-        return self.kind == SourceKind.REAL_ESTATE
 
 
 # --------------------------------------------------------------------------
@@ -150,6 +155,18 @@ class Offer(Base, TimestampMixin):
     __table_args__ = (
         sa.UniqueConstraint("source_id", "external_id", name="uq_offer_source_external"),
     )
+
+    @hybrid_property
+    def landed_eur(self) -> float | None:
+        """Price plus shipping: what the buyer actually pays."""
+        if self.current_price_eur is None:
+            return None
+        return self.current_price_eur + (self.shipping_eur or 0)
+
+    @landed_eur.inplace.expression
+    @classmethod
+    def _landed_eur_sql(cls) -> sa.ColumnElement[float]:
+        return cls.current_price_eur + sa.func.coalesce(cls.shipping_eur, 0)
 
 
 # --------------------------------------------------------------------------
@@ -243,6 +260,7 @@ class PricePoint(Base):
     currency: Mapped[str] = mapped_column(sa.String(8), default="EUR")
     price_eur: Mapped[float | None] = mapped_column(default=None)
     shipping_eur: Mapped[float | None] = mapped_column(default=None)
+    area_m2: Mapped[float | None] = mapped_column(default=None)
     in_stock: Mapped[bool] = mapped_column(default=True)
 
     offer: Mapped[Offer | None] = relationship(back_populates="price_points")
@@ -257,6 +275,18 @@ class PricePoint(Base):
         sa.Index("ix_price_points_offer_time", "offer_id", "observed_at"),
         sa.Index("ix_price_points_listing_time", "listing_id", "observed_at"),
     )
+
+    @hybrid_property
+    def landed_eur(self) -> float | None:
+        """Price plus shipping at the time."""
+        if self.price_eur is None:
+            return None
+        return self.price_eur + (self.shipping_eur or 0)
+
+    @landed_eur.inplace.expression
+    @classmethod
+    def _landed_eur_sql(cls) -> sa.ColumnElement[float]:
+        return cls.price_eur + sa.func.coalesce(cls.shipping_eur, 0)
 
 
 # --------------------------------------------------------------------------
@@ -297,7 +327,12 @@ class Watch(Base, TimestampMixin):
 
     @property
     def is_muted(self) -> bool:
-        return self.muted_until is not None and self.muted_until > utcnow()
+        if self.muted_until is None:
+            return False
+        until = self.muted_until
+        if until.tzinfo is None:
+            until = until.replace(tzinfo=UTC)
+        return until > utcnow()
 
 
 class Notification(Base):
@@ -427,6 +462,11 @@ class Promotion(Base):
     first_seen_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
     last_seen_at: Mapped[datetime] = mapped_column(default=utcnow)
     raw: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    # Set when the row was read out of a brochure PDF rather than a web page.
+    # Such rows are retired with their brochure, not by the chain's web run.
+    brochure_id: Mapped[int | None] = mapped_column(
+        sa.ForeignKey("brochures.id", ondelete="SET NULL"), default=None, index=True
+    )
 
     __table_args__ = (
         sa.UniqueConstraint("source_id", "external_id", name="uq_promotion_source_external"),
@@ -453,6 +493,11 @@ class Brochure(Base):
     is_active: Mapped[bool] = mapped_column(default=True, index=True)
     first_seen_at: Mapped[datetime] = mapped_column(default=utcnow)
     last_seen_at: Mapped[datetime] = mapped_column(default=utcnow)
+    # Product extraction from the PDF (promos.brochure_extract): when it last
+    # succeeded, how many tries so far, and how many products it found.
+    items_extracted_at: Mapped[datetime | None] = mapped_column(default=None)
+    extract_attempts: Mapped[int] = mapped_column(default=0)
+    items_found: Mapped[int | None] = mapped_column(default=None)
 
     __table_args__ = (
         sa.UniqueConstraint("source_id", "external_id", name="uq_brochure_source_external"),
@@ -514,8 +559,86 @@ __all__ = [
     "Product",
     "ScrapeRun",
     "Setting",
+    "ShoppingList",
+    "ShoppingListItem",
     "Source",
     "Watch",
     "WatchType",
     "utcnow",
 ]
+
+
+class PushSubscription(Base):
+    __tablename__ = 'push_subscriptions'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    endpoint: Mapped[str] = mapped_column(sa.String(2048), unique=True)
+    keys: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    after_notification_id: Mapped[int] = mapped_column(default=0)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class PushDelivery(Base):
+    __tablename__ = 'push_deliveries'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    subscription_id: Mapped[int] = mapped_column(sa.ForeignKey('push_subscriptions.id', ondelete='CASCADE'), index=True)
+    notification_id: Mapped[int] = mapped_column(sa.ForeignKey('notifications.id', ondelete='CASCADE'), index=True)
+    status: Mapped[str] = mapped_column(sa.String(32), default='pending', index=True)
+    attempts: Mapped[int] = mapped_column(default=0)
+    error: Mapped[str | None] = mapped_column(sa.Text, default=None)
+    next_attempt_at: Mapped[datetime] = mapped_column(default=utcnow)
+    __table_args__ = (sa.UniqueConstraint('subscription_id', 'notification_id', name='uq_push_delivery'),)
+
+
+# --------------------------------------------------------------------------
+# Shopping lists
+# --------------------------------------------------------------------------
+class ShoppingList(Base, TimestampMixin):
+    """A named list the user fills from promotions, offers, products or by hand."""
+
+    __tablename__ = "shopping_lists"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(sa.String(120))
+    position: Mapped[int] = mapped_column(default=0)
+
+    items: Mapped[list[ShoppingListItem]] = relationship(
+        back_populates="shopping_list",
+        cascade="all, delete-orphan",
+        order_by="ShoppingListItem.position",
+    )
+
+
+class ShoppingListItem(Base, TimestampMixin):
+    """One line of a shopping list.
+
+    `kind` + `ref_id` point at what it was added from (promotion, offer,
+    product, listing) or are `custom`/NULL for a typed-in line. Title, store,
+    price and validity are a snapshot taken when added, so the line survives
+    the promotion being retired at the end of its week.
+    """
+
+    __tablename__ = "shopping_list_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    list_id: Mapped[int] = mapped_column(
+        sa.ForeignKey("shopping_lists.id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[str] = mapped_column(sa.String(16), default="custom")
+    ref_id: Mapped[int | None] = mapped_column(default=None)
+    title: Mapped[str] = mapped_column(sa.String(512))
+    store: Mapped[str | None] = mapped_column(sa.String(128), default=None)
+    chain: Mapped[str | None] = mapped_column(sa.String(48), default=None)
+    url: Mapped[str | None] = mapped_column(sa.String(1024), default=None)
+    image_url: Mapped[str | None] = mapped_column(sa.String(1024), default=None)
+    price_eur: Mapped[float | None] = mapped_column(default=None)
+    old_price_eur: Mapped[float | None] = mapped_column(default=None)
+    unit: Mapped[str | None] = mapped_column(sa.String(64), default=None)
+    valid_to: Mapped[date | None] = mapped_column(sa.Date, default=None)
+    quantity: Mapped[int] = mapped_column(default=1)
+    checked: Mapped[bool] = mapped_column(default=False)
+    note: Mapped[str | None] = mapped_column(sa.String(512), default=None)
+    position: Mapped[int] = mapped_column(default=0)
+
+    shopping_list: Mapped[ShoppingList] = relationship(back_populates="items")
+
+    __table_args__ = (sa.Index("ix_shopping_list_items_ref", "kind", "ref_id"),)

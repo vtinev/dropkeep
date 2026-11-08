@@ -29,7 +29,9 @@ from pricewatch.tasks.runner import (
     sync_sources,
 )
 
+# Cron jobs (digest, housekeeping) are wall-clock times in the user's zone.
 scheduler = AsyncIOScheduler(
+    timezone=settings.timezone,
     job_defaults={"coalesce": True, "max_instances": 1, "misfire_grace_time": 600}
 )
 
@@ -62,13 +64,20 @@ async def _run_source_job(source_id: int) -> None:
 
 
 async def _flush_job() -> None:
-    async def work():
+    async def telegram_work():
         async with session_scope() as session:
             sent = await flush_outbox(session)
             if sent:
-                logger.info("Sent {} notifications", sent)
+                logger.info("Sent {} Telegram notifications", sent)
 
-    await _guard("outbox", work)
+    async def push_work():
+        from pricewatch.notify.push import flush_push
+
+        async with session_scope() as session:
+            await flush_push(session)
+
+    await _guard("Telegram outbox", telegram_work)
+    await _guard("browser push outbox", push_work)
 
 
 async def _digest_job() -> None:
@@ -81,6 +90,12 @@ async def _digest_job() -> None:
 
 async def _housekeeping_job() -> None:
     await _guard("housekeeping", housekeeping)
+
+
+async def _brochure_extract_job() -> None:
+    from pricewatch.promos.brochure_extract import extract_pending
+
+    await _guard("brochure extraction", extract_pending)
 
 
 async def sync_watch_jobs() -> int:
@@ -186,16 +201,25 @@ def install_core_jobs() -> None:
     )
     scheduler.add_job(
         _digest_job,
-        CronTrigger(hour=settings.digest_hour, minute=settings.digest_minute),
+        CronTrigger(hour=settings.digest_hour, minute=settings.digest_minute, timezone=settings.timezone),
         id="digest",
         name="daily digest",
         replace_existing=True,
     )
     scheduler.add_job(
         _housekeeping_job,
-        CronTrigger(hour=3, minute=0),
+        CronTrigger(hour=3, minute=0, timezone=settings.timezone),
         id="housekeeping",
         name="nightly housekeeping",
+        replace_existing=True,
+    )
+    # Reads products out of new brochure PDFs with the vision model. Runs apart
+    # from the chain refresh because one brochure is minutes of model time.
+    scheduler.add_job(
+        _brochure_extract_job,
+        IntervalTrigger(minutes=15, jitter=120),
+        id="brochure_extract",
+        name="brochure product extraction",
         replace_existing=True,
     )
 
@@ -204,7 +228,7 @@ def reschedule_runtime_jobs() -> None:
     """Apply settings edited through the API without requiring a restart."""
     if scheduler.get_job("digest"):
         scheduler.reschedule_job(
-            "digest", trigger=CronTrigger(hour=settings.digest_hour, minute=settings.digest_minute)
+            "digest", trigger=CronTrigger(hour=settings.digest_hour, minute=settings.digest_minute, timezone=settings.timezone)
         )
 
 
@@ -224,18 +248,6 @@ async def start() -> None:
 async def shutdown() -> None:
     if scheduler.running:
         scheduler.shutdown(wait=False)
-
-
-def describe_jobs() -> list[dict[str, Any]]:
-    return [
-        {
-            "id": job.id,
-            "name": job.name,
-            "next_run": job.next_run_time.isoformat() if job.next_run_time else None,
-            "trigger": str(job.trigger),
-        }
-        for job in scheduler.get_jobs()
-    ]
 
 
 async def run_forever() -> None:

@@ -1,9 +1,10 @@
 import { ExternalLink, EyeOff, ImageOff, MapPin, Plus } from 'lucide-react'
 import { useState } from 'react'
 import type { SearchResult } from '@/lib/api'
-import { CONDITION_LABELS, cn, money } from '@/lib/format'
+import { ago, CONDITION_LABELS, money, num } from '@/lib/format'
 import { Badge, Button } from '@/components/ui'
 import { Link } from '@/lib/router'
+import { AddToListButton } from '@/components/AddToList'
 
 function Thumb({ src, alt }: { src: string | null; alt: string }) {
   const [loaded, setLoaded] = useState(false)
@@ -53,9 +54,17 @@ export function ResultCard({
   const condition = CONDITION_LABELS[result.condition]
   return (
     <article className="surface group flex flex-col overflow-hidden transition-shadow hover:shadow-[var(--shadow-pop)]">
-      <a href={result.url} target="_blank" rel="noreferrer noopener">
-        <Thumb key={result.image_url} src={result.image_url} alt={result.title} />
-      </a>
+      <div className="relative">
+        <a href={result.url} target="_blank" rel="noreferrer noopener">
+          <Thumb key={result.image_url} src={result.image_url} alt={result.title} />
+        </a>
+        <AddToListButton
+          target={result.id != null
+            ? { kind: result.kind, ref_id: result.id, title: result.title }
+            : { kind: 'custom', title: result.title, url: result.url, store: result.source_name, price_eur: result.price_eur, image_url: result.image_url }}
+          className="absolute right-2 top-2"
+        />
+      </div>
 
       <div className="flex flex-1 flex-col gap-2 p-3.5">
         <div className="flex items-start justify-between gap-2">
@@ -81,12 +90,13 @@ export function ResultCard({
         )}
         {result.seller && <div className="flex items-center justify-between gap-2 text-xs faint"><span className="truncate">Seller: {result.seller}</span>{onHideSeller && <button type="button" className="flex shrink-0 items-center gap-1 hover:text-[var(--text)]" onClick={() => onHideSeller(result.seller!)}><EyeOff size={11} /> Hide</button>}</div>}
 
+        <p className="text-xs faint">{result.last_seen_at ? `Checked ${ago(result.last_seen_at)}` : 'Check time unavailable'}{result.kind === 'offer' && result.shipping_eur == null ? ' · Shipping unknown' : ''}{result.source_attention ? ' · Source needs attention' : ''}</p>
         <div className="mt-auto flex items-end justify-between gap-2 pt-1">
           <div>
             <p className="text-lg font-semibold tnum leading-none">{money(result.price_eur)}</p>
             {result.currency !== 'EUR' && result.price !== null && (
               <p className="mt-1 text-xs faint tnum">
-                {result.price.toLocaleString('bg-BG')} {result.currency}
+                {num(result.price, 2)} {result.currency}
               </p>
             )}
           </div>
@@ -115,30 +125,6 @@ export function ResultCard({
         </div>
       </div>
     </article>
-  )
-}
-
-export function ResultRow({ result }: { result: SearchResult }) {
-  return (
-    <a
-      href={result.url}
-      target="_blank"
-      rel="noreferrer noopener"
-      className={cn(
-        'surface flex items-center gap-3 p-2.5 transition-colors hover:bg-[var(--surface-hover)]',
-      )}
-    >
-      <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md bg-[var(--bg-subtle)]">
-        {result.image_url && (
-          <img src={result.image_url} alt="" className="h-full w-full object-cover" loading="lazy" />
-        )}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{result.title}</p>
-        <p className="text-xs faint">{result.source_name}</p>
-      </div>
-      <p className="shrink-0 font-semibold tnum">{money(result.price_eur)}</p>
-    </a>
   )
 }
 

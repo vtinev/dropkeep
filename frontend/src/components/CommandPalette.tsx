@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { Command } from 'cmdk'
 import {
   Activity,
+  Inbox,
   Bell,
   Building2,
   Flame,
   Tag,
+  ShoppingCart,
   LineChart,
   Moon,
   Plus,
@@ -22,9 +24,11 @@ export type Theme = 'light' | 'dark' | 'system'
 const PAGES = [
   { to: '/', label: 'Search', icon: Search, keywords: 'home find products' },
   { to: '/watches', label: 'Watches', icon: Bell, keywords: 'alerts tracking' },
+  { to: '/notifications', label: 'Alert inbox', icon: Inbox, keywords: 'notifications failed retry delivery' },
   { to: '/property', label: 'Property', icon: Building2, keywords: 'real estate listings map' },
   { to: '/analytics', label: 'Analytics', icon: LineChart, keywords: 'trends charts' },
   { to: '/promotions', label: 'Promotions', icon: Tag, keywords: 'brochures offers lidl kaufland billa praktiker ikea sales' },
+  { to: '/lists', label: 'Shopping lists', icon: ShoppingCart, keywords: 'shopping list cart groceries buy' },
   { to: '/deals', label: 'Deals', icon: Flame, keywords: 'best price drops' },
   { to: '/sources', label: 'Sources', icon: Radio, keywords: 'adapters health scrapers' },
   { to: '/settings', label: 'Settings', icon: Settings, keywords: 'telegram llm preferences' },

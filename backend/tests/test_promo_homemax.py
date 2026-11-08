@@ -12,7 +12,6 @@ from pricewatch.adapters.promo_homemax import (
     parse_brochures,
     parse_cards,
     parse_categories,
-    parse_period,
 )
 from pricewatch.core.enums import FetchTier, SourceKind
 from pricewatch.scraping.fetcher import FetchResult
@@ -31,10 +30,6 @@ def test_spec() -> None:
     assert HomeMaxPromoAdapter.chains == ("homemax",)
 
 
-def test_parse_period() -> None:
-    assert parse_period("За периода 07.10 - 03.11.2026") == (date(2026, 10, 7), date(2026, 11, 3))
-    assert parse_period("За периода 22.12 - 05.01.2027") == (date(2026, 12, 22), date(2027, 1, 5))
-    assert parse_period("") == (None, None)
 
 
 def test_parse_brochures() -> None:

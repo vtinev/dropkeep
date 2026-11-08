@@ -240,18 +240,6 @@ def jsonld_in_stock(availability: str) -> bool:
     return not any(term in availability.replace("_", "") for term in negative)
 
 
-def extract_next_data(tree: HTMLParser) -> dict[str, Any] | None:
-    """Next.js hydration payload - a complete, selector-proof data source on the
-    many BG sites built with it."""
-    node = tree.css_first("script#__NEXT_DATA__")
-    if node is None:
-        return None
-    try:
-        return json.loads(node.text(deep=True))
-    except json.JSONDecodeError:
-        return None
-
-
 def extract_meta(tree: HTMLParser) -> dict[str, str]:
     """OpenGraph and twitter card tags - a decent last-resort for title/image."""
     out: dict[str, str] = {}

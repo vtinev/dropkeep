@@ -78,9 +78,13 @@ class Filters(BaseModel):
     condition: Condition | None = None
     category: str | None = None
     kind: ListingKind | None = None
+    region: str | None = None
     city: str | None = None
-    districts: list[str] = Field(default_factory=list, max_length=50)
+    # A big city has a few hundred neighbourhood spellings ("кв. Виница", "Виница", ...).
+    districts: list[str] = Field(default_factory=list, max_length=500)
     property_type: str | None = None
+    # Several types at once; property_type stays for older watches and callers.
+    property_types: list[str] = Field(default_factory=list, max_length=20)
     min_area_m2: NonNegative | None = None
     max_area_m2: NonNegative | None = None
     min_rooms: int | None = Field(default=None, ge=0, le=100)
@@ -93,6 +97,11 @@ class Filters(BaseModel):
 
     @model_validator(mode="after")
     def ordered_ranges(self):
+        if self.region:
+            from pricewatch.core.property_locations import REGIONS
+
+            if self.region not in REGIONS:
+                raise ValueError("Unknown Bulgarian region")
         for low, high in (
             (self.min_price_eur, self.max_price_eur),
             (self.min_area_m2, self.max_area_m2),
@@ -101,6 +110,19 @@ class Filters(BaseModel):
             if low is not None and high is not None and low > high:
                 raise ValueError("minimum filter values cannot exceed maximum values")
         return self
+
+    def wanted_property_types(self) -> list[str]:
+        types = [t for t in self.property_types if t]
+        if self.property_type and self.property_type not in types:
+            types.insert(0, self.property_type)
+        return types
+
+    def per_property_type(self) -> list[Filters]:
+        """One Filters per wanted type: portals search a single type at a time."""
+        types = self.wanted_property_types()
+        if not self.property_types:
+            return [self]
+        return [self.model_copy(update={"property_type": t, "property_types": []}) for t in types]
 
 
 # --------------------------------------------------------------------------
@@ -136,12 +158,6 @@ class SourceUpdate(BaseModel):
     default_tier: FetchTier | None = None
     config: dict[str, Any] | None = None
     needs_attention: bool | None = None
-
-
-class PricePointOut(ORMModel):
-    observed_at: datetime
-    price_eur: float | None
-    in_stock: bool
 
 
 class OfferOut(ORMModel):
@@ -233,6 +249,9 @@ class SearchResult(BaseModel):
     posted_at: datetime | None = None
     has_history: bool = False
     relevance_score: float = 0.0
+    last_seen_at: datetime | None = None
+    shipping_eur: float | None = None
+    source_attention: bool = False
 
 
 class WatchCreate(BaseModel):
@@ -248,6 +267,8 @@ class WatchCreate(BaseModel):
     notify_instant: bool = True
     include_in_digest: bool = True
     check_interval_minutes: int = Field(default=60, ge=10, le=10080)
+    # Alert on matches already stored when the watch is created.
+    send_existing: bool = True
 
 
 class WatchUpdate(BaseModel):
@@ -294,6 +315,10 @@ class NotificationOut(ORMModel):
     payload: dict[str, Any]
     created_at: datetime
     sent_at: datetime | None
+    attempts: int
+    error: str | None
+    channel: str
+    push_deliveries: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class ScrapeRunOut(ORMModel):

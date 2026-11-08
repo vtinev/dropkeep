@@ -8,7 +8,6 @@ from pathlib import Path
 
 from pricewatch.adapters.promo_lidl import (
     LidlPromoAdapter,
-    ddmm_range,
     flyer_identifier,
     merge_flyer,
     parse_brochure_overview,
@@ -116,12 +115,6 @@ def test_brochure_overview_and_flyer_api() -> None:
     assert merged.valid_to == date(2026, 10, 25)
 
 
-def test_ddmm_range_infers_years() -> None:
-    assert ddmm_range("от 19.10. до 25.10.", TODAY) == (date(2026, 10, 19), date(2026, 10, 25))
-    assert ddmm_range("от 28.12. до 03.01.", date(2026, 12, 20)) == (date(2026, 12, 28), date(2027, 1, 3))
-    assert ddmm_range("от 28.12. до 03.01.", date(2027, 1, 2)) == (date(2026, 12, 28), date(2027, 1, 3))
-    assert ddmm_range("19.10.2026 – 15.11.2026") == (date(2026, 10, 19), date(2026, 11, 15))
-    assert ddmm_range("По-малко сол и захар") == (None, None)
 
 
 class _FakeFetch:
