@@ -5,7 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from pricewatch.api.routers import lists as api
-from pricewatch.core.models import Base, Offer, Product, Promotion, Source
+from pricewatch.core.models import Base, Offer, Product, Promotion, ShoppingListItem, Source
 from pricewatch.promos import service
 
 
@@ -71,6 +71,8 @@ async def test_add_snapshot_merge_and_totals(session):
 
     cleared = await api.clear_checked(session, weekly["id"])
     assert len(cleared["items"]) == 3
+    assert await session.get(ShoppingListItem, prod["id"]) is None
+    assert [i["id"] for i in cleared["items"]] == [item["id"], off["id"], custom["id"]]
 
     index = await api.item_index(session)
     assert {(r["kind"], r["ref_id"]) for r in index} == {("promotion", promo.id), ("offer", offer.id)}

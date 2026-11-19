@@ -18,8 +18,6 @@ from pricewatch.promos.schemas import PromoItem
 from tests.test_metro_brochure import _blank_pdf
 from tests.test_regressions import _database
 
-TODAY = service.today()
-
 
 def seg(text: str, x: float, y: float, w: float, h: float, bold: bool = False) -> lb.Seg:
     return lb.Seg(text, x, y, x + w, y + h, bold=bold)
@@ -128,6 +126,9 @@ def test_fruit_and_vegetables_campaign_is_a_campaign() -> None:
 
 
 async def test_brochure_products_already_on_the_website_are_skipped(tmp_path, monkeypatch) -> None:
+    # Match the dated PDF fixtures so expiry does not change the duplicate counts.
+    today = date(2026, 11, 2)
+    monkeypatch.setattr(service, "today", lambda: today)
     engine, session = await _database(tmp_path / "lidl.db")
     try:
         source = Source(slug="promo_lidl", name="Lidl", kind="chain", base_url="https://www.lidl.bg", config={})
@@ -136,13 +137,13 @@ async def test_brochure_products_already_on_the_website_are_skipped(tmp_path, mo
         brochure = Brochure(
             source_id=source.id, chain="lidl", external_id="lidl:flyer-1", title="Седмични предложения",
             url="https://www.lidl.bg/l/bg/broshura/02-11-08-11/ar/0", pdf_url="https://x/f.pdf",
-            valid_from=TODAY, valid_to=TODAY + timedelta(days=6),
+            valid_from=today, valid_to=today + timedelta(days=6),
         )
         # "Сваляме цените" prints some of the same offers as the weekly flyer.
         other = Brochure(
             source_id=source.id, chain="lidl", external_id="lidl:flyer-2", title="Сваляме цените",
             url="https://www.lidl.bg/l/bg/broshura/cena/ar/0", pdf_url="https://x/g.pdf",
-            valid_from=TODAY - timedelta(days=7), valid_to=TODAY + timedelta(days=6),
+            valid_from=today - timedelta(days=7), valid_to=today + timedelta(days=6),
         )
         session.add_all([brochure, other])
         await session.flush()

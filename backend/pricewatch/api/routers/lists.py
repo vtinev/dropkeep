@@ -318,8 +318,7 @@ async def delete_list(session: Session, list_id: int) -> None:
 @router.post("/{list_id}/clear-checked")
 async def clear_checked(session: Session, list_id: int) -> dict[str, Any]:
     row = await _get_list(session, list_id)
-    for item in [i for i in row.items if i.checked]:
-        row.items.remove(item)
+    row.items = [item for item in row.items if not item.checked]
     _touch(row)
     await session.commit()
     return await _detail(session, await _get_list(session, list_id))

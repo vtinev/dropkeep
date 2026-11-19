@@ -150,7 +150,7 @@ async def match_offer(
         emb = cosine(offer.embedding, product.embedding) if product.embedding else 0.0
         # Model codes are the strongest single signal; embeddings resolve
         # wording differences; lexical catches the easy cases.
-        score = max(lex, emb, 0.5 * lex + 0.5 * emb)
+        score = max(lex, emb)
         if code >= 0.5:
             score = max(score, 0.75 + 0.25 * code)
         scored.append((product, score))
@@ -158,8 +158,7 @@ async def match_offer(
     if not scored:
         return await _create_product(session, offer)
 
-    scored.sort(key=lambda pair: pair[1], reverse=True)
-    best, best_score = scored[0]
+    best, best_score = max(scored, key=lambda pair: pair[1])
 
     if normalize(offer.title) == best.normalized_title:
         offer.product_id = best.id
@@ -180,7 +179,6 @@ async def match_offer(
                 # Same line, different configuration: a separate product, but
                 # worth recording so the UI can offer to link them.
                 await _queue_review(session, offer, best, best_score, verdict, reason)
-                return await _create_product(session, offer)
             return await _create_product(session, offer)
 
     if best_score >= REVIEW_FLOOR:
@@ -293,10 +291,9 @@ async def detect_repost(session: AsyncSession, listing: Listing) -> int | None:
     if neighbours:
         return neighbours[0][0]
 
-    titles = {r.id: r.title for r in rows}
-    for other_id, title in titles.items():
-        if lexical_score(listing.title, title) >= 0.95:
-            return other_id
+    for row in rows:
+        if lexical_score(listing.title, row.title) >= 0.95:
+            return row.id
     return None
 
 

@@ -75,7 +75,7 @@ async def product_history(
     # Best-price envelope: for each observation time, the cheapest source then.
     envelope: list[dict[str, Any]] = []
     latest: dict[int, float] = {}
-    for row in sorted(rows, key=lambda r: r.observed_at):
+    for row in rows:
         if row.in_stock:
             latest[row.offer_id] = row.landed
         else:
@@ -191,7 +191,7 @@ async def district_summary(
     session: AsyncSession, city: str | None = None, min_count: int = 3
 ) -> list[dict[str, Any]]:
     """Median €/m² per district - the real-estate page's comparison table."""
-    stmt = sa.select(Listing.district, Listing.price_per_m2_eur, Listing.price_eur).where(
+    stmt = sa.select(Listing.district, Listing.price_per_m2_eur).where(
         Listing.kind == ListingKind.REAL_ESTATE.value,
         Listing.status == ListingStatus.ACTIVE.value,
         Listing.district.is_not(None),
@@ -202,22 +202,21 @@ async def district_summary(
     if city:
         stmt = stmt.where(Listing.city == city)
 
-    grouped: dict[str, list[tuple[float, float]]] = {}
+    grouped: dict[str, list[float]] = {}
     for row in (await session.execute(stmt)).all():
-        grouped.setdefault(row.district, []).append((row.price_per_m2_eur, row.price_eur or 0))
+        grouped.setdefault(row.district, []).append(row.price_per_m2_eur)
 
     out = []
-    for district, values in grouped.items():
-        if len(values) < min_count:
+    for district, ppm in grouped.items():
+        if len(ppm) < min_count:
             continue
-        ppm = [v[0] for v in values]
         out.append(
             {
                 "district": district,
                 "median_price_per_m2": round(statistics.median(ppm), 2),
                 "min_price_per_m2": round(min(ppm), 2),
                 "max_price_per_m2": round(max(ppm), 2),
-                "count": len(values),
+                "count": len(ppm),
             }
         )
     return sorted(out, key=lambda d: -d["median_price_per_m2"])
