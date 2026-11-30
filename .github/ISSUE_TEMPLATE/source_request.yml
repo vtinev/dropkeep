@@ -1,0 +1,21 @@
+name: Request a store
+description: Suggest a source for PriceWatch.
+body:
+  - type: input
+    attributes:
+      label: "Store URL"
+      description: "Link to the public store."
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: "Country"
+      description: "Where does the store operate?"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: "API or feed"
+      description: "Link any public API or feed. Pack guidance is at https://github.com/vtinev/pricewatch/blob/main/docs/SOURCE_PACKS.md."
+    validations:
+      required: false

@@ -1,0 +1,55 @@
+# Contributing to PriceWatch
+
+PriceWatch is a single-user, self-hosted application. Contributions should preserve
+existing watches and price history, work without optional LLM/browser services,
+and avoid adding infrastructure dependencies for ordinary HTTP stores.
+
+## Development
+
+Install Python 3.12+, uv, and Node.js 22+, then run `./scripts/setup.sh` from a clone.
+Run the backend with `cd backend && uv run pricewatch serve`; for frontend hot reload,
+run `cd frontend && npm run dev`. Enter your local API token or pairing code in the UI.
+
+```bash
+cd backend
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest
+cd ../frontend
+npm run lint
+npm run format:check
+npm run build
+npm run test:unit
+npx playwright install --with-deps chromium
+npm run test:e2e
+npm run test:e2e:integration
+```
+
+Container verification from the repository root:
+
+```bash
+docker build -t pricewatch:review .
+python3 scripts/smoke_container.py pricewatch:review
+```
+
+The smoke test creates and removes only its own randomly named container and volume.
+It checks an empty installation, pairing, unprivileged application execution, pack
+import/export, and persistence across restart.
+
+## Changes and source packs
+
+- Prefer the [source-pack format](docs/SOURCE_PACKS.md) for HTML/JSON merchants.
+- Add a Python adapter only when declarative rules do not cover the site's protocol.
+- Add a regression test for changed behavior; use fixtures instead of live stores in CI.
+- Include an Alembic migration for schema changes and test upgrading an old database.
+- Keep secrets, runtime data, browser sessions, and private configuration out of commits.
+- Describe the user-visible change, compatibility considerations, and checks in the PR.
+
+## Code size
+
+Keep new functions under 50 lines and below cyclomatic complexity 10. The limits in
+`backend/pyproject.toml` (`max-complexity` and the 50-statement rule) are ceilings for
+existing code, not targets: they only go down. A few older functions are marked
+`# noqa: PLR0915 - legacy`; when you change one, split it rather than extending it.
+
+The project uses the MIT license. Contributions are made under that license.

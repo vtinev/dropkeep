@@ -1,0 +1,74 @@
+{
+   "uid" : "BricolageActiveBrochureContainerComponent",
+   "uuid" : "eyJpdGVtSWQiOiJCcmljb2xhZ2VBY3RpdmVCcm9jaHVyZUNvbnRhaW5lckNvbXBvbmVudCIsImNhdGFsb2dJZCI6ImJyaWNvbGFnZS1zcGFDb250ZW50Q2F0YWxvZyIsImNhdGFsb2dWZXJzaW9uIjoiT25saW5lIn0=",
+   "typeCode" : "BricolageActiveBrochureContainerComponent",
+   "modifiedtime" : "2024-11-13T21:06:05+0000",
+   "name" : "Bricolage Active Brochure Container Component",
+   "container" : "false",
+   "brochureViewBrochureButton" : {
+      "container" : "false",
+      "uid" : "BricolageViewActiveBrochureButton",
+      "external" : "false",
+      "name" : "Bricolage View Active Brochure Button",
+      "synchronizationBlocked" : "false",
+      "media" : {
+         "code" : "/images/theme/pictures/brochure_pdf.svg",
+         "mime" : "image/svg+xml",
+         "altText" : "Brochure Read PDF",
+         "url" : "/medias/brochure-pdf.svg?context=bWFzdGVyfGltYWdlc3wxMTczfGltYWdlL3N2Zyt4bWx8YURBeUwyZzJNUzg1TlRrNU1UZ3hNVGt6TWpRMkwySnliMk5vZFhKbFgzQmtaaTV6ZG1jfDI0NTNmMjc1YzQ4MWYzMzMyYjFkYzQ4NmY3ZjU0ZGI2NGJmNDIxMGFmZmQzMmE1OTcyN2FhNDMyNmJkYzNhYmM"
+      },
+      "uuid" : "eyJpdGVtSWQiOiJCcmljb2xhZ2VWaWV3QWN0aXZlQnJvY2h1cmVCdXR0b24iLCJjYXRhbG9nSWQiOiJicmljb2xhZ2Utc3BhQ29udGVudENhdGFsb2ciLCJjYXRhbG9nVmVyc2lvbiI6Ik9ubGluZSJ9",
+      "typeCode" : "BricolageBrochureCMSLinkComponent",
+      "target" : "false",
+      "buttonLabel" : "Разгледай брошурата (PDF)"
+   },
+   "brochure" : {
+      "picture" : {
+         "uuid" : "eyJpdGVtSWQiOiIxMzExMjQtMjE2IiwiY2F0YWxvZ0lkIjoiYnJpY29sYWdlLXNwYUNvbnRlbnRDYXRhbG9nIiwiY2F0YWxvZ1ZlcnNpb24iOiJTdGFnZWQifQ==",
+         "code" : "131124-216",
+         "catalogId" : "bricolage-spaContentCatalog",
+         "catalogVersion" : "Staged",
+         "mime" : "image/jpeg",
+         "url" : "/medias/Bricolage-K16-2024-2-page-0001.jpg?context=bWFzdGVyfHJvb3R8MjE5NjA2fGltYWdlL2pwZWd8YUdabUwyZ3lPQzg1T0Rjd05qVTNNelUxT0RBMkwwSnlhV052YkdGblpWOUxNVFpmTWpBeU5DQW9NaWxmY0dGblpTMHdNREF4TG1wd1p3fGNiMDM4N2IzNDBmYTFiZmU4Y2E0Y2E5N2YwYzI3NDhmOWU4NDU3YTYyMTQ0MWEyNmUwZWNkYTNlZWMwODFkYjY",
+         "downloadUrl" : "/medias/Bricolage-K16-2024-2-page-0001.jpg?context=bWFzdGVyfHJvb3R8MjE5NjA2fGltYWdlL2pwZWd8YUdabUwyZ3lPQzg1T0Rjd05qVTNNelUxT0RBMkwwSnlhV052YkdGblpWOUxNVFpmTWpBeU5DQW9NaWxmY0dGblpTMHdNREF4TG1wd1p3fGNiMDM4N2IzNDBmYTFiZmU4Y2E0Y2E5N2YwYzI3NDhmOWU4NDU3YTYyMTQ0MWEyNmUwZWNkYTNlZWMwODFkYjY&attachment=true"
+      },
+      "pictureActive" : {
+         "uuid" : "eyJpdGVtSWQiOiJrOS0yMDI1IiwiY2F0YWxvZ0lkIjoiYnJpY29sYWdlLXNwYUNvbnRlbnRDYXRhbG9nIiwiY2F0YWxvZ1ZlcnNpb24iOiJTdGFnZWQifQ==",
+         "code" : "k9-2025",
+         "catalogId" : "bricolage-spaContentCatalog",
+         "catalogVersion" : "Staged",
+         "mime" : "image/webp",
+         "url" : "/medias/banner-cover-K14-1200x628.webp?context=bWFzdGVyfHJvb3R8MjQ3Njc2fGltYWdlL3dlYnB8YUdNMEwyZzJNeTh4TURVd01ETTVNekEzTkRjeE9DOWlZVzV1WlhKZlkyOTJaWElnU3pFMFh6RXlNREI0TmpJNExuZGxZbkF8MjhlMGY5NDNkZTc0N2E4MjI4ODlkOWYyZDQ2MzM4OTdkZDkxYTNhZmU5NTAzMjBhMTYzNGFmZmQ0NWJhMjE0Zg&v=13",
+         "downloadUrl" : "/medias/banner-cover-K14-1200x628.webp?context=bWFzdGVyfHJvb3R8MjQ3Njc2fGltYWdlL3dlYnB8YUdNMEwyZzJNeTh4TURVd01ETTVNekEzTkRjeE9DOWlZVzV1WlhKZlkyOTJaWElnU3pFMFh6RXlNREI0TmpJNExuZGxZbkF8MjhlMGY5NDNkZTc0N2E4MjI4ODlkOWYyZDQ2MzM4OTdkZDkxYTNhZmU5NTAzMjBhMTYzNGFmZmQ0NWJhMjE0Zg&attachment=true"
+      },
+      "startTime" : "1750021200000",
+      "endTime" : "1811797199000",
+      "description" : "Разгледай актуалния ни каталог с оферти за дома и градината. Пазарувай изгодно онлайн или в най-близкия до теб магазин Mr.Bricolage. В нашата брошура ще намериш сезонни предложения, идеи и решения.",
+      "brochureLink" : "https://catalogs.mr-bricolage.bg/2026/catalog-14/",
+      "brochureListLink" : "/products-brochure?categoryCode=allproducts"
+   },
+   "synchronizationBlocked" : "false",
+   "onHoverIcon" : {
+      "code" : "/images/theme/icons/24-012-white.svg",
+      "mime" : "image/svg+xml",
+      "altText" : "Brochure All Products Hover",
+      "url" : "/medias/24-012-white.svg?context=bWFzdGVyfGltYWdlc3w0MTEwfGltYWdlL3N2Zyt4bWx8YURaaUwyZzJOQzg1TlRrNU1UZ3hNRGswT1RReUx6STBMVEF4TWkxM2FHbDBaUzV6ZG1jfGQ2NTZjYWYwNGJkOTAzNmJmMzY0ZDZhYWEzYTc2NmE5ZmQ1OTIxZTNjZTBhNzYyMjNkYzllNTU1NzYyNDY0ZjI"
+   },
+   "brochureViewBrochureProductsButton" : {
+      "container" : "false",
+      "uid" : "BricolageViewPreviousBrochureButton",
+      "external" : "false",
+      "name" : "Bricolage View Previous Brochure Button",
+      "synchronizationBlocked" : "false",
+      "media" : {
+         "code" : "/images/theme/icons/svgexport-48.svg",
+         "mime" : "image/svg+xml",
+         "altText" : "Brochure All Products",
+         "url" : "/medias/svgexport-48.svg?context=bWFzdGVyfGltYWdlc3wyNDc2fGltYWdlL3N2Zyt4bWx8YUdNeEwyZzJOQzg1TlRrNU1UZ3hNRFl5TVRjMEwzTjJaMlY0Y0c5eWRDMDBPQzV6ZG1jfGI5NjQ0N2ZhN2RiNmE4NDk2YTc1MjJlNWUzYjRjNDg5NzA3OWU5MDliZDJhNzQyOWVlNDYzZGY0NjU2Y2Q1ZDg"
+      },
+      "uuid" : "eyJpdGVtSWQiOiJCcmljb2xhZ2VWaWV3UHJldmlvdXNCcm9jaHVyZUJ1dHRvbiIsImNhdGFsb2dJZCI6ImJyaWNvbGFnZS1zcGFDb250ZW50Q2F0YWxvZyIsImNhdGFsb2dWZXJzaW9uIjoiT25saW5lIn0=",
+      "typeCode" : "BricolageBrochureCMSLinkComponent",
+      "target" : "false",
+      "buttonLabel" : "Разгледай продуктите"
+   }
+}

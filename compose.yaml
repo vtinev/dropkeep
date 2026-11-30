@@ -1,0 +1,34 @@
+services:
+  pricewatch:
+    image: ghcr.io/vtinev/pricewatch:${PW_IMAGE_TAG:-latest}
+    build:
+      context: .
+      args:
+        VITE_BASE_PATH: ${PW_BASE_PATH:-}
+        VITE_PROXY_AUTH: ${PW_PROXY_AUTH:-}
+        VITE_PROXY_LOGIN_URL: ${PW_PROXY_LOGIN_URL:-}
+        INSTALL_WEB_PUSH: ${PW_INSTALL_WEB_PUSH:-false}
+    restart: unless-stopped
+    ports:
+      - "${PW_BIND:-127.0.0.1}:${PW_HOST_PORT:-18010}:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PW_FRONTEND_DIST: /app/frontend/dist
+      PW_DATA_DIR: /app/data
+      PW_DATABASE_URL: sqlite+aiosqlite:////app/data/pricewatch.db
+      PW_BASE_PATH: ${PW_BASE_PATH:-}
+      PW_API_HOST: 0.0.0.0
+      PW_BIND: ${PW_BIND:-127.0.0.1}
+      PW_HOST_PORT: ${PW_HOST_PORT:-18010}
+      TZ: ${PW_TIMEZONE:-UTC}
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:8000'+os.environ.get('PW_BASE_PATH','')+'/api/v1/readyz')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+

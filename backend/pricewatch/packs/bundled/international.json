@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "id": "pricewatch.international",
+  "version": "1.0.0",
+  "name": "International marketplaces",
+  "description": "Bundled Amazon Germany, Amazon US and eBay adapters. Site restrictions may require optional browser tooling or API credentials.",
+  "license": "MIT",
+  "sources": [
+    {
+      "id": "amazon_com",
+      "name": "Amazon.com",
+      "country": "US",
+      "language": "en",
+      "currency": "USD",
+      "timezone": "UTC",
+      "kind": "retailer",
+      "listing_kind": null,
+      "base_url": "https://www.amazon.com",
+      "allowed_hosts": [
+        "www.amazon.com"
+      ],
+      "schedule_minutes": 360,
+      "rate_limit_rps": 0.1,
+      "decimal_separator": ".",
+      "unavailable": [
+        "out of stock",
+        "unavailable"
+      ],
+      "adapter": {
+        "type": "builtin",
+        "name": "amazon_com"
+      }
+    },
+    {
+      "id": "amazon_de",
+      "name": "Amazon.de",
+      "country": "DE",
+      "language": "en",
+      "currency": "EUR",
+      "timezone": "UTC",
+      "kind": "retailer",
+      "listing_kind": null,
+      "base_url": "https://www.amazon.de",
+      "allowed_hosts": [
+        "www.amazon.de"
+      ],
+      "schedule_minutes": 360,
+      "rate_limit_rps": 0.1,
+      "decimal_separator": ".",
+      "unavailable": [
+        "out of stock",
+        "unavailable"
+      ],
+      "adapter": {
+        "type": "builtin",
+        "name": "amazon_de"
+      }
+    },
+    {
+      "id": "ebay",
+      "name": "eBay",
+      "country": "US",
+      "language": "en",
+      "currency": "USD",
+      "timezone": "UTC",
+      "kind": "marketplace",
+      "listing_kind": null,
+      "base_url": "https://www.ebay.com",
+      "allowed_hosts": [
+        "www.ebay.com"
+      ],
+      "schedule_minutes": 120,
+      "rate_limit_rps": 0.2,
+      "decimal_separator": ".",
+      "unavailable": [
+        "out of stock",
+        "unavailable"
+      ],
+      "adapter": {
+        "type": "builtin",
+        "name": "ebay"
+      }
+    }
+  ]
+}

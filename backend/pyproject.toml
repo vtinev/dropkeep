@@ -1,0 +1,103 @@
+[project]
+name = "pricewatch"
+version = "0.1.0"
+description = "Self-hosted product & real-estate price tracker with federated scraping, local LLM and Telegram alerts"
+license = "MIT"
+authors = [{ name = "vtinev" }]
+keywords = ["price-tracking", "self-hosted", "price-alerts"]
+classifiers = [
+    "Programming Language :: Python :: 3.12",
+    "Framework :: FastAPI",
+    "Operating System :: POSIX :: Linux",
+]
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "sse-starlette>=2.1",
+    "sqlalchemy>=2.0.36",
+    "alembic>=1.14",
+    "aiosqlite>=0.20",
+    "greenlet>=3.1",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "httpx>=0.28",
+    "selectolax>=0.3.21,<1.0",  # 1.0 removed selectolax.parser (Modest backend)
+    "price-parser>=0.3.4",
+    "apscheduler>=3.10",
+    "aiogram>=3.15",
+    "loguru>=0.7",
+    "typer>=0.15",
+    "rich>=13.9",
+    "pyyaml>=6.0",
+    "numpy>=2.1",
+    "rapidfuzz>=3.10",
+    "python-dateutil>=2.9",
+    "curl-cffi>=0.16.0",
+    # Brochure PDFs are flat page images; these render them for the vision model.
+    "pypdfium2>=4.30",
+    "pillow>=11.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/vtinev/pricewatch"
+Issues = "https://github.com/vtinev/pricewatch/issues"
+Source = "https://github.com/vtinev/pricewatch"
+
+[project.optional-dependencies]
+# Heavier / platform-specific scraping tiers. Install with: uv sync --extra stealth
+stealth = [
+    "curl-cffi>=0.7",
+    "scrapling>=0.2.9",
+]
+browser = [
+    "playwright>=1.49",
+    "camoufox[geoip]>=0.4",
+]
+postgres = [
+    "asyncpg>=0.30",
+    "pgvector>=0.3",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+    "respx>=0.21",
+]
+
+[project.scripts]
+pricewatch = "pricewatch.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["pricewatch"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "C90", "BLE", "RUF", "S", "T20", "N", "RET", "PLR0915"]
+ignore = [
+    "B008", "E501",
+    "RUF001", "RUF002", "RUF003",  # Cyrillic text is intentional
+    "S311",  # request jitter
+    "N812",
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 18
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S104", "S105", "S106", "BLE001"]
+"scripts/build_places.py" = ["T201"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

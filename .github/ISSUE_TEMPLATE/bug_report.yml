@@ -1,0 +1,39 @@
+name: Bug report
+description: Describe a reproducible problem.
+body:
+  - type: input
+    attributes:
+      label: "Version"
+      description: "Which release or commit are you running?"
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: "Installation"
+      description: "Docker or native installation?"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: "Steps"
+      description: "How can we reproduce this?"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: "Expected behavior"
+      description: "What did you expect?"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: "Actual behavior"
+      description: "What happened?"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: "Logs"
+      description: "Remove API tokens, cookies and pairing codes before sharing."
+    validations:
+      required: false

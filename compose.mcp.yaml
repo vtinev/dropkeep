@@ -1,0 +1,10 @@
+# Optional integration: docker network create pricewatch-mcp
+# docker compose -f compose.yaml -f compose.mcp.yaml up --build -d
+services:
+  pricewatch:
+    networks: [default, pricewatch-mcp]
+
+networks:
+  pricewatch-mcp:
+    external: true
+    name: pricewatch-mcp

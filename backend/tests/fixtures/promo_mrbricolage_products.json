@@ -1,0 +1,4722 @@
+{
+   "type" : "productCategorySearchPageWsDTO",
+   "breadcrumbs" : [ {
+      "facetCode" : "category",
+      "facetName" : "категория",
+      "facetValueCode" : "010",
+      "facetValueName" : "Железария",
+      "removeQuery" : {
+         "query" : {
+            "value" : ":relevance"
+         },
+         "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance"
+      }
+   } ],
+   "categoryCode" : "allproducts",
+   "currentQuery" : {
+      "query" : {
+         "value" : ":relevance:category:010"
+      },
+      "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010"
+   },
+   "facets" : [ {
+      "category" : false,
+      "code" : "Brand",
+      "multiSelect" : true,
+      "name" : "Марка",
+      "priority" : 2147483647,
+      "values" : [ {
+         "count" : 4,
+         "name" : "ABUS",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:Brand:ABUS"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ABrand%3AABUS"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "EFFEFF",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:Brand:EFFEFF"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ABrand%3AEFFEFF"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "SMART STORAGE",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:Brand:SMART+STORAGE"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ABrand%3ASMART%2BSTORAGE"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "STELT",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:Brand:STELT"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ABrand%3ASTELT"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "YALE",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:Brand:YALE"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ABrand%3AYALE"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "МАТ-33",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:Brand:%D0%9C%D0%90%D0%A2-33"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ABrand%3A%25D0%259C%25D0%2590%25D0%25A2-33"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "МАТ-38",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:Brand:%D0%9C%D0%90%D0%A2-38"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ABrand%3A%25D0%259C%25D0%2590%25D0%25A2-38"
+         },
+         "selected" : false
+      } ],
+      "visible" : true
+   }, {
+      "category" : false,
+      "code" : "promotionalFlag",
+      "multiSelect" : true,
+      "name" : "оферти",
+      "priority" : 2147483646,
+      "values" : [ {
+         "count" : 21,
+         "name" : "Промо",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:promotionalFlag:true"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ApromotionalFlag%3Atrue"
+         },
+         "selected" : false
+      } ],
+      "visible" : true
+   }, {
+      "category" : false,
+      "code" : "priceValue",
+      "multiSelect" : true,
+      "name" : "цена",
+      "priority" : 2147483645,
+      "values" : [ {
+         "count" : 1,
+         "name" : "10.99",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:priceValue:10.99"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ApriceValue%3A10.99"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "12.99",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:priceValue:12.99"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ApriceValue%3A12.99"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "14.99",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:priceValue:14.99"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ApriceValue%3A14.99"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "15.99",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:priceValue:15.99"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ApriceValue%3A15.99"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "16.99",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:priceValue:16.99"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ApriceValue%3A16.99"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "17.99",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:priceValue:17.99"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ApriceValue%3A17.99"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "19.99",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:priceValue:19.99"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ApriceValue%3A19.99"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "21.99",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:priceValue:21.99"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ApriceValue%3A21.99"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "24.99",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:priceValue:24.99"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ApriceValue%3A24.99"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "26.99",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:priceValue:26.99"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ApriceValue%3A26.99"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "28.99",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:priceValue:28.99"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ApriceValue%3A28.99"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "39.99",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:priceValue:39.99"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ApriceValue%3A39.99"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "49.99",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:priceValue:49.99"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ApriceValue%3A49.99"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "54.99",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:priceValue:54.99"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ApriceValue%3A54.99"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "59.99",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:priceValue:59.99"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ApriceValue%3A59.99"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "64.99",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:priceValue:64.99"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3ApriceValue%3A64.99"
+         },
+         "selected" : false
+      } ],
+      "visible" : true
+   }, {
+      "category" : true,
+      "code" : "category",
+      "multiSelect" : true,
+      "name" : "категория",
+      "priority" : 2147483644,
+      "values" : [ {
+         "count" : 1211,
+         "name" : "Каталог",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:catalog"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3Acatalog"
+         },
+         "selected" : false
+      }, {
+         "count" : 1199,
+         "name" : "Продукти в брошурата",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:brochure"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3Abrochure"
+         },
+         "selected" : false
+      }, {
+         "count" : 465,
+         "name" : "Декорация",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:decoration"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3Adecoration"
+         },
+         "selected" : false
+      }, {
+         "count" : 215,
+         "name" : "Електричество",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:electricity"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3Aelectricity"
+         },
+         "selected" : false
+      }, {
+         "count" : 196,
+         "name" : "Интериор",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007"
+         },
+         "selected" : false
+      }, {
+         "count" : 166,
+         "name" : "Бои",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A003"
+         },
+         "selected" : false
+      }, {
+         "count" : 165,
+         "name" : "Баня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001"
+         },
+         "selected" : false
+      }, {
+         "count" : 155,
+         "name" : "Оборудване за баня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:bathroom"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3Abathroom"
+         },
+         "selected" : false
+      }, {
+         "count" : 140,
+         "name" : "Електричество",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009"
+         },
+         "selected" : false
+      }, {
+         "count" : 118,
+         "name" : "Двор и градина",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002"
+         },
+         "selected" : false
+      }, {
+         "count" : 117,
+         "name" : "Градина",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:garden1"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3Agarden1"
+         },
+         "selected" : false
+      }, {
+         "count" : 112,
+         "name" : "Подови настилки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:008"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A008"
+         },
+         "selected" : false
+      }, {
+         "count" : 96,
+         "name" : "Железария",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:hardware"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3Ahardware"
+         },
+         "selected" : false
+      }, {
+         "count" : 94,
+         "name" : "Инструменти",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006"
+         },
+         "selected" : false
+      }, {
+         "count" : 90,
+         "name" : "Инструменти",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:tools"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3Atools"
+         },
+         "selected" : false
+      }, {
+         "count" : 83,
+         "name" : "Килими",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:008006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A008006"
+         },
+         "selected" : false
+      }, {
+         "count" : 82,
+         "name" : "Осветление",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004"
+         },
+         "selected" : false
+      }, {
+         "count" : 72,
+         "name" : "Бои стени и тавани",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:003001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A003001"
+         },
+         "selected" : false
+      }, {
+         "count" : 66,
+         "name" : "Плочки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001001"
+         },
+         "selected" : false
+      }, {
+         "count" : 66,
+         "name" : "Мебели",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007006"
+         },
+         "selected" : false
+      }, {
+         "count" : 66,
+         "name" : "Ключове и контакти",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009002"
+         },
+         "selected" : false
+      }, {
+         "count" : 63,
+         "name" : "Строителство",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011"
+         },
+         "selected" : false
+      }, {
+         "count" : 62,
+         "name" : "Домашен текстил",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007007"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007007"
+         },
+         "selected" : false
+      }, {
+         "count" : 54,
+         "name" : "Отопление охлаждане",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005"
+         },
+         "selected" : false
+      }, {
+         "count" : 50,
+         "name" : "Електроматериали",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009004"
+         },
+         "selected" : false
+      }, {
+         "count" : 44,
+         "name" : "Бази за тониране",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:003001004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A003001004"
+         },
+         "selected" : false
+      }, {
+         "count" : 43,
+         "name" : "Автоаксесоари",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006008"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006008"
+         },
+         "selected" : false
+      }, {
+         "count" : 41,
+         "name" : "Класически килими",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:008006002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A008006002"
+         },
+         "selected" : false
+      }, {
+         "count" : 37,
+         "name" : "Спално бельо",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007007003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007007003"
+         },
+         "selected" : false
+      }, {
+         "count" : 33,
+         "name" : "Дървен материал",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:wood"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3Awood"
+         },
+         "selected" : false
+      }, {
+         "count" : 30,
+         "name" : "Гранитогрес",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001001003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001001003"
+         },
+         "selected" : false
+      }, {
+         "count" : 30,
+         "name" : "Лакове",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:003003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A003003"
+         },
+         "selected" : false
+      }, {
+         "count" : 30,
+         "name" : "Електрическо отопление",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005001"
+         },
+         "selected" : false
+      }, {
+         "count" : 29,
+         "name" : "Водоразтворим",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:003003002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A003003002"
+         },
+         "selected" : false
+      }, {
+         "count" : 29,
+         "name" : "Лепила",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011013"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011013"
+         },
+         "selected" : false
+      }, {
+         "count" : 28,
+         "name" : "Строителни материали",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:construction"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3Aconstruction"
+         },
+         "selected" : false
+      }, {
+         "count" : 27,
+         "name" : "Смесители",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001007"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001007"
+         },
+         "selected" : false
+      }, {
+         "count" : 26,
+         "name" : "Мебели за баня, огледала",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001003"
+         },
+         "selected" : false
+      }, {
+         "count" : 26,
+         "name" : "Крушки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004009"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004009"
+         },
+         "selected" : false
+      }, {
+         "count" : 25,
+         "name" : "Бои за дърво и метал",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:003002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A003002"
+         },
+         "selected" : false
+      }, {
+         "count" : 25,
+         "name" : "LED осветление",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004012"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004012"
+         },
+         "selected" : false
+      }, {
+         "count" : 25,
+         "name" : "Електрически ключове",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009002001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009002001"
+         },
+         "selected" : false
+      }, {
+         "count" : 24,
+         "name" : "Градинска техника /машини/",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002001"
+         },
+         "selected" : false
+      }, {
+         "count" : 24,
+         "name" : "Саксии, сандъци, кашпи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002011"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002011"
+         },
+         "selected" : false
+      }, {
+         "count" : 23,
+         "name" : "Серии плочки за баня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001001001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001001001"
+         },
+         "selected" : false
+      }, {
+         "count" : 23,
+         "name" : "Поддръжка на дърво",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:003005"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A003005"
+         },
+         "selected" : false
+      }, {
+         "count" : 23,
+         "name" : "Импрегнанти",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:003005003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A003005003"
+         },
+         "selected" : false
+      }, {
+         "count" : 22,
+         "name" : "Саксии и подложки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002011001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002011001"
+         },
+         "selected" : false
+      }, {
+         "count" : 22,
+         "name" : "Електропреносими инструменти",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006003"
+         },
+         "selected" : false
+      }, {
+         "count" : 22,
+         "name" : "Тапети",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007015"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007015"
+         },
+         "selected" : false
+      }, {
+         "count" : 21,
+         "name" : "Килими тип Шаги",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:008006005"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A008006005"
+         },
+         "selected" : false
+      }, {
+         "count" : 21,
+         "name" : "Железария",
+         "query" : {
+            "query" : {
+               "value" : ":relevance"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance"
+         },
+         "selected" : true
+      }, {
+         "count" : 21,
+         "name" : "Строителна химия",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011010"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011010"
+         },
+         "selected" : false
+      }, {
+         "count" : 20,
+         "name" : "LED крушки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004009001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004009001"
+         },
+         "selected" : false
+      }, {
+         "count" : 19,
+         "name" : "Водоразтворими бои",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:003002002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A003002002"
+         },
+         "selected" : false
+      }, {
+         "count" : 19,
+         "name" : "Разклонители и удължители",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009003"
+         },
+         "selected" : false
+      }, {
+         "count" : 18,
+         "name" : "Гардероби",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007006001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007006001"
+         },
+         "selected" : false
+      }, {
+         "count" : 17,
+         "name" : "Растителност /Външна/",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002009"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002009"
+         },
+         "selected" : false
+      }, {
+         "count" : 17,
+         "name" : "Арт килими",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:008006003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A008006003"
+         },
+         "selected" : false
+      }, {
+         "count" : 17,
+         "name" : "Електрически контакти",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009002002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009002002"
+         },
+         "selected" : false
+      }, {
+         "count" : 16,
+         "name" : "Смесители за мивка",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001007003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001007003"
+         },
+         "selected" : false
+      }, {
+         "count" : 16,
+         "name" : "Огради, мрежи, парници",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002018"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002018"
+         },
+         "selected" : false
+      }, {
+         "count" : 16,
+         "name" : "Интериорни /декоративни/ мазилки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:003001006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A003001006"
+         },
+         "selected" : false
+      }, {
+         "count" : 16,
+         "name" : "Бои специално приложение",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:003008"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A003008"
+         },
+         "selected" : false
+      }, {
+         "count" : 16,
+         "name" : "Отопление на дърва",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005003"
+         },
+         "selected" : false
+      }, {
+         "count" : 16,
+         "name" : "Коркови тапети и плоскости",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007015004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007015004"
+         },
+         "selected" : false
+      }, {
+         "count" : 16,
+         "name" : "Рамки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009002006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009002006"
+         },
+         "selected" : false
+      }, {
+         "count" : 15,
+         "name" : "Семена, тревни смески",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002020"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002020"
+         },
+         "selected" : false
+      }, {
+         "count" : 15,
+         "name" : "Тревни смески",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002020004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002020004"
+         },
+         "selected" : false
+      }, {
+         "count" : 15,
+         "name" : "Предпазители",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009004011"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009004011"
+         },
+         "selected" : false
+      }, {
+         "count" : 15,
+         "name" : "Аксесоари за закрепване на кабели",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009004015"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009004015"
+         },
+         "selected" : false
+      }, {
+         "count" : 14,
+         "name" : "Столове",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007006020"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007006020"
+         },
+         "selected" : false
+      }, {
+         "count" : 14,
+         "name" : "Ламиниран паркет",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:008001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A008001"
+         },
+         "selected" : false
+      }, {
+         "count" : 13,
+         "name" : "Разклонители",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009003001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009003001"
+         },
+         "selected" : false
+      }, {
+         "count" : 13,
+         "name" : "Кабелни обувки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009004018"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009004018"
+         },
+         "selected" : false
+      }, {
+         "count" : 12,
+         "name" : "Душове",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001010"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001010"
+         },
+         "selected" : false
+      }, {
+         "count" : 12,
+         "name" : "Бои за ръжда",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:003008002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A003008002"
+         },
+         "selected" : false
+      }, {
+         "count" : 12,
+         "name" : "Винтоверти",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006003013"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006003013"
+         },
+         "selected" : false
+      }, {
+         "count" : 11,
+         "name" : "Бял латекс",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:003001001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A003001001"
+         },
+         "selected" : false
+      }, {
+         "count" : 11,
+         "name" : "Пердета,завеси и дамаски на линеен метър",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007007006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007007006"
+         },
+         "selected" : false
+      }, {
+         "count" : 11,
+         "name" : "Полиуретани",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011010002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011010002"
+         },
+         "selected" : false
+      }, {
+         "count" : 11,
+         "name" : "Монтажни лепила",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011013004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011013004"
+         },
+         "selected" : false
+      }, {
+         "count" : 10,
+         "name" : "Долен шкаф",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001003001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001003001"
+         },
+         "selected" : false
+      }, {
+         "count" : 10,
+         "name" : "Бойлери",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001005"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001005"
+         },
+         "selected" : false
+      }, {
+         "count" : 10,
+         "name" : "Свободно стоящи конвектори",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005001008"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005001008"
+         },
+         "selected" : false
+      }, {
+         "count" : 10,
+         "name" : "Чистачки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006008004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006008004"
+         },
+         "selected" : false
+      }, {
+         "count" : 10,
+         "name" : "Измервателни уреди и инструменти",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006011"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006011"
+         },
+         "selected" : false
+      }, {
+         "count" : 10,
+         "name" : "Корнизи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007004"
+         },
+         "selected" : false
+      }, {
+         "count" : 10,
+         "name" : "Матраци и подматрачни рамки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007006026"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007006026"
+         },
+         "selected" : false
+      }, {
+         "count" : 10,
+         "name" : "Стенни декоративни облицовки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007014"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007014"
+         },
+         "selected" : false
+      }, {
+         "count" : 9,
+         "name" : "Почви и торове /Почвопокриване/",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002012"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002012"
+         },
+         "selected" : false
+      }, {
+         "count" : 9,
+         "name" : "Оградни пана и системи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002018006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002018006"
+         },
+         "selected" : false
+      }, {
+         "count" : 9,
+         "name" : "Нивелири и мастари",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006011009"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006011009"
+         },
+         "selected" : false
+      }, {
+         "count" : 9,
+         "name" : "Обков за врати и прозорци",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:010006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A010006"
+         },
+         "selected" : false
+      }, {
+         "count" : 8,
+         "name" : "Силикони",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001001009"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001001009"
+         },
+         "selected" : false
+      }, {
+         "count" : 8,
+         "name" : "Обемни",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001005001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001005001"
+         },
+         "selected" : false
+      }, {
+         "count" : 8,
+         "name" : "Душ кабини",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001008"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001008"
+         },
+         "selected" : false
+      }, {
+         "count" : 8,
+         "name" : "Душ системи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001010005"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001010005"
+         },
+         "selected" : false
+      }, {
+         "count" : 8,
+         "name" : "Плодни дървета и храсти",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002009005"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002009005"
+         },
+         "selected" : false
+      }, {
+         "count" : 8,
+         "name" : "LED плафони",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004012003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004012003"
+         },
+         "selected" : false
+      }, {
+         "count" : 8,
+         "name" : "Стенни конвектори",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005001002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005001002"
+         },
+         "selected" : false
+      }, {
+         "count" : 8,
+         "name" : "Домашни потреби",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007009"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007009"
+         },
+         "selected" : false
+      }, {
+         "count" : 8,
+         "name" : "Секундни лепила",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011013006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011013006"
+         },
+         "selected" : false
+      }, {
+         "count" : 7,
+         "name" : "Огледала за баня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001003002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001003002"
+         },
+         "selected" : false
+      }, {
+         "count" : 7,
+         "name" : "Горен шкаф",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001003003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001003003"
+         },
+         "selected" : false
+      }, {
+         "count" : 7,
+         "name" : "Санитария",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001006"
+         },
+         "selected" : false
+      }, {
+         "count" : 7,
+         "name" : "Фрези, мотокултиватори",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002001002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002001002"
+         },
+         "selected" : false
+      }, {
+         "count" : 7,
+         "name" : "LED ленти и аксесоари",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004012006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004012006"
+         },
+         "selected" : false
+      }, {
+         "count" : 7,
+         "name" : "ПВЦ шини",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007004005"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007004005"
+         },
+         "selected" : false
+      }, {
+         "count" : 7,
+         "name" : "Мебели за антре",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007006016"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007006016"
+         },
+         "selected" : false
+      }, {
+         "count" : 7,
+         "name" : "Маси",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007006021"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007006021"
+         },
+         "selected" : false
+      }, {
+         "count" : 7,
+         "name" : "Почистващи препарати",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007016"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007016"
+         },
+         "selected" : false
+      }, {
+         "count" : 7,
+         "name" : "Стелажи и шкафове",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:010008"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A010008"
+         },
+         "selected" : false
+      }, {
+         "count" : 7,
+         "name" : "Метални стелажи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:010008001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A010008001"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "ВиК",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001002"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "Смесители за душ",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001007001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001007001"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "Борба с вредители /Агроаптека,пръскачки/",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002006"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "Рози",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002009009"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002009009"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "Покривала",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002018003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002018003"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "Настолни лампи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004001"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "Настолни лампи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004001002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004001002"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "Спотове",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004005"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004005"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "Спотове",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004005002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004005002"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "LED полилеи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004012004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004012004"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "Вентилаторни печки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005001001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005001001"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "Камини на дърва свободностоящи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005003004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005003004"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "Почистващи инструменти",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006004"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "Технически спрейове",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006008003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006008003"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "Врати",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007005"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007005"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "ПВЦ тапети",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007015001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007015001"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "Аксесоари за почистване",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007016002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007016002"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "Мокети",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:008007"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A008007"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "Апартаментни табла",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009004002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009004002"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "Специализирани лепила",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011013003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011013003"
+         },
+         "selected" : false
+      }, {
+         "count" : 6,
+         "name" : "Разпродажба – Двор и градина",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:sale-gradina"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3Asale-gradina"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "Подови сифони и аксесоари",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001002008"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001002008"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "Моноблок тоалетни",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001006008"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001006008"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "Листосъбирачи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002001006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002001006"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "Защита от гризачи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002006001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002006001"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "Полилеи и пендели",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004004"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "Градинско осветление",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004007"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004007"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "Декоративни крушки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004009002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004009002"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "Отопление за баня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005002"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "Камини на дърва за вграждане",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005003001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005003001"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "Ръчни инструменти",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006002"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "Гуми",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006008009"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006008009"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "Акумулатори и зарядни за акумулатори",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006008010"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006008010"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "Скринове",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007006019"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007006019"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "Тавански простори и аксесоари",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007009003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007009003"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "ПВЦ ламперия",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007014001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007014001"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "Декоративни пана",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007014006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007014006"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "Изтривалки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:008008"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A008008"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "Сухи строителни смеси",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011002"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "Полиуретанова пяна",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011010001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011010001"
+         },
+         "selected" : false
+      }, {
+         "count" : 5,
+         "name" : "Пистолети за силикон",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011010004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011010004"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Смесители за кухня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001007002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001007002"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Душ кабини",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001008001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001008001"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Паравани",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001008002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001008002"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Душ комплекти, слушалки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001010001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001010001"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Електрически триони",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002001009"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002001009"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Спрей бои",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:003002003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A003002003"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Бои за керемиди и улуци",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:003008005"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A003008005"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Пендели",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004004001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004004001"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Лампи за градина",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004007004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004007004"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Техническо осветление",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004011"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004011"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Осветление за кухня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004011003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004011003"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "LED аплици",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004012001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004012001"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Кварцово и инфрачервено отопление",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005001006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005001006"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Антифриз",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006008007"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006008007"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Течност за чистачки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006008015"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006008015"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Големи (настолни) инструменти",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006012"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006012"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Врати тип хармоника",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007005003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007005003"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Шалтета и завивки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007007001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007007001"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Декоративни възглавници",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007007002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007007002"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Одеяла",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007007009"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007007009"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Килими с геометрични фигури",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:008006004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A008006004"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Димери",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009002003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009002003"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Розетки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009002004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009002004"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Патрони",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:010006002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A010006002"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Автомати за врати",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:010006008"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A010006008"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Сигурност",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:010010"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A010010"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Изолация",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011004"
+         },
+         "selected" : false
+      }, {
+         "count" : 4,
+         "name" : "Хидроизолация",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011004007"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011004007"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Теракот",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001001002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001001002"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Градински инструменти /ръчни/",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002002"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Почви",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002012001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002012001"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Лири и сушилки за баня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005002002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005002002"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Аксесоари за камини",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005003002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005003002"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Отопление на газ",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005004"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Маркиращи инструменти",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006002019"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006002019"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Къртачи, перфоратори",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006003004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006003004"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Прахосмукачки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006004002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006004002"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Автомобилни крушки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006008005"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006008005"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Таванни плочи и профили",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007001"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Декоративни елементи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007001012"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007001012"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Метални корнизи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007004003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007004003"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Комплекти маси и столове",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007006022"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007006022"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Макари",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009003003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009003003"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Сейфове",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:010010001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A010010001"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Стълби и скелета",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011006"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Строителни стълби",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011006002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011006002"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Разпродажба Баня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:sale-bathroom"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3Asale-bathroom"
+         },
+         "selected" : false
+      }, {
+         "count" : 3,
+         "name" : "Разпродажба на Баня и Декорация",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:sale-bathroom-decoration"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3Asale-bathroom-decoration"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Облицовъчни",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001001004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001001004"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Комплект шкаф за баня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001003004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001003004"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Водонагреватели",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001005004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001005004"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Структури за вграждане",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001006009"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001006009"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Отопление и вентилация за баня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001009"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001009"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Вентилатори за баня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001009001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001009001"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Храсторези, ножици за трева",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002001008"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002001008"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Пръскачки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002001014"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002001014"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Винарство, изба, консервиране",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002004"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Гроздомелачки и преси",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002004001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002004001"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Иглолистни растения",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002009007"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002009007"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Цветарници",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002011005"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002011005"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Мулч",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002012008"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002012008"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Температуроустойчиви бои",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:003002004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A003002004"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Луни и панели за вграждане",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004006"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Луни",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004006003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004006003"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Осветление за баня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004008"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004008"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Осветителни тела за баня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004008002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004008002"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Печки за баня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005002001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005002001"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Ъглошлайфи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006003002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006003002"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Компресори и пневматични инструменти",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006005"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006005"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Компресори",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006005001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006005001"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Сезонни артикули",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006008024"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006008024"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Металообработващи инструменти",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006012001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006012001"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Бетонобъркачки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006012003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006012003"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Врати за баня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007005001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007005001"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Възглавници за спане",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007007008"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007007008"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Сушилници за дрехи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007009002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007009002"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Кухни",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007017"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007017"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Балатуми",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:008010"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A008010"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Винилови настилки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:008012"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A008012"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Удължители",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009003002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009003002"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "ТВ и аудио аксесоари",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009008"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009008"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Стойки за телевизори",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009008010"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009008010"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Фенери, работни лампи, прожектори",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009009"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009009"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Работни лампи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009009002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009009002"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Лепила за плочки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011002014"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011002014"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Декоративни мазилки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011002018"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011002018"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Универсални лепила",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011013001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011013001"
+         },
+         "selected" : false
+      }, {
+         "count" : 2,
+         "name" : "Лепила за тапети",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011013007"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011013007"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Сифони за мивки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001002003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001002003"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Аксесоари за баня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001004"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Кошчета за баня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001004002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001004002"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Смесители и душове за вграждане",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:001007005"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A001007005"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Моторни триони",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002001001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002001001"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Аератори",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002001007"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002001007"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Свредели",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002001012"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002001012"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Клонотрошачи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002001015"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002001015"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Гребла",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002002003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002002003"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Ножици",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002002008"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002002008"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Кошове, контейнери за отпадъци",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002002016"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002002016"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Защита от насекоми",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002006002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002006002"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Декоративни храсти",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002009002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002009002"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Растителност /Вътрешна/",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002010"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002010"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Стайни цъфтящи растения",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002010001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002010001"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Торове универсални",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002012002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002012002"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Торове за трева",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002012003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002012003"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Торове за храсти и иглолистни",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002012005"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002012005"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Минерали",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002012009"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002012009"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Барбекюта",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002016"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002016"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Разпалки и препарати",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002016005"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002016005"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Оранжерии",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:002018002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A002018002"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Латекс за баня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:003001003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A003001003"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Лак за камък",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:003003004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A003003004"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Полилеи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004004002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004004002"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Соларни лампи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004007001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004007001"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Крушки със специално предназначение",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004009005"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004009005"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Плафони",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004010"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004010"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Плафони",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:004010002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A004010002"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Маслени радиатори",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005001003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005001003"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Калорифери",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005001005"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005001005"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Печки на дърва",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005003003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005003003"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Прахосмукачки за пепел",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005003006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005003006"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Газови печки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005004001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005004001"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Газови калорифери",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005004002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005004002"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Газови отоплители за градина и тераса",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:005004003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A005004003"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Ножове и ножици",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006002004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006002004"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Менгемета",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006002012"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006002012"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Бормашини",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006003001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006003001"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Електрожени",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006003006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006003006"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Шлайфмашини, полирмашини",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006003007"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006003007"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Инструменти за боядисване",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006003012"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006003012"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Миксери за бои и разтвори",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006003014"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006003014"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Водоструйки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006004001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006004001"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Парочистачки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006004003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006004003"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Консуматив за водоструйки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006004005"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006004005"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Аварийни захранвания/инвертори/ups",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006006"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Генератори",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006006001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006006001"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Крикове",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006008008"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006008008"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Стелки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006008011"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006008011"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Добавки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006008012"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006008012"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Автокомплекти и оборудване",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006008017"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006008017"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Оборудване за работилници и сервизи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006009"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006009"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Модулни системи",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006009007"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006009007"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Лазерни нивелири",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:006011002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A006011002"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Шкаф за обувки",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007006012"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007006012"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Легла и нощни шкафчета",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007006015"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007006015"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Дъски и аксесоари за гладене",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007009004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007009004"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Инсектициди",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007016012"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007016012"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Аспиратори за кухня",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007017007"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007017007"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Блок кухни",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:007017010"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A007017010"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Адаптори",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009003004"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009003004"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Щепсели и щекери",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009004007"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009004007"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Защита на дома",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009006"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Звънци",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:009006002"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A009006002"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Брави за врати и прозорци",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:010006001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A010006001"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Пощенски кутии",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:010010006"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A010010006"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Опаковане и преместване",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:010013"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A010013"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Опаковки, стреч и аерофолио",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:010013003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A010013003"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Цимент",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011002001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011002001"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Строителни принадлежности",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011003"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011003"
+         },
+         "selected" : false
+      }, {
+         "count" : 1,
+         "name" : "Платформени колички",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:category:011003001"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3Acategory%3A011003001"
+         },
+         "selected" : false
+      } ],
+      "visible" : true
+   }, {
+      "category" : false,
+      "code" : "availableInStores",
+      "multiSelect" : true,
+      "name" : "магазин",
+      "priority" : 2147483642,
+      "values" : [ {
+         "count" : 21,
+         "name" : "Благоевград",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:availableInStores:blagoevgrad"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3AavailableInStores%3Ablagoevgrad"
+         },
+         "selected" : false
+      }, {
+         "count" : 21,
+         "name" : "София Ботевградско Шосе",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:availableInStores:botevgradsko-sofia"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3AavailableInStores%3Abotevgradsko-sofia"
+         },
+         "selected" : false
+      }, {
+         "count" : 21,
+         "name" : "Бургас",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:availableInStores:bourgas"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3AavailableInStores%3Abourgas"
+         },
+         "selected" : false
+      }, {
+         "count" : 21,
+         "name" : "Добрич",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:availableInStores:dobrich"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3AavailableInStores%3Adobrich"
+         },
+         "selected" : false
+      }, {
+         "count" : 21,
+         "name" : "Хасково",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:availableInStores:haskovo"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3AavailableInStores%3Ahaskovo"
+         },
+         "selected" : false
+      }, {
+         "count" : 21,
+         "name" : "София Люлин",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:availableInStores:lyulin-sofia"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3AavailableInStores%3Alyulin-sofia"
+         },
+         "selected" : false
+      }, {
+         "count" : 21,
+         "name" : "София Младост",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:availableInStores:mladost-sofia"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3AavailableInStores%3Amladost-sofia"
+         },
+         "selected" : false
+      }, {
+         "count" : 21,
+         "name" : "Перник",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:availableInStores:pernik"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3AavailableInStores%3Apernik"
+         },
+         "selected" : false
+      }, {
+         "count" : 21,
+         "name" : "Плевен",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:availableInStores:pleven"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3AavailableInStores%3Apleven"
+         },
+         "selected" : false
+      }, {
+         "count" : 21,
+         "name" : "Пловдив",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:availableInStores:plovdiv-1"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3AavailableInStores%3Aplovdiv-1"
+         },
+         "selected" : false
+      }, {
+         "count" : 21,
+         "name" : "София Ринг Мол",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:availableInStores:ring-mall-sofia"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3AavailableInStores%3Aring-mall-sofia"
+         },
+         "selected" : false
+      }, {
+         "count" : 21,
+         "name" : "Русе",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:availableInStores:ruse"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3AavailableInStores%3Aruse"
+         },
+         "selected" : false
+      }, {
+         "count" : 21,
+         "name" : "Варна",
+         "query" : {
+            "query" : {
+               "value" : ":relevance:category:010:availableInStores:varna"
+            },
+            "url" : "/vsichki-produkti-v-broshurata/c/allproducts?q=%3Arelevance%3Acategory%3A010%3AavailableInStores%3Avarna"
+         },
+         "selected" : false
+      } ],
+      "visible" : true
+   } ],
+   "freeTextSearch" : "",
+   "pagination" : {
+      "currentPage" : 0,
+      "pageSize" : 100,
+      "sort" : "relevance",
+      "totalPages" : 1,
+      "totalResults" : 21
+   },
+   "products" : [ {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "badges" : [ {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      }, {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      } ],
+      "code" : "920908",
+      "configurable" : false,
+      "description" : "<p>Пощенска кутия с метална ключалка и комплект 2 бр ключове.&nbsp;</p>\n<p>&bull; Ширина: 20м<br />&bull; Височина: 30см<br />&bull; Дъбочина: 8см<br />&bull; Материал: пластмаса</p>",
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDE4MDh8aW1hZ2UvanBlZ3xjSEp2WkhWamRITXZhR1ZpTDJoaU5TODRPRFUxTlRFeU9EYzFNRE00TG1wd1p3fGQ2M2EyYzQ3NDg0YTUxZjRmYTUxODQzMmUxZjY3ODFjNzljZTY5ODU3MWIyMWU5N2Q2NGE5OWEwMThiZDZlYTc"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDY1NzN8aW1hZ2UvanBlZ3xjSEp2WkhWamRITXZhR0poTDJnd05DODRPRFUxTlRFek1UTTNNVGd5TG1wd1p3fDdmMGI5OGNmMDQxNWQ3YzdlZWI4MmMwOGEzYzFmNDcwMmExYTJhYzg5M2FkM2RkNjJmMzYyNjY1MzgyZDljNzI"
+      } ],
+      "name" : "ПОЩЕНСКА КУТИЯ МАРАБУ АТРА",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "10,99  €",
+         "priceType" : "BUY",
+         "value" : 10.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 57,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "12,78  €",
+         "priceType" : "STRIKE",
+         "value" : 12.78
+      },
+      "unit" : "БР",
+      "url" : "/poschenska-kutiya-marabu-atra/p/920908"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "badges" : [ {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      }, {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      } ],
+      "code" : "1019256",
+      "configurable" : false,
+      "description" : "<p class=\"\" data-start=\"0\" data-end=\"436\">Алуминиевият куфар с органайзер е стилен и практичен аксесоар, предназначен за транспортиране и съхранение на вещи, предмети и документи. Изработен от качествени материали, куфарът предлага изключителна издръжливост и защита от удари, надрасквания и корозия, като същевременно е удобен за пренасяне.&nbsp;Вътрешността на куфара е снабдена с&nbsp;отделни прегради за лесна организация и удобство при използване. Благодарение на подсилените ъгли и здравите панти, куфарът е стабилен и издръжлив. С възможност за заключване.</p>\n<p class=\"\" data-start=\"884\" data-end=\"1334\">&nbsp;</p>",
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDE1MzJ8aW1hZ2UvanBlZ3xhRGxrTDJoa015ODVNRGsyT1RVeU1EZzJOVFU0fDNkMDM5MGUwOWUwMDQxNmE3OGYwZTQ0ZTU3ZGIxNjBkNDA5OWRjYWRmZDdlNjZiODRiY2M4YzY1OTMwZDQ4ZWY"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDYyMzZ8aW1hZ2UvanBlZ3xhREl4TDJnNE5TODVNRGsyT1RVeE9EZzVPVFV3fDdjOTg4ZGEyZmUyNzZjODQ2MTE0MzE4ZjM2MDUwMjhkMWEzZjExZTQ1NjBkNjYyNjhmN2JlMzI1MDIwNWQ4MGI"
+      } ],
+      "name" : "АЛУМИНИЕВ КУФАР 33X21X9СМ МАТ-33",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "15,99  €",
+         "priceType" : "BUY",
+         "value" : 15.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-15%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 65,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "18,99  €",
+         "priceType" : "STRIKE",
+         "value" : 18.99
+      },
+      "unit" : "БР",
+      "url" : "/aluminiev-kufar-xxsm-mat/p/1019256"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "badges" : [ {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      }, {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      } ],
+      "code" : "1019257",
+      "configurable" : false,
+      "description" : "<p class=\"\" data-start=\"0\" data-end=\"436\">Алуминиевият куфар с органайзер е стилен и практичен аксесоар, предназначен за транспортиране и съхранение на вещи, предмети и документи. Изработен от качествени материали, куфарът предлага изключителна издръжливост и защита от удари, надрасквания и корозия, като същевременно е удобен за пренасяне.&nbsp;Вътрешността на куфара е снабдена с&nbsp;отделни прегради за лесна организация и удобство при използване. Благодарение на подсилените ъгли и здравите панти, куфарът е стабилен и издръжлив. С възможност за заключване.</p>\n<p class=\"\" data-start=\"884\" data-end=\"1334\">&nbsp;</p>",
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDE1MzJ8aW1hZ2UvanBlZ3xhRGM1TDJoak15ODVNRGsyT1RVek1EQTBNRFl5fDIzYzE5ZGYxMThhZGM5YjhiOTY3ZjM3OWRkNzcyZmM4NDFiNDNmOTg1OTdjZDA1NGY3ZmRiOTY3ZDViMDJhNTQ"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDYyMzZ8aW1hZ2UvanBlZ3xhREJoTDJobFpTODVNRGsyT1RVeU9EQTNORFUwfDdhM2RjOTNiOGM0NTgwY2Y5ZjYxZDYyNGE0OGFhYTU2NjViNDAxOTBlZGI1MDkyYWJjYTI5NjQ4ZDA3N2U0N2Y"
+      } ],
+      "name" : "АЛУМИНИЕВ КУФАР 38X26X12СМ MAT-38",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "16,99  €",
+         "priceType" : "BUY",
+         "value" : 16.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-15%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 25,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "19,99  €",
+         "priceType" : "STRIKE",
+         "value" : 19.99
+      },
+      "unit" : "БР",
+      "url" : "/aluminiev-kufar-xxsm-mat/p/1019257"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "badges" : [ {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      }, {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      } ],
+      "code" : "1037341",
+      "configurable" : false,
+      "description" : "<p><strong>АЛУМИНИЕВ КУФАР NEXTOOL МАТ-46</strong></p>\n<p>Размер 46х33х16см</p>",
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDE3Nzl8aW1hZ2UvanBlZ3xhR0ZtTDJoaE1TODVPRGd3TXpBME9UYzFPVEF5fDQ1ZWEzZDgxMmY5YmMzYmY3OTYwNmI1YjhjZDlhMmNiZTg5ZTJjOTYzZjQ0MGQ2ODBhMmEwYTc0YjE0NDMxZDU"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDk4NTl8aW1hZ2UvanBlZ3xhR1JtTDJnNVlTODVPRGd3TXpBME56YzVNamswfGNkMzk0ZDczOGJkZGUxYjFiZDM1Y2ExZGY2NzJlZGM5NDQyNmQ0NTllZWE2NmQ3NTBlNWNiZmIyZTAyNzZkZjA"
+      } ],
+      "name" : "АЛУМИНИЕВ КУФАР 46Х33Х16СМ МАТ-46",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "19,99  €",
+         "priceType" : "BUY",
+         "value" : 19.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-20%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 63,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "24,99  €",
+         "priceType" : "STRIKE",
+         "value" : 24.99
+      },
+      "unit" : "БР",
+      "url" : "/aluminiev-kufar-hhsm-mat/p/1037341"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "badges" : [ {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      }, {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      } ],
+      "code" : "1001119",
+      "configurable" : false,
+      "description" : "<p>Метален безболтов стелаж с пдч рафтове.<br /> Лесен и бърз монтаж, безпроблемно преаранжиране във всеки момент.<br /> Приложение: за складови помещения, промишлени пространства<br /> /мазета,тавани,балкони,автосервизи/,за съхранение на стоки от промишлен<br /> или битов характер.<br /> 4 рафта с издръжливост до 300 кг всеки.</p><p>&bull; Ширина: 120 см</p><p>&bull; Височина: 192 см</p><p>&bull; Дълбочина: 50 см</p><p>&bull; Цвят: Сив</p>",
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDE3MTB8aW1hZ2UvanBlZ3xjSEp2WkhWamRITXZhREpqTDJnd05DOW9NREF2T0RnNE9UY3lNVFk0TXprNU9DNXFjR2N8NDA3MDJkNzZjYTExZTEyMDRhNzJlMDMyZTEyZTk4M2EzOGIxYzVjYWViMjg5MzQ4MmU5NDFkMmJhZmI3ZTdiMw"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDY3NzZ8aW1hZ2UvanBlZ3xjSEp2WkhWamRITXZhR1ZpTDJneVlTOW9NREF2T0RnNE9UY3lNVGswTmpFME1pNXFjR2N8NjViOTcwZTc3OTM3NzJkNzk0ODJiMmE1YTI4NzgyZjA4NmI2ZWQ5MjY1NTRjYzMzNzYwYTE4NjdkM2I1YjNiNA"
+      } ],
+      "name" : "МЕТАЛЕН СТЕЛАЖ 192Х120Х50СМ 4Х300КГ",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "49,99  €",
+         "priceType" : "BUY",
+         "value" : 49.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-18%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 114,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "61,35  €",
+         "priceType" : "STRIKE",
+         "value" : 61.35
+      },
+      "unit" : "БР",
+      "url" : "/metalen-stelazh-hhsm-hkg/p/1001119"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "badges" : [ {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      }, {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      } ],
+      "code" : "1059339",
+      "configurable" : false,
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDE1MTV8aW1hZ2UvanBlZ3xhR0kwTDJneU15OHhNRE0yTmpnd056WXpPREEwTmd8ZTExNzQ3YmI4NTBjYjdjY2Y3YzZjMzdkZmVkZTk4OWM3NjRjYTQwNjk4MDFiMTQ5ZTY3NWRjZTRlMjEzYTEzYg&v=5"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDUzMjV8aW1hZ2UvanBlZ3xhR1kzTDJneFl5OHhNRE0yTmpnd056UTBNVFF6T0F8NmQyZTI3ZjRlZmMwMWJmNjAzMDRlYTVmZTRlOTVmYzEyODFmNTA0MTY2ZjhmZTRiODc5NGIwOGEwZWU5NDlkMA&v=5"
+      } ],
+      "name" : "ПЛАТФОРМА РЕГУЛИРУЕМА 500-700ММ 200КГ",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "12,99  €",
+         "priceType" : "BUY",
+         "value" : 12.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-18%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 123,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "15,99  €",
+         "priceType" : "STRIKE",
+         "value" : 15.99
+      },
+      "unit" : "БР",
+      "url" : "/platforma-reguliruema-mm-kg/p/1059339"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "badges" : [ {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      }, {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      } ],
+      "code" : "900148",
+      "configurable" : false,
+      "description" : "<p>Метален стелаж с 4 рафта и товароносимост на рафт - 80 кг. Конструкцията е с болтова връзка, което позволява регулиране на нивата според размерите на съхраняваните продукти. Металният стелаж е практично и удобно решение за организация и съхранение на различни принадлежности и предмети. Металната конструкция може да бъде разположена на различни места - складове, магазини, тераси, мазета и тавани.</p>\n<p>&bull; Ширина: 90 см</p>\n<p>&bull; Височина: 178 см</p>\n<p>&bull; Дълбочина: 40 см</p>\n<p>&bull; Цвят: Бял</p>\n<p>&bull; Болтов монтаж</p>",
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDIxNzd8aW1hZ2UvanBlZ3xjSEp2WkhWamRITXZhR1F4TDJoall5ODRPREV3TlRZME1qSXpNREEyTG1wd1p3fGExNTA3OTMxMDhjNjgxY2E4MmQyZGZhMWNjY2M4Yzc4YTA0MTdjZjA3YmZiMmFhMGZjYzRhNGEzMThlZTgyMmU"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDEwNTk2fGltYWdlL2pwZWd8Y0hKdlpIVmpkSE12YURJeUwyaGxPUzg0T0RFd05UWTBNelUwTURjNExtcHdad3w5YWI1ODdhYjkzZDViYzQ5Yjk1MjlhZmY3Njk0ZWFjZTU1YzJlZWE3NzM4MDA5ZjVkNjUwZmY2OTIzYjU3NzFj"
+      } ],
+      "name" : "МЕТАЛЕН СТЕЛАЖ 178Х90Х40СМ 4Х80КГ БЯЛ",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "54,99  €",
+         "priceType" : "BUY",
+         "value" : 54.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 225,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "61,35  €",
+         "priceType" : "STRIKE",
+         "value" : 61.35
+      },
+      "unit" : "БР",
+      "url" : "/metalen-stelazh-hhsm-hkg-byal/p/900148"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "badges" : [ {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      }, {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      } ],
+      "code" : "1058201",
+      "configurable" : false,
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDIwODR8aW1hZ2UvanBlZ3xhRE14TDJnME55OHhNRE00TkRnM01qYzJOelV4T0F8OGQ1YmExMjc2M2M1OTNlN2QxYzY3ZWM1MTMyODZhMzM1MmMwY2FmYzhlYTc0OTMyOTBlMTJiYmM1NzcxYzYyZA&v=5"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDgyNjF8aW1hZ2UvanBlZ3xhR001TDJnME15OHhNRE00TkRnM01qWTJPVEl4TkF8NWEyZjQ0YmNhNDJlOTU3YWVmNWZlMzk1YzBiOTg2YjYwMjgwMDgzNTgyZDk0NWU4NmIzMzNkYTMxZDU4M2NlZg&v=5"
+      } ],
+      "name" : "ПАТРОН ABUS 30/30 DIN",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "24,99  €",
+         "priceType" : "BUY",
+         "value" : 24.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-26%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 94,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "33,99  €",
+         "priceType" : "STRIKE",
+         "value" : 33.99
+      },
+      "unit" : "БР",
+      "url" : "/patron-abus-din/p/1058201"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "averageRating" : 3.6666666666666665,
+      "badges" : [ {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      }, {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      } ],
+      "code" : "1001118",
+      "configurable" : false,
+      "description" : "<p>Метален безболтов стелаж с пдч рафтове.<br /> Лесен и бърз монтаж, безпроблемно преаранжиране във всеки момент.<br /> Приложение: за складови помещения, промишлени пространства<br /> /мазета,тавани,балкони,автосервизи/,за съхранение на стоки от промишлен<br /> или битов характер.<br /> 4 рафта с издръжливост до 300 кг всеки.</p><p>&bull; Ширина: 160 см</p><p>&bull; Височина: 168 см</p><p>&bull; Дълбочина: 60 см</p><p>&bull; Цвят: Сив</p>",
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDE4NjR8aW1hZ2UvanBlZ3xjSEp2WkhWamRITXZhR1JsTDJnMFpDODVNREExT0RVeU16WXdOek0wTG1wd1p3fDZhYzZjMGJkMTU3MmU5M2M4OWU1ZDQ1YTk3NjY0MzA5ZGEyODE5ZWJkYTQzMzc4ZjRlODg4YTRmMTg5MjhhZjI"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDc4OTd8aW1hZ2UvanBlZ3xjSEp2WkhWamRITXZhR1E1TDJnME15ODVNREExT0RVeU5Ea3hPREEyTG1wd1p3fDZkZmI3N2FjYWVhZWEyMmY1ZTE2YTM5Yjc2ODg5MWMwNGZhNjc5NTRiZjI0MzdlNTZiOGY4ZTlhNDA2MWFjOGQ"
+      } ],
+      "name" : "МЕТАЛЕН СТЕЛАЖ 168Х160Х60СМ 4Х300КГ",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "59,99  €",
+         "priceType" : "BUY",
+         "value" : 59.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-16%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 118,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "71,58  €",
+         "priceType" : "STRIKE",
+         "value" : 71.58
+      },
+      "unit" : "БР",
+      "url" : "/metalen-stelazh-hhsm-hkg/p/1001118"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "badges" : [ {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      }, {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      } ],
+      "code" : "1018798",
+      "configurable" : false,
+      "description" : "<p>Металният стелаж е практично и надеждно решение за съхранение в гаражи, складове, мазета, работилници или дома. Със своята стабилна конструкция и устойчив дизайн, той е подходящ за подреждане на инструменти, материали, кутии и други предмети с различна големина и тегло.&nbsp; Конструкцията на стелажа е проектирана с внимание към здравината и практичността. Стълбовете са изработени от поцинкован (галванизиран) метал с L-профил 30х30 мм, който гарантира отлична устойчивост на корозия и влага &ndash; идеален за използване както на закрито, така и в по-влажни помещения като мазета или гаражи. Рафтовата конструкция се състои от перфорирани метални профили, които позволяват свободно регулиране на височината на всяко ниво. Това улеснява персонализирането на разстоянието между рафтовете според вида и размера на съхраняваните предмети.&nbsp;Монтажът е бърз и лесен, без необходимост от специализирани инструменти.&nbsp;Със своята здрава конструкция, регулируеми рафтове и компактни размери, този метален стелаж предлага практично, надеждно и универсално решение за организиране на различни пространства.</p>",
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDE5MDJ8aW1hZ2UvanBlZ3xhR1JoTDJneVlpODVNRGcwTURFMk1EazVNelU0fGI3ZTcyNGU2NjlhNGRlNGUwMDY4OGE1YWI0YzBkYzljMTc4OGI0ZDYyOThkNjdiZmUwNDE1N2Q5MWIwOTExY2Y"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDcxMjF8aW1hZ2UvanBlZ3xhR1l6TDJnM055ODVNRGcwTURFMU9UQXlOelV3fDFjNTU0NDQ1ZmYxOGFlMTg3ODU5Yzk2M2FjYTdmMzgzNmI2MWVhODUyMTlkN2UyYzZmYzhmMGY0MjViNWZmNGM"
+      } ],
+      "name" : "МЕТАЛЕН СТЕЛАЖ 172Х75Х30СМ 4 РАФТА 100КГ",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "14,99  €",
+         "priceType" : "BUY",
+         "value" : 14.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-26%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 717,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "20,45  €",
+         "priceType" : "STRIKE",
+         "value" : 20.45
+      },
+      "unit" : "БР",
+      "url" : "/metalen-stelazh-hhsm-rafta-kg/p/1018798"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "badges" : [ {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      }, {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      } ],
+      "code" : "1059275",
+      "configurable" : false,
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDE5NDl8aW1hZ2UvanBlZ3xhRGt3TDJoa1ppOHhNRE0yTmpjNU9UYzNNemN5Tmd8NmQ5NWI3MTgwNGFmODI2MTRmOGFkYjU2Y2UzNTc2YTE1ZGQ1YjA3MWFhZGQ5ZTljYzU3NjE1MTUwZWRiYTYyYw&v=4"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDg0NDh8aW1hZ2UvanBlZ3xhRFl3TDJobE5pOHhNRE0yTmpjNU9UVTNOekV4T0F8NmQxZjE4NDE3Zjg0MWNlNDdiMjA3MWIxZDRmNWIyZDk1ZDZlODlmZDMwYTljZmM5M2IxMGZhYjkyZTRjZGM5OQ&v=4"
+      } ],
+      "name" : "МЕТАЛЕН СТЕЛАЖ 220Х100Х50СМ 6Х175КГ",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "39,99  €",
+         "priceType" : "BUY",
+         "value" : 39.99
+      },
+      "productStatus" : "R",
+      "promotionPercentBadge" : "-20%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 37,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "49,99  €",
+         "priceType" : "STRIKE",
+         "value" : 49.99
+      },
+      "unit" : "БР",
+      "url" : "/metalen-stelazh-hhsm-hkg/p/1059275"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "badges" : [ {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      }, {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      } ],
+      "code" : "1058203",
+      "configurable" : false,
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDIwODR8aW1hZ2UvanBlZ3xhRGRrTDJnNVl5OHhNRE00TkRnM016RTJNRGN6TkF8YmE1Nzk0ZmE2ZWMzZDg5NDY4MjY2ZTA5Y2ZjODRkNTAxODE0MWU0NjBjNDJiYWM1NTY1Njc2OGMxNjUyOGQwZA&v=5"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDgyNjF8aW1hZ2UvanBlZ3xhREUxTDJnNU9TOHhNRE00TkRnM016QTJNalF6TUF8ZGM3MGE5Y2ZiMGFiNWY2MmRjOTRmYjEyYzYwODVkNjEzMWM0ZGE3OWExZDQyNTQ0ZjQyMWI4Mjc0ZGVjZjFiZA&v=5"
+      } ],
+      "name" : "ПАТРОН ABUS 35/45 DIN",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "28,99  €",
+         "priceType" : "BUY",
+         "value" : 28.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-21%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 94,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "36,99  €",
+         "priceType" : "STRIKE",
+         "value" : 36.99
+      },
+      "unit" : "БР",
+      "url" : "/patron-abus-din/p/1058203"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "badges" : [ {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      }, {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      } ],
+      "code" : "1058202",
+      "configurable" : false,
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDIwODR8aW1hZ2UvanBlZ3xhRGswTDJnd1pTOHhNRE00TkRnNE9UUTNPVEU1T0F8ZTMxZjNlYmVjZDIxZjcxOTg1ZDc5M2RjYTU1OTBlZDYyZTUwMzk1ZjhkMDE1OTIyNmFkM2QwYmQxNjA0Y2U0Mw&v=5"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDgyNjF8aW1hZ2UvanBlZ3xhR1U1TDJneE1TOHhNRE00TkRnNE9UTTRNRGc1TkF8NTliZDM3NTIzNWNiNDY4ZWY2NzE5ZjYxY2QzZTgyNWZhYzQwOWQxODYyYTgxNWRjYzAyZmJmNmVjZjRlMTExNA&v=5"
+      } ],
+      "name" : "ПАТРОН ABUS 30/40 DIN",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "26,99  €",
+         "priceType" : "BUY",
+         "value" : 26.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-25%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 63,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "35,99  €",
+         "priceType" : "STRIKE",
+         "value" : 35.99
+      },
+      "unit" : "БР",
+      "url" : "/patron-abus-din/p/1058202"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "badges" : [ {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      }, {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      } ],
+      "code" : "1062388",
+      "configurable" : false,
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDExOTB8aW1hZ2UvanBlZ3xhR05qTDJoaU1TOHhNRFE1TmpZd056RXlOVFV6TkF8Y2VkOTE3ODZmNjA3YzBlMGUxNjdiN2E1ZGMyYTM1NTQwY2M0ZGU0ZjVmYTUyOTQ2YjZjNzRmMTZjOTJmZWZjZg&v=3"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDQxNDJ8aW1hZ2UvanBlZ3xhR0kzTDJobVppOHhNRFE1TmpZd05qa3lPRGt5Tmd8YzhlZGZjMTVmYTI5MTA2OThjYTExYTc0ZmMzZDNmYTJiMTk3YmEyMzIxMDY0MGRkZDE3Y2EyNzllMTU3YWMwNg&v=3"
+      } ],
+      "name" : "АВТОМАТ ЗА ВРАТА YALE 3500 БЯЛ",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "19,99  €",
+         "priceType" : "BUY",
+         "value" : 19.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-28%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 98,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "27,99  €",
+         "priceType" : "STRIKE",
+         "value" : 27.99
+      },
+      "unit" : "БР",
+      "url" : "/avtomat-za-vrata-yale-byal/p/1062388"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "badges" : [ {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      }, {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      } ],
+      "code" : "1062389",
+      "configurable" : false,
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDEzNTF8aW1hZ2UvanBlZ3xhR0UxTDJoa01pOHhNRFE1TmpBME5qQTNNVGd6T0F8M2Q3NWZlZjMzMzc1OGQxYWI2ZWJlNmI4YWRjNmMwNjBkOWJlY2ZlOGMyYWIxODE1YjQxZjk0MTMyOWJhNTkyYw&v=3"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDQ0MDB8aW1hZ2UvanBlZ3xhR1JtTDJoa1pTOHhNRFE1TmpBME5UZzNOVEl6TUF8OGUxNGQ5ZThiYTUwMWFmZGNkOWU5MTJiMzg5ZGJiOTI4M2QwY2MzZmUxNGEzMDdiNTUwMWM5YzU0Y2RkYWUxYg&v=3"
+      } ],
+      "name" : "АВТОМАТ ЗА ВРАТА YALE 3500 КАФЯВ",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "19,99  €",
+         "priceType" : "BUY",
+         "value" : 19.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-28%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 109,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "27,99  €",
+         "priceType" : "STRIKE",
+         "value" : 27.99
+      },
+      "unit" : "БР",
+      "url" : "/avtomat-za-vrata-yale-kafyav/p/1062389"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "badges" : [ {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      }, {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      } ],
+      "code" : "1062391",
+      "configurable" : false,
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDEzNDh8aW1hZ2UvanBlZ3xhRFl5TDJnMU9DOHhNRFE1TmpBMk16YzVPVE15Tmd8NWNjZTVjNmY1ZWJlODcxM2FjM2NhZmNlMzRlM2ExN2JiZTZlNDlkODU4MDYzNmRlZjUwZjFlMWJjYjQ1NjA5Mw&v=3"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDQzNzN8aW1hZ2UvanBlZ3xhR1F3TDJnMVl5OHhNRFE1TmpBMk16WXdNamN4T0F8ZjhiODlkYmIxMjgyZGRkZDk0OGM2NGUzYmRhMjEyZmI2OWJlMzdmMjRjOWQ3MWE2ODQzYzlmNzJhZjRlZDcyNQ&v=3"
+      } ],
+      "name" : "АВТОМАТ ЗА ВРАТА YALE 3500 ЧЕРЕН",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "19,99  €",
+         "priceType" : "BUY",
+         "value" : 19.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-28%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 100,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "27,99  €",
+         "priceType" : "STRIKE",
+         "value" : 27.99
+      },
+      "unit" : "БР",
+      "url" : "/avtomat-za-vrata-yale-cheren/p/1062391"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "badges" : [ {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      }, {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      } ],
+      "code" : "1062390",
+      "configurable" : false,
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDExODZ8aW1hZ2UvanBlZ3xhR1JsTDJnNE55OHhNRFE1TmpZeE9ERXpOVFU0TWd8N2UxZDgyYzVhMzE1YmQxNTYyYWVhODk3YTQ3YTk0YjMzYWIyNjFmYzk1YmM2YmZmOTY1MzAzMmY4ZjI3M2UxZA&v=3"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDQyODh8aW1hZ2UvanBlZ3xhRFl5TDJnek9TOHhNRFE1TmpZeE56a3pPRGszTkF8M2E4NTI0MjMwM2M2ZDRiNjY3MTA5YjBiZTc5MzdmNWEyMjU2MDg4ZTY0MTdmMzViZTk5NTc0ZTBjZTcyMDg5Yg&v=3"
+      } ],
+      "name" : "АВТОМАТ ЗА ВРАТА YALE 3500 СИВ",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "19,99  €",
+         "priceType" : "BUY",
+         "value" : 19.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-28%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 109,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "27,99  €",
+         "priceType" : "STRIKE",
+         "value" : 27.99
+      },
+      "unit" : "БР",
+      "url" : "/avtomat-za-vrata-yale-siv/p/1062390"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "badges" : [ {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      }, {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      } ],
+      "code" : "1058197",
+      "configurable" : false,
+      "description" : "<p data-start=\"70\" data-end=\"329\">Универсален електрически насрещник с Fail-locked (Fail-secure) режим, предназначен за сигурно заключване на врати. Моделът разполага с функция Hold-Open с памет, която позволява задържане на езика в отворено положение и улеснява контролa на достъпа. Насрещникът е симетричен и универсален, подходящ за различни монтажни приложения.&nbsp; Работи с напрежение 8&ndash;16 V AC/DC, което го прави съвместим с повечето електронни системи за контрол на достъпа.</p>\n<p data-start=\"70\" data-end=\"329\">Предимства:</p>\n<p data-start=\"683\" data-end=\"1156\">&bull; Fail-locked (Fail-secure) &ndash; сигурна заключваща система при отпадане на захранването<br data-start=\"768\" data-end=\"771\" /> &bull; Hold-Open с памет &ndash; задържа езика в отворено положение при нужда<br data-start=\"837\" data-end=\"840\" /> &bull; Механична блокада &ndash; допълнителна защита и надеждност<br data-start=\"894\" data-end=\"897\" /> &bull; Симетричен и универсален &ndash; подходящ за различни монтажни решения<br data-start=\"963\" data-end=\"966\" data-is-only-node=\"\" /> &bull; Регулируем език FaFix 3 мм &ndash; лесно настройване според нуждите<br data-start=\"1029\" data-end=\"1032\" /> &bull; ЧП с размери: 250х25х3 мм &ndash; стабилно закрепване и надеждност<br data-start=\"1083\" data-end=\"1086\" /> &bull; Работи с 8&ndash;16 V AC/DC &ndash; съвместимост с повечето електронни системи</p>",
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDE2NTh8aW1hZ2UvanBlZ3xhR0V5TDJnNE5pOHhNRE00TkRnNE16VXhOVFF5TWd8YTY0MzgxYTAyZThmMDE3NGUxMWZjYjA2MzhlN2QxNTRlN2FjNWQ0ZTViNmEwMThhYWE2N2ZmOGVjYjk5OTBjOQ&v=5"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDYxNDJ8aW1hZ2UvanBlZ3xhREJoTDJnNFlTOHhNRE00TkRnNE16UXhOekV4T0F8MWZlOWQzNDViZjBkMzE1YWYzN2Y1NzM5NzJhYjUxNGZhMmVjYTllNWM3MTJlYmM3ZjUyYjg3MzFkZjBmOTEwNw&v=5"
+      } ],
+      "name" : "ЕЛЕКТРИЧЕСКИ НАСРЕЩНИК EFFEFF",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "21,99  €",
+         "priceType" : "BUY",
+         "value" : 21.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-18%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 59,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "26,99  €",
+         "priceType" : "STRIKE",
+         "value" : 26.99
+      },
+      "unit" : "БР",
+      "url" : "/elektricheski-nasreschnik-effeff/p/1058197"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "badges" : [ {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      }, {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      } ],
+      "code" : "1058204",
+      "configurable" : false,
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDIwODR8aW1hZ2UvanBlZ3xhREE0TDJnNU9TOHhNRE00TkRnMk1EUXhNems0TWd8YWJmZmViZGU1ZmM0NDhmNzZkZjAzZjU0OWU3NzNlNGRmNzMyMTQzZWQwZmIxOTI2NjQ3MWQ4NmZmMmEwZmVhMw&v=5"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDgyNjF8aW1hZ2UvanBlZ3xhR0V3TDJnNU5TOHhNRE00TkRnMk1ETXhOVFkzT0F8YzgzMmQxMmU2ODA4MDYwMTZmZDRhMjQ5NjUxYWFjNzc2ZTRhNWVmZTYyODFlYjI1NDVmMjczMzY3ZjgwZTc4Mg&v=5"
+      } ],
+      "name" : "ПАТРОН ABUS 40/40 DIN",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "28,99  €",
+         "priceType" : "BUY",
+         "value" : 28.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-21%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 99,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "36,99  €",
+         "priceType" : "STRIKE",
+         "value" : 36.99
+      },
+      "unit" : "БР",
+      "url" : "/patron-abus-din/p/1058204"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "badges" : [ {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      }, {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      } ],
+      "code" : "900149",
+      "configurable" : false,
+      "description" : "<p>Метален стелаж с 5 рафта и товароносимост на рафт - 80 кг. Конструкцията е с болтова връзка, което позволява регулиране на нивата според размерите на съхраняваните продукти. Металният стелаж е практично и удобно решение за организация и съхранение на различни принадлежности и предмети. Металната конструкция може да бъде разположена на различни места - складове, магазини, тераси, мазета и тавани.&nbsp;</p>\n<p>&bull; Ширина: 90 см</p>\n<p>&bull; Височина: 178 см</p>\n<p>&bull; Дълбочина: 40 см</p>\n<p>&bull; Цвят: Бял</p>\n<p>&bull; Болтов монтаж</p>",
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDIxNDN8aW1hZ2UvanBlZ3xjSEp2WkhWamRITXZhRGt4TDJnd015ODRPREV3TlRZMU1UUXdOVEV3TG1wd1p3fDg3MTJmOWYwYWE3MGEzZDNlMDA1YWVjN2JhYTE1NzQ0ZWE2Y2E0NzE2YTBmNmYzYTFmYTk5NjFlZGExZjdiMDg"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDgyODB8aW1hZ2UvanBlZ3xjSEp2WkhWamRITXZhRGxrTDJnMFpDODRPREV3TlRZMU1qY3hOVGd5TG1wd1p3fDMwYzA2Mzg1MTA4NmRhMGNhNGQ5ZWQ2OTQzNGUwOWJhYmE1ZWVkNmRhMWFhZTJhMDVmNTUyODY1MGFhMTVmN2U"
+      } ],
+      "name" : "МЕТАЛЕН СТЕЛАЖ 178Х90Х40СМ 5Х80КГ БЯЛ",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "64,99  €",
+         "priceType" : "BUY",
+         "value" : 64.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 177,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "74,13  €",
+         "priceType" : "STRIKE",
+         "value" : 74.13
+      },
+      "unit" : "БР",
+      "url" : "/metalen-stelazh-hhsm-hkg-byal/p/900149"
+   }, {
+      "approvalStatus" : "approved",
+      "availableForPickup" : false,
+      "averageRating" : 5.0,
+      "badges" : [ {
+         "code" : "product_broshura",
+         "image" : {
+            "url" : "/medias/label-brochure-02.svg?context=bWFzdGVyfHJvb3R8ODQzMHxpbWFnZS9zdmcreG1sfGFHWXpMMmhrTmk4NU56STRORE14TlRnM016VTRMMnhoWW1Wc0xXSnliMk5vZFhKbFh6QXlMbk4yWnd8MjQ0ZTFiZmM0MGZkYjRiNDljZmYwZWI2YjQ2ZTMwYjg3NzZmYjZiNTRlNTEwYmQzMmYyODAwMjIwOWEwOGY4OQ"
+         },
+         "position" : "BOTTOM_LEFT"
+      }, {
+         "code" : "top-offer-sap",
+         "image" : {
+            "url" : "/medias/top-offer-sap?context=bWFzdGVyfHJvb3R8NDkwfGltYWdlL3N2Zyt4bWx8YUdFd0wyZzVPQzg1TnpRMk16WTFOVEV6TnpVNEwzUnZjQzF2Wm1abGNpMXpZWEF8YWFhYWRjMmViZWU4YzNhYmMzNDkyMDE5MGIwYjE1MTkwZDc4ZjIwYjYyNWU2OGNjYmQ3ZTg4ZDc5MDg1MjA0NA"
+         },
+         "position" : "TOP_RIGHT",
+         "textColor" : "#eb0029",
+         "textFont" : "Ubuntu Condensed, sans-serif",
+         "textSize" : 16
+      } ],
+      "code" : "993286",
+      "configurable" : false,
+      "description" : "<p>Метален стелаж с 4 рафта с размери 180 см. х 90 см. х 40 см. и товароносимост от 175 кг / рафт. Метален стелаж с безболтова връзка, която дава възможност за лесен и бърз монтаж, и безпроблемно преаранжиране във всеки момент.<br />Приложение: за складови помещения, промишлени пространства/мазета,тавани, балкони, за съхранение на документи или стоки от битов характер.</p>\n<p>&bull; Материал: метал;<br />&bull; 4 рафта - MDF;<br />&bull; За търговска и частна употреба;<br />&bull; Бърз и лесен монтаж;<br />&bull; Дълбочина: 40 см;<br />&bull; Ширина: 90 см;<br />&bull; Товароносимост: 175 кг;<br />&bull; Височина: 180 см.</p>\n<p>&nbsp;</p>",
+      "images" : [ {
+         "format" : "thumbnail",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDIxOTR8aW1hZ2UvanBlZ3xhRFprTDJnd1pTODVNVFU0TWpFMU9Ua3hNekkyfGMyNDBlN2E3ZWJiZTJkODZkYWIwZDQ4ZDBlZDM2M2RiMDc2MThiY2VhOGU4OGNmMjZkZWM5Y2U1ZDg2N2Q5ZGE&v=2"
+      }, {
+         "format" : "product",
+         "imageType" : "PRIMARY",
+         "url" : "/medias/?context=bWFzdGVyfHByb2R1Y3RzfDg4ODR8aW1hZ2UvanBlZ3xhRGxrTDJnd055ODVNVFU0TWpFMU56azBOekU0fDhmMjFiMGJkZjYzM2M1ODUyMWFkNGNjZmJmNWVhNzE1ZDljZDljYTVlNDE2ZmRjZDYzNDVjMjhkZTVhYzU3Mzk&v=2"
+      } ],
+      "name" : "МЕТАЛЕН СТЕЛАЖ 180Х90Х40СМ 4Х175КГ ЧЕРЕН",
+      "price" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "17,99  €",
+         "priceType" : "BUY",
+         "value" : 17.99
+      },
+      "productStatus" : "A",
+      "promotionPercentBadge" : "-36%",
+      "stock" : {
+         "isValueRounded" : false,
+         "stockLevel" : 203,
+         "stockLevelStatus" : "inStock"
+      },
+      "strikePrice" : {
+         "currencyIso" : "EUR",
+         "formattedValue" : "28,12  €",
+         "priceType" : "STRIKE",
+         "value" : 28.12
+      },
+      "unit" : "БР",
+      "url" : "/metalen-stelazh-hhsm-hkg-cheren/p/993286"
+   } ],
+   "sorts" : [ {
+      "code" : "relevance",
+      "name" : "Релевантност",
+      "selected" : true
+   }, {
+      "code" : "topRated",
+      "name" : "Рейтинг",
+      "selected" : false
+   }, {
+      "code" : "name-asc",
+      "name" : "Име (възходящ)",
+      "selected" : false
+   }, {
+      "code" : "name-desc",
+      "name" : "Име (низходящ)",
+      "selected" : false
+   }, {
+      "code" : "price-asc",
+      "name" : "Цена (първо ниска)",
+      "selected" : false
+   }, {
+      "code" : "price-desc",
+      "name" : "Цена (първо висока)",
+      "selected" : false
+   } ]
+}

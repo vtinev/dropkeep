@@ -1,0 +1,33 @@
+slug: emag
+name: eMAG Bulgaria
+kind: retailer
+listing_kind: null
+base_url: https://www.emag.bg
+country: BG
+tier: http                      # curl_cffi (Chrome TLS impersonation) returns 200; plain httpx also worked in testing
+currency: EUR                   # site shows the EUR price first (post-2026 legal tender), BGN equivalent second - we take EUR
+rate_limit_rps: 0.2
+schedule_minutes: 180
+cache_ttl_seconds: 3600
+
+search:
+  # verified against a live "iphone" search: /search/{query}/p{page} - page 1
+  # renders identically with or without the /p1 suffix.
+  url: "https://www.emag.bg/search/{query}/p{page}"
+  page_start: 1
+  max_pages: 5
+
+list:                                            # verified against a live "iphone" search
+  item: "div.card-item.card-standard"            # excludes "card-placeholder" skeleton cards
+  title: "a.card-v2-title"
+  url: {selector: "a.card-v2-title", attr: href}
+  # .product-new-price's FIRST match is always the current EUR price; the
+  # crossed-out old price (when present) lives in a separate
+  # ".product-old-price" element that this selector never touches.
+  price: ".product-new-price"
+  image: {selector: "img", attr: "src"}
+  id_pattern: "/pd/([A-Za-z0-9]+)"                # eMAG's own stable product code (PNK) from the URL
+
+# No `detail:` section needed: eMAG product pages carry a full schema.org
+# Product/Offer JSON-LD block (title, price, image, description, brand,
+# availability) which fetch_item()'s built-in JSON-LD fallback already uses.

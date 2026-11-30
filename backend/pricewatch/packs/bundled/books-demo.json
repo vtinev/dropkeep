@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "demo.books",
+  "version": "1.0.0",
+  "name": "Practice: books in GBP",
+  "description": "Books to Scrape is a public scraping sandbox, not a real shop. Use this pack to learn selectors and test imports. Prices are demonstration data in GBP.",
+  "sources": [{
+    "id": "books_gb",
+    "name": "Books to Scrape (demo)",
+    "country": "GB",
+    "language": "en",
+    "currency": "GBP",
+    "timezone": "Europe/London",
+    "base_url": "https://books.toscrape.com",
+    "adapter": {
+      "type": "html",
+      "search": {"url": "https://books.toscrape.com/catalogue/page-{page}.html", "max_pages": 1},
+      "item": "article.product_pod",
+      "fields": {
+        "title": {"selector": "h3 a", "attr": "title"},
+        "url": {"selector": "h3 a", "attr": "href"},
+        "price": {"selector": ".price_color"},
+        "image": {"selector": "img", "attr": "src"}
+      },
+      "detail": {
+        "title": {"selector": "h1"},
+        "price": {"selector": ".product_main .price_color"},
+        "image": {"selector": ".item.active img", "attr": "src"}
+      }
+    }
+  }]
+}

@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+<meta name="author" content="cba.bg" />
+<meta name="theme-color" content="#d9252c" />
+
+<!-- Google Fonts: Plus Jakarta Sans -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<!-- Favicon -->
+<link rel="shortcut icon" href="images/cba_logo.png" type="image/png">
+
+<!-- Bootstrap 5.3 CSS -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+
+<!-- Font Awesome 6 -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<!-- LineIcons (legacy support) -->
+<link href="vendor/css/LineIcons.min.css" rel="stylesheet">
+
+<!-- CBA Modern Custom CSS -->
+<link rel="stylesheet" href="css/modern.css">  <title>Брошури и промоции | ЦБА България</title>
+  <meta name="description" content="Седмични брошури, актуални промоции и каталози за супермаркети ЦБА София, Бургас, Велико Търново и регионални центрове." />
+</head>
+<body>
+
+  <!-- Navigation -->
+  
+<!-- Top Notice / Contact Bar -->
+<div class="top-notice-bar d-none d-md-block">
+  <div class="container d-flex justify-content-between align-items-center">
+    <div>
+      <i class="fa-solid fa-store me-2"></i><strong>CBA България</strong> &ndash; Качество за всеки ден
+    </div>
+    <div class="d-flex gap-3">
+      <span><i class="fa-solid fa-phone me-1"></i> <a href="tel:029279090" class="text-white text-decoration-none">02 / 927 90 90</a></span>
+      <span><i class="fa-solid fa-envelope me-1"></i> <a href="mailto:office@cba.bg" class="text-white text-decoration-none">office@cba.bg</a></span>
+      <span><i class="fa-solid fa-id-card me-1"></i> <a href="pages_uslovia.php?page=533" class="text-white">Клубна карта</a></span>
+    </div>
+  </div>
+</div>
+
+<!-- Main Sticky Header -->
+<header class="site-header">
+  <div class="container">
+    <nav class="navbar navbar-expand-lg navbar-cba p-0 d-flex justify-content-between align-items-center">
+      <!-- Brand Logo -->
+      <a class="navbar-brand py-1 d-flex align-items-center" href="index.php">
+        <img src="images/cba_logo.png" alt="CBA България" class="cba-logo" onerror="this.onerror=null; this.src='vendor/img/logo.png';">
+      </a>
+
+      <!-- Desktop Navigation Menu -->
+      <div class="collapse navbar-collapse d-none d-lg-flex justify-content-center" id="navbarDesktop">
+        <ul class="navbar-nav mx-auto align-items-center">
+          <li class="nav-item">
+            <a class="nav-link " href="index.php">
+              <i class="fa-solid fa-house me-1 d-none d-xl-inline"></i>Начало
+            </a>
+          </li>
+
+                                    <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" href="#" id="menuDrop3" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  Игри                </a>
+                <ul class="dropdown-menu" aria-labelledby="menuDrop3">
+                                      <li>
+                      <a class="dropdown-item" href="games.php">
+                        Регионални                      </a>
+                    </li>
+                                      <li>
+                      <a class="dropdown-item" href="games_nacionalni.php">
+                        Национални                      </a>
+                    </li>
+                                  </ul>
+              </li>
+                                                <li class="nav-item">
+                <a class="nav-link " href="brands.php">
+                  Марки                </a>
+              </li>
+                                                <li class="nav-item">
+                <a class="nav-link " href="shops.php">
+                  Магазини                </a>
+              </li>
+                                                <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" href="#" id="menuDrop9" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  Брошури                </a>
+                <ul class="dropdown-menu" aria-labelledby="menuDrop9">
+                                      <li>
+                      <a class="dropdown-item" href="brochures.php?type=sedmichni">
+                        Седмични брошури                      </a>
+                    </li>
+                                      <li>
+                      <a class="dropdown-item" href="brochures.php?type=aktualni">
+                        Актуални брошури                      </a>
+                    </li>
+                                      <li>
+                      <a class="dropdown-item" href="brochures.php?type=izvunredni">
+                        Извънредни брошури                      </a>
+                    </li>
+                                  </ul>
+              </li>
+                                                <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" href="#" id="menuDrop11" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  Анкети                </a>
+                <ul class="dropdown-menu" aria-labelledby="menuDrop11">
+                                      <li>
+                      <a class="dropdown-item" href="anketi_anketa.php">
+                        Анкета                      </a>
+                    </li>
+                                      <li>
+                      <a class="dropdown-item" href="anketi_preporuki.php">
+                        Мнения и препоръки                      </a>
+                    </li>
+                                      <li>
+                      <a class="dropdown-item" href="anketi_personal.php">
+                        Въпросник за работещи в СВА                      </a>
+                    </li>
+                                  </ul>
+              </li>
+                                                <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" href="#" id="menuDrop12" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  Условия                </a>
+                <ul class="dropdown-menu" aria-labelledby="menuDrop12">
+                                      <li>
+                      <a class="dropdown-item" href="https://kome.bg/page-client-card.php">
+                        УСЛОВИЯ ЗА ПОЛЗВАНЕ НА КК ЦБА КЛУБ -регион София                      </a>
+                    </li>
+                                      <li>
+                      <a class="dropdown-item" href="pages_uslovia.php?page=533">
+                        КЛУБНА КАРТА „CBA CLUB“ - „БОЛЕРО“                      </a>
+                    </li>
+                                      <li>
+                      <a class="dropdown-item" href="pages_uslovia.php?page=523">
+                        ДЕКЛАРАЦИЯ-СЪГЛАСИЕ                      </a>
+                    </li>
+                                  </ul>
+              </li>
+                                                <li class="nav-item">
+                <a class="nav-link " href="contacts.php">
+                  Контакти                </a>
+              </li>
+                                                <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" href="#" id="menuDrop14" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  Кариери                </a>
+                <ul class="dropdown-menu" aria-labelledby="menuDrop14">
+                                      <li>
+                      <a class="dropdown-item" href="work.php">
+                        София                      </a>
+                    </li>
+                                      <li>
+                      <a class="dropdown-item" href="work_vt.php">
+                        Велико Търново                      </a>
+                    </li>
+                                      <li>
+                      <a class="dropdown-item" href="work_bourgas.php">
+                        Бургас                      </a>
+                    </li>
+                                  </ul>
+              </li>
+                              </ul>
+      </div>
+
+      <!-- Action Buttons & Mobile Hamburger Button -->
+      <div class="d-flex align-items-center gap-2">
+        <a href="brochures.php" class="btn btn-cba-primary d-none d-sm-inline-flex">
+          <i class="fa-regular fa-newspaper"></i> Брошури
+        </a>
+
+        <!-- Mobile Toggler Button -->
+        <button class="navbar-toggler-cba d-lg-none" type="button" id="mobileNavToggle" aria-label="Навигационно меню">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<!-- Mobile Navigation Drawer / Offcanvas -->
+<div class="mobile-nav-overlay" id="mobileNavOverlay"></div>
+<div class="mobile-nav-drawer" id="mobileNavDrawer">
+  <div class="mobile-nav-header">
+    <img src="images/cba_logo.png" alt="CBA Logo" style="height: 38px;">
+    <button class="mobile-nav-close" id="mobileNavClose" aria-label="Затвори меню">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+
+  <div class="mb-3">
+    <a href="brochures.php" class="btn btn-cba-primary w-100 justify-content-center">
+      <i class="fa-regular fa-newspaper me-1"></i> Разгледай брошурите
+    </a>
+  </div>
+
+  <ul class="mobile-nav-list">
+    <li class="mobile-nav-item">
+      <a class="mobile-nav-link " href="index.php">
+        <span><i class="fa-solid fa-house me-2 text-danger"></i> Начало</span>
+      </a>
+    </li>
+
+                  <li class="mobile-nav-item">
+          <div class="mobile-nav-link d-flex justify-content-between align-items-center" data-bs-toggle="collapse" data-bs-target="#mobileSub3" role="button" aria-expanded="false">
+            <span>Игри</span>
+            <i class="fa-solid fa-chevron-down small text-muted"></i>
+          </div>
+          <div class="collapse" id="mobileSub3">
+            <ul class="mobile-submenu">
+                              <li>
+                  <a class="mobile-submenu-link" href="games.php">
+                    Регионални                  </a>
+                </li>
+                              <li>
+                  <a class="mobile-submenu-link" href="games_nacionalni.php">
+                    Национални                  </a>
+                </li>
+                          </ul>
+          </div>
+        </li>
+                        <li class="mobile-nav-item">
+          <a class="mobile-nav-link" href="brands.php">
+            <span>Марки</span>
+          </a>
+        </li>
+                        <li class="mobile-nav-item">
+          <a class="mobile-nav-link" href="shops.php">
+            <span>Магазини</span>
+          </a>
+        </li>
+                        <li class="mobile-nav-item">
+          <div class="mobile-nav-link d-flex justify-content-between align-items-center" data-bs-toggle="collapse" data-bs-target="#mobileSub9" role="button" aria-expanded="false">
+            <span>Брошури</span>
+            <i class="fa-solid fa-chevron-down small text-muted"></i>
+          </div>
+          <div class="collapse" id="mobileSub9">
+            <ul class="mobile-submenu">
+                              <li>
+                  <a class="mobile-submenu-link" href="brochures.php?type=sedmichni">
+                    Седмични брошури                  </a>
+                </li>
+                              <li>
+                  <a class="mobile-submenu-link" href="brochures.php?type=aktualni">
+                    Актуални брошури                  </a>
+                </li>
+                              <li>
+                  <a class="mobile-submenu-link" href="brochures.php?type=izvunredni">
+                    Извънредни брошури                  </a>
+                </li>
+                          </ul>
+          </div>
+        </li>
+                        <li class="mobile-nav-item">
+          <div class="mobile-nav-link d-flex justify-content-between align-items-center" data-bs-toggle="collapse" data-bs-target="#mobileSub11" role="button" aria-expanded="false">
+            <span>Анкети</span>
+            <i class="fa-solid fa-chevron-down small text-muted"></i>
+          </div>
+          <div class="collapse" id="mobileSub11">
+            <ul class="mobile-submenu">
+                              <li>
+                  <a class="mobile-submenu-link" href="anketi_anketa.php">
+                    Анкета                  </a>
+                </li>
+                              <li>
+                  <a class="mobile-submenu-link" href="anketi_preporuki.php">
+                    Мнения и препоръки                  </a>
+                </li>
+                              <li>
+                  <a class="mobile-submenu-link" href="anketi_personal.php">
+                    Въпросник за работещи в СВА                  </a>
+                </li>
+                          </ul>
+          </div>
+        </li>
+                        <li class="mobile-nav-item">
+          <div class="mobile-nav-link d-flex justify-content-between align-items-center" data-bs-toggle="collapse" data-bs-target="#mobileSub12" role="button" aria-expanded="false">
+            <span>Условия</span>
+            <i class="fa-solid fa-chevron-down small text-muted"></i>
+          </div>
+          <div class="collapse" id="mobileSub12">
+            <ul class="mobile-submenu">
+                              <li>
+                  <a class="mobile-submenu-link" href="https://kome.bg/page-client-card.php">
+                    УСЛОВИЯ ЗА ПОЛЗВАНЕ НА КК ЦБА КЛУБ -регион София                  </a>
+                </li>
+                              <li>
+                  <a class="mobile-submenu-link" href="pages_uslovia.php?page=533">
+                    КЛУБНА КАРТА „CBA CLUB“ - „БОЛЕРО“                  </a>
+                </li>
+                              <li>
+                  <a class="mobile-submenu-link" href="pages_uslovia.php?page=523">
+                    ДЕКЛАРАЦИЯ-СЪГЛАСИЕ                  </a>
+                </li>
+                          </ul>
+          </div>
+        </li>
+                        <li class="mobile-nav-item">
+          <a class="mobile-nav-link" href="contacts.php">
+            <span>Контакти</span>
+          </a>
+        </li>
+                        <li class="mobile-nav-item">
+          <div class="mobile-nav-link d-flex justify-content-between align-items-center" data-bs-toggle="collapse" data-bs-target="#mobileSub14" role="button" aria-expanded="false">
+            <span>Кариери</span>
+            <i class="fa-solid fa-chevron-down small text-muted"></i>
+          </div>
+          <div class="collapse" id="mobileSub14">
+            <ul class="mobile-submenu">
+                              <li>
+                  <a class="mobile-submenu-link" href="work.php">
+                    София                  </a>
+                </li>
+                              <li>
+                  <a class="mobile-submenu-link" href="work_vt.php">
+                    Велико Търново                  </a>
+                </li>
+                              <li>
+                  <a class="mobile-submenu-link" href="work_bourgas.php">
+                    Бургас                  </a>
+                </li>
+                          </ul>
+          </div>
+        </li>
+            </ul>
+
+  <div class="mt-auto pt-4 border-top">
+    <div class="small text-muted mb-2">
+      <i class="fa-solid fa-phone me-1 text-danger"></i> 02 / 927 90 90<br>
+      <i class="fa-solid fa-envelope me-1 text-danger"></i> office@cba.bg
+    </div>
+    <div class="d-flex gap-2">
+      <a href="https://www.facebook.com/cba.bulgaria" target="_blank" rel="noopener" class="btn btn-sm btn-cba-outline w-100">
+        <i class="fa-brands fa-facebook text-primary"></i> Facebook
+      </a>
+      <a href="shops.php" class="btn btn-sm btn-cba-outline w-100">
+        <i class="fa-solid fa-location-dot text-danger"></i> Магазини
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile Drawer Script -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const toggleBtn = document.getElementById('mobileNavToggle');
+  const closeBtn = document.getElementById('mobileNavClose');
+  const drawer = document.getElementById('mobileNavDrawer');
+  const overlay = document.getElementById('mobileNavOverlay');
+
+  function openMenu() {
+    drawer.classList.add('open');
+    overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeMenu() {
+    drawer.classList.remove('open');
+    overlay.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  if (toggleBtn) toggleBtn.addEventListener('click', openMenu);
+  if (closeBtn) closeBtn.addEventListener('click', closeMenu);
+  if (overlay) overlay.addEventListener('click', closeMenu);
+});
+</script>
+  <!-- Page Header -->
+  <div class="bg-light py-4 border-bottom">
+    <div class="container text-center py-2">
+      <span class="section-badge">Промоционални каталози</span>
+      <h1 class="section-title mb-2">Брошури на ЦБА България</h1>
+      <p class="section-subtitle">Изберете вашия град или тип брошура, за да разгледате актуалните намаления.</p>
+    </div>
+  </div>
+
+  <main class="py-5">
+    <div class="container">
+      
+      <!-- Type Filter Tabs -->
+      <div class="d-flex justify-content-center flex-wrap gap-2 mb-3">
+        <a href="brochures.php" class="filter-btn active">
+          Всички типове
+        </a>
+        <a href="brochures.php?type=sedmichni" class="filter-btn ">
+          <i class="fa-regular fa-calendar-check"></i> Седмични брошури
+        </a>
+        <a href="brochures.php?type=aktualni" class="filter-btn ">
+          <i class="fa-solid fa-fire text-danger"></i> Актуални брошури
+        </a>
+        <a href="brochures.php?type=izvunredni" class="filter-btn ">
+          <i class="fa-solid fa-star text-warning"></i> Извънредни / Летни
+        </a>
+      </div>
+
+      <!-- Region Filter Tabs -->
+              <div class="d-flex justify-content-center flex-wrap gap-2 mb-4">
+          <a href="brochures.php" class="btn btn-sm btn-secondary text-white rounded-pill px-3">
+            Всички региони
+          </a>
+                      <a href="brochures.php?region=%D0%92%D0%B5%D0%BB%D0%B8%D0%BA%D0%BE+%D0%A2%D1%8A%D1%80%D0%BD%D0%BE%D0%B2%D0%BE" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+              Велико Търново            </a>
+                      <a href="brochures.php?region=%D0%91%D1%83%D1%80%D0%B3%D0%B0%D1%81" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+              Бургас            </a>
+                      <a href="brochures.php?region=%D0%A1%D0%BE%D1%84%D0%B8%D1%8F" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+              София            </a>
+                  </div>
+      
+      <!-- Brochures Grid -->
+      <div class="row g-4 mt-2">
+                              <div class="col-xl-4 col-md-6">
+              <div class="brochure-card">
+                <a href="brochures_view.php?id=51" class="brochure-image-wrap">
+                  <span class="brochure-badge-region">София</span>
+                  <span class="brochure-badge-type">Седмична брошура</span>
+                  <img src="images/brochures/weekly/sofia/kome.jpg" alt="Брошура София" loading="lazy" onerror="this.src='images/brochures/no-image.png'">
+                </a>
+                <div class="brochure-body">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="brochure-title mb-0">София</h4>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle small">Активна</span>
+                  </div>
+                  <div class="brochure-actions">
+                    <a href="brochures_view.php?id=51" class="btn-cba-primary">
+                      <i class="fa-regular fa-eye"></i> Разгледай онлайн
+                    </a>
+                                          <a href="images/brochures/weekly/sofia/kome.pdf" download class="btn-cba-outline" title="Изтегли PDF">
+                        <i class="fa-solid fa-download"></i>
+                      </a>
+                                      </div>
+                </div>
+              </div>
+            </div>
+                      <div class="col-xl-4 col-md-6">
+              <div class="brochure-card">
+                <a href="brochures_view.php?id=50" class="brochure-image-wrap">
+                  <span class="brochure-badge-region">Бургас</span>
+                  <span class="brochure-badge-type">Седмична брошура</span>
+                  <img src="images/brochures/weekly/bourgas/bolero.jpg" alt="Брошура Бургас" loading="lazy" onerror="this.src='images/brochures/no-image.png'">
+                </a>
+                <div class="brochure-body">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="brochure-title mb-0">Бургас</h4>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle small">Активна</span>
+                  </div>
+                  <div class="brochure-actions">
+                    <a href="brochures_view.php?id=50" class="btn-cba-primary">
+                      <i class="fa-regular fa-eye"></i> Разгледай онлайн
+                    </a>
+                                          <a href="images/brochures/weekly/bourgas/bolero.pdf" download class="btn-cba-outline" title="Изтегли PDF">
+                        <i class="fa-solid fa-download"></i>
+                      </a>
+                                      </div>
+                </div>
+              </div>
+            </div>
+                      <div class="col-xl-4 col-md-6">
+              <div class="brochure-card">
+                <a href="brochures_view.php?id=49" class="brochure-image-wrap">
+                  <span class="brochure-badge-region">Велико Търново</span>
+                  <span class="brochure-badge-type">Актуална брошура</span>
+                  <img src="images/brochures/live/tarnovo/tim.jpg" alt="Брошура Велико Търново" loading="lazy" onerror="this.src='images/brochures/no-image.png'">
+                </a>
+                <div class="brochure-body">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="brochure-title mb-0">Велико Търново</h4>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle small">Активна</span>
+                  </div>
+                  <div class="brochure-actions">
+                    <a href="brochures_view.php?id=49" class="btn-cba-primary">
+                      <i class="fa-regular fa-eye"></i> Разгледай онлайн
+                    </a>
+                                          <a href="images/brochures/live/tarnovo/tim.pdf" download class="btn-cba-outline" title="Изтегли PDF">
+                        <i class="fa-solid fa-download"></i>
+                      </a>
+                                      </div>
+                </div>
+              </div>
+            </div>
+                        </div>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+  <div class="container">
+    <div class="row g-4">
+      <!-- Col 1: About CBA & Contacts -->
+      <div class="col-lg-4 col-md-6">
+        <div class="mb-3">
+          <a href="index.php">
+            <img src="images/logo_white.png" alt="CBA Logo" style="height: 42px; width: auto;" onerror="this.onerror=null; this.src='images/cba_logo.png';">
+          </a>
+        </div>
+        <p class="text-secondary small mb-3">
+          ЦБА България е една от най-динамично развиващите се вериги супермаркети за търговия на дребно с бързооборотни стоки в страната.
+        </p>
+        <div class="small text-secondary">
+          <p class="mb-1"><i class="fa-solid fa-location-dot text-danger me-2"></i>бул. Панчо Владигеров 21, София</p>
+          <p class="mb-1"><i class="fa-solid fa-phone text-danger me-2"></i><a href="tel:029279090" class="text-secondary">02 / 927 90 90</a></p>
+          <p class="mb-1"><i class="fa-solid fa-envelope text-danger me-2"></i><a href="mailto:office@cba.bg" class="text-secondary">office@cba.bg</a></p>
+        </div>
+      </div>
+
+      <!-- Col 2: Navigation Links -->
+      <div class="col-lg-2 col-md-6 col-6">
+        <h5 class="footer-widget-title">Навигация</h5>
+        <ul class="footer-links">
+          <li><a href="index.php">Начало</a></li>
+          <li><a href="brochures.php">Брошури</a></li>
+          <li><a href="shops.php">Магазини</a></li>
+          <li><a href="brands.php">Собствени марки</a></li>
+          <li><a href="games.php">Игри и промоции</a></li>
+          <li><a href="contacts.php">Контакти</a></li>
+        </ul>
+      </div>
+
+      <!-- Col 3: Terms & Loyalty -->
+      <div class="col-lg-3 col-md-6 col-6">
+        <h5 class="footer-widget-title">Клубна карта</h5>
+        <ul class="footer-links">
+          <li><a href="pages_uslovia.php?page=533">Правила на КК ЦБА Клуб</a></li>
+          <li><a href="https://kome.bg/page-client-card.php" target="_blank" rel="noopener">Клубна карта София</a></li>
+          <li><a href="pages_uslovia.php?page=523">Декларация за поверителност</a></li>
+          <li><a href="work.php">Кариери в ЦБА</a></li>
+        </ul>
+      </div>
+
+      <!-- Col 4: Surveys & Feedback -->
+      <div class="col-lg-3 col-md-6">
+        <h5 class="footer-widget-title">Обратна връзка</h5>
+        <ul class="footer-links">
+          <li><a href="anketi_anketa.php"><i class="fa-regular fa-clipboard me-1 text-danger"></i> Клиентска анкета</a></li>
+          <li><a href="anketi_preporuki.php"><i class="fa-regular fa-comment-dots me-1 text-danger"></i> Мнения и препоръки</a></li>
+          <li><a href="anketi_personal.php"><i class="fa-solid fa-user-check me-1 text-danger"></i> Въпросник за работещи</a></li>
+        </ul>
+        <div class="mt-4">
+          <h6 class="text-white small fw-bold mb-2">Следвайте ни:</h6>
+          <div class="d-flex gap-2">
+            <a href="https://www.facebook.com/cba.bulgaria" target="_blank" rel="noopener" class="btn btn-sm btn-outline-light rounded-circle" style="width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center;">
+              <i class="fa-brands fa-facebook-f"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Copyright -->
+    <div class="footer-bottom">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+        <div>
+          &copy; 2026 CBA България. Всички права запазени.
+        </div>
+        <div>
+          <a href="pages_uslovia.php?page=523" class="text-secondary me-3">Политика за поверителност</a>
+          <a href="contacts.php" class="text-secondary">Свържете се с нас</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- Bootstrap 5.3 Bundle JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>
