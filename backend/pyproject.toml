@@ -33,7 +33,7 @@ dependencies = [
     "numpy>=2.1",
     "rapidfuzz>=3.10",
     "python-dateutil>=2.9",
-    "curl-cffi>=0.16.0",
+    "curl-cffi>=0.17.0",
     # Brochure PDFs are flat page images; these render them for the vision model.
     "pypdfium2>=4.30",
     "pillow>=11.0",
@@ -47,7 +47,7 @@ Source = "https://github.com/vtinev/pricewatch"
 [project.optional-dependencies]
 # Heavier / platform-specific scraping tiers. Install with: uv sync --extra stealth
 stealth = [
-    "curl-cffi>=0.7",
+    "curl-cffi>=0.17.0",
     "scrapling>=0.2.9",
 ]
 browser = [
