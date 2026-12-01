@@ -225,7 +225,9 @@ function promoSummary(watch: Watch): string {
   const bits = [
     criteria.keywords?.length ? criteria.keywords.join(', ') : 'Any product',
     criteria.exclude?.length ? `not ${criteria.exclude.join(', ')}` : null,
-    criteria.chains?.length ? `${criteria.chains.length} store${criteria.chains.length === 1 ? '' : 's'}` : 'all stores',
+    criteria.chains?.length
+      ? `${criteria.chains.length} store${criteria.chains.length === 1 ? '' : 's'}`
+      : 'all stores',
     criteria.categories?.length ? criteria.categories.join(', ') : null,
     criteria.min_discount ? `≥ ${criteria.min_discount}% off` : null,
     criteria.max_price_eur != null ? `≤ ${money(criteria.max_price_eur)}` : null,

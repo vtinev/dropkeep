@@ -1,81 +1,136 @@
 # PriceWatch
 
-PriceWatch tracks products and property listings across stores and marketplaces and alerts you when prices or availability match your watches.
+[![CI](https://github.com/vtinev/pricewatch/actions/workflows/ci.yml/badge.svg)](https://github.com/vtinev/pricewatch/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/vtinev/pricewatch?include_prereleases)](https://github.com/vtinev/pricewatch/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Status** · Single-user, self-hosted, version 0.1.
+**Self-hosted price, deal, and property tracker.** Search multiple stores at once, record price history, and get instant Telegram or browser alerts when prices drop or new listings appear.
 
-## Features
+> **Single-user & private by design** - runs on your own machine or home server with SQLite, no cloud account required.
 
-- Search several sources together and track price history.
-- Create watches for products, second-hand items, property and promotions.
-- Receive browser or Telegram alerts and enrich results with an optional local model.
-- Import and share store rules as source packs.
+---
 
-## Quick start with Docker
+## How it works
 
-No clone or build is needed. Save
-[compose.release.yaml](https://raw.githubusercontent.com/vtinev/pricewatch/main/compose.release.yaml)
-into an empty folder as `compose.yaml`, then run:
+```mermaid
+flowchart LR
+    A["Online Stores &<br/>Marketplaces"] -->|"Scheduled checks<br/>(Source Packs)"| B["PriceWatch<br/>(FastAPI + SQLite)"]
+    B --> C["Web App<br/>(Search, History, Maps)"]
+    B --> D["Alerts<br/>(Telegram & Web Push)"]
+    E["Optional Local AI<br/>(Ollama / LM Studio)"] -.->|"Product matching &<br/>brochure extraction"| B
+```
+
+---
+
+## What you can do
+
+| Capability | Details |
+| --- | --- |
+| **Unified search** | Query multiple retailers, second-hand marketplaces, and property portals from one screen. |
+| **Watches & price history** | Track a specific product URL or a saved search and see price trends over time. |
+| **Instant alerts** | Get notified via Telegram or browser push notifications with quiet hours and daily digests. |
+| **No-code source packs** | Add any HTML/JSON store in the UI with a live preview, or import community packs from [vtinev/pricewatch-packs](https://github.com/vtinev/pricewatch-packs). |
+| **Optional local AI** | Connect Ollama or LM Studio for smarter product matching and leaflet/brochure extraction. |
+
+---
+
+## Quick start (Docker)
+
+No git clone or build required.
+
+### 1. Download the compose file
+
+Save [`compose.release.yaml`](https://raw.githubusercontent.com/vtinev/pricewatch/main/compose.release.yaml) into an empty folder as `compose.yaml`:
+
+```bash
+mkdir pricewatch && cd pricewatch
+curl -fsSL https://raw.githubusercontent.com/vtinev/pricewatch/main/compose.release.yaml -o compose.yaml
+```
+
+### 2. Start PriceWatch
 
 ```bash
 docker compose up -d
 docker compose logs pricewatch
 ```
 
-The log shows the address and a one-time pairing code. [Installing PriceWatch](docs/INSTALL.md)
-explains each step for people new to Docker, plus updating, backups and uninstalling.
+### 3. Open and pair
 
-### From a clone
+Open `http://127.0.0.1:18010` and enter the **one-time pairing code** printed in the logs.
+
+> New to Docker? See [Installing PriceWatch](docs/INSTALL.md) for a step-by-step walkthrough covering updates, backups, and uninstalling.
+
+---
+
+## Add your first stores
+
+A fresh installation starts with **0 stores** and no assumed country. Under **Sources**, you can:
+
+1. **Install a bundled pack** (practice bookshop or international marketplaces like Amazon and eBay).
+2. **Import a community pack** from [vtinev/pricewatch-packs](https://github.com/vtinev/pricewatch-packs) (drag and drop any `.pricewatch.json` file).
+3. **Add a store in the UI** using CSS selectors or JSON paths with a live product preview.
+
+See [Your first store](docs/FIRST_STORE.md) and [Source packs](docs/SOURCE_PACKS.md) for details.
+
+---
+
+<details>
+<summary><strong>Alternative installs (from source, native Python/Node, URL prefix, MCP)</strong></summary>
+
+### Build from a clone (Docker)
 
 ```bash
+git clone https://github.com/vtinev/pricewatch.git
+cd pricewatch
 docker compose up --build -d
 docker compose logs pricewatch
 ```
 
-The app is available at `http://127.0.0.1:18010` (`PW_HOST_PORT` overrides the host port) and persists its database/backups in `./data`. Keep it on localhost, a trusted LAN, or Tailscale; it is designed for a single trusted user rather than public internet exposure.
+Data and backups are stored in `./data`. Keep PriceWatch on localhost, a trusted LAN, or Tailscale.
 
-The optional shared MCP network is configured separately:
-
-```bash
-docker network create pricewatch-mcp
-docker compose -f compose.yaml -f compose.mcp.yaml up --build -d
-```
-
-For a URL prefix, set `PW_BASE_PATH=/tracker` in `.env` before building. Compose passes it to both the frontend build and backend. Native builds use `VITE_BASE_PATH=/tracker npm run build` and `PW_BASE_PATH=/tracker` on the server. Links, PWA assets, service-worker scope, and alert links follow that prefix.
-
-The Docker health check uses `/api/v1/readyz` (with the configured prefix), which checks database access and the scheduler when it runs in-process.
-
-## Native install
-
-Install Python 3.12+, uv and Node.js 22+, then run:
+### Native install (Python 3.12+, uv, Node.js 22+)
 
 ```bash
 ./scripts/setup.sh
 cd backend && uv run pricewatch serve
 ```
 
-To run the setup steps individually:
+Or step by step:
 
 ```bash
-cd backend
-uv sync --group dev
-uv run pricewatch init
-cd ../frontend
-npm ci
-npm run build
-cd ../backend
-uv run pricewatch serve
+cd backend && uv sync --group dev && uv run pricewatch init
+cd ../frontend && npm ci && npm run build
+cd ../backend && uv run pricewatch serve
 ```
 
-For browser scraping tiers, install `uv sync --extra browser`; for Scrapling, use `uv sync --extra stealth`. Obscura itself runs separately and is configured with `PW_OBSCURA_CDP_URL`.
+For browser scraping tiers, run `uv sync --extra browser`; for Scrapling, `uv sync --extra stealth`.
 
-## First run
+### Generating a new pairing code or API token
 
-Open the address for your installation and enter the one-time pairing code from the server logs. The code expires after ten minutes. To generate another, run `docker compose exec pricewatch pricewatch pair` (native install: `uv run pricewatch pair` in `backend/`). A native install made with `./scripts/setup.sh` also prints an API token, which the same screen accepts. You can also supply your own API token through `PW_API_TOKEN` (generate one with `openssl rand -hex 32`). See [Security](SECURITY.md).
+Pairing codes expire after 10 minutes. Generate a new one at any time:
 
-## Configuration
+- Docker: `docker compose exec pricewatch pricewatch pair`
+- Native: `cd backend && uv run pricewatch pair`
 
-Set these variables in a `.env` file next to your `compose.yaml` (or in the repository root for a clone). Defaults and examples are in [.env.example](.env.example).
+You can also set a fixed `PW_API_TOKEN` in `.env` (`openssl rand -hex 32`). See [SECURITY.md](SECURITY.md).
+
+### Serving under a URL prefix
+
+Set `PW_BASE_PATH=/tracker` in `.env` before building. Compose forwards it to both the frontend build and backend.
+
+### Optional MCP network
+
+```bash
+docker network create pricewatch-mcp
+docker compose -f compose.yaml -f compose.mcp.yaml up --build -d
+```
+
+</details>
+
+<details>
+<summary><strong>Configuration reference (.env)</strong></summary>
+
+Create a `.env` file next to your `compose.yaml`. Full defaults and examples are in [`.env.example`](.env.example).
 
 | Purpose | Variables |
 | --- | --- |
@@ -89,56 +144,37 @@ Set these variables in a `.env` file next to your `compose.yaml` (or in the repo
 | Browser notifications | `PW_INSTALL_WEB_PUSH`, `PW_WEB_PUSH_ENABLED`, `PW_WEB_PUSH_SUBJECT` |
 | Optional geocoding service | `PW_GEOCODING_URL`, `PW_GEOCODING_USER_AGENT` |
 
-## Sources and source packs
+</details>
 
-A new installation has no stores. Add them under Sources: install a bundled pack, import a file someone shared, or add a store yourself through a form with a live preview. Stores can be exported, all together or a few at a time, as files to share. Start with [Your first store](docs/FIRST_STORE.md); [Source packs](docs/SOURCE_PACKS.md) has the details and file format.
+---
 
-What packs can and cannot do: any shop with ordinary HTML pages or a JSON API can be added through the form, without code. Shops that need a login, only work in a full browser, or publish offers as brochure PDFs need a Python adapter written by a developer; see [Adding a source](docs/ADDING_A_SOURCE.md).
+## Development
 
-Bundled packs cover a practice bookshop and international marketplaces (Amazon and eBay). None is installed automatically.
-
-## Responsible use
-
-PriceWatch fetches public pages at low request rates for personal use. Follow each site's terms and applicable local law. Facebook Marketplace requires your own session cookie and is disabled by default. Store names belong to their respective owners. PriceWatch is independent of those stores.
-
-## Development and verification
+Developing with an AI coding agent? Read [AGENTS.md](AGENTS.md) for the repository conventions, style rules, and required checks.
 
 ```bash
-cd backend && uv run ruff check . && uv run pytest
-cd frontend && npm run lint && npm run build && npm run test:unit
+# Backend
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest
+
+# Frontend
+cd frontend && npm run lint && npm run format:check && npm run build && npm run test:unit
 ```
 
-Browser verification (requires Chromium and its system libraries):
-
-```bash
-cd frontend
-npx playwright install --with-deps chromium
-npm run test:e2e
-npm run test:e2e:integration
-```
-
-The integration suite starts isolated fixture backends and runs the built app at both the origin root and `/test-pricewatch`. It exercises search, tracking, price changes, delivery, the inbox, CSV downloads, and navigation without contacting real stores or Telegram.
-
-Schema changes use Alembic from `backend/`:
-
-```bash
-uv run alembic upgrade head
-uv run alembic revision --autogenerate -m "describe change"
-```
-
-Existing databases created before migrations should be backed up and marked at the baseline once with `uv run alembic stamp 0001_initial`. Fresh databases can run `upgrade head` directly.
+Database schema changes use Alembic from `backend/` (`uv run alembic upgrade head`).
 
 ## Documentation
 
 - [Installing PriceWatch](docs/INSTALL.md)
 - [Your first store](docs/FIRST_STORE.md)
-- [Adding A Source](docs/ADDING_A_SOURCE.md)
-- [Alerts And Portability](docs/ALERTS_AND_PORTABILITY.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Backup Restore](docs/BACKUP_RESTORE.md)
-- [Facebook Marketplace](docs/FACEBOOK_MARKETPLACE.md)
 - [Source Packs](docs/SOURCE_PACKS.md)
+- [Adding a Source](docs/ADDING_A_SOURCE.md)
+- [Alerts and Portability](docs/ALERTS_AND_PORTABILITY.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Backup and Restore](docs/BACKUP_RESTORE.md)
+- [Facebook Marketplace](docs/FACEBOOK_MARKETPLACE.md)
 
-## License
+## Responsible use & License
 
-[MIT](LICENSE).
+PriceWatch fetches public pages at low request rates for personal use. Follow each site's terms and applicable local law. Store names belong to their respective owners.
+
+Licensed under the [MIT License](LICENSE).
