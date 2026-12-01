@@ -336,14 +336,3 @@ class ScrapeRunOut(ORMModel):
     used_llm_fallback: bool
     errors: list[Any]
     notes: str | None
-
-
-class MatchCandidateOut(ORMModel):
-    id: int
-    offer_id: int
-    product_id: int
-    similarity: float
-    verdict: str | None
-    reason: str | None
-    status: str
-    created_at: datetime

@@ -20,7 +20,6 @@ from pricewatch.core.currency import to_eur
 from pricewatch.core.enums import ListingKind, ListingStatus, SourceKind, WatchType
 from pricewatch.core.models import (
     Listing,
-    MatchCandidate,
     Offer,
     PricePoint,
     Product,
@@ -30,7 +29,6 @@ from pricewatch.core.models import (
 from pricewatch.core.schemas import (
     Filters,
     ListingOut,
-    MatchCandidateOut,
     OfferOut,
     ProductDetail,
     ProductOut,
@@ -328,130 +326,6 @@ async def detach_offer(session: Session, offer_id: int) -> dict[str, Any]:
     offer.product_id = product.id
     await session.commit()
     return {"product_id": product.id}
-
-
-# --------------------------------------------------------------------------
-# Match review queue
-# --------------------------------------------------------------------------
-@router.get("/matches")
-async def list_matches(session: Session, paging: Paging, status: str = "pending"):
-    stmt = (
-        sa.select(MatchCandidate, Offer, Product, Source.name, Source.kind)
-        .join(Offer, Offer.id == MatchCandidate.offer_id)
-        .join(Product, Product.id == MatchCandidate.product_id)
-        .join(Source, Source.id == Offer.source_id)
-        .where(MatchCandidate.status == status)
-        .order_by(MatchCandidate.similarity.desc())
-        .limit(paging.limit)
-        .offset(paging.offset)
-    )
-    rows = list((await session.execute(stmt)).all())
-    product_ids = {candidate.product_id for candidate, _, _, _, _ in rows}
-    product_offers: dict[int, list[dict[str, Any]]] = {product_id: [] for product_id in product_ids}
-    if product_ids:
-        landed = Offer.landed_eur
-        offer_rows = (
-            await session.execute(
-                sa.select(Offer, Source.name)
-                .join(Source, Source.id == Offer.source_id)
-                .where(Offer.product_id.in_(product_ids), Offer.is_active.is_(True))
-                .order_by(landed.asc())
-            )
-        ).all()
-        for offer, source_name in offer_rows:
-            product_offers[offer.product_id].append(
-                {
-                    "id": offer.id,
-                    "title": offer.title,
-                    "url": offer.url,
-                    "source_name": source_name,
-                    "price_eur": offer.landed_eur,
-                }
-            )
-
-    return [
-        {
-            **MatchCandidateOut.model_validate(candidate).model_dump(mode="json"),
-            "offer": {
-                "title": offer.title,
-                "url": offer.url,
-                "image_url": offer.image_url,
-                "source_name": source_name,
-                "source_kind": source_kind,
-                "seller": offer.seller,
-                "price_eur": offer.landed_eur,
-                "condition": offer.condition,
-            },
-            "product": {
-                "id": product.id,
-                "title": product.title,
-                "image_url": product.image_url,
-                "best_price_eur": min(
-                    (
-                        item["price_eur"]
-                        for item in product_offers[product.id]
-                        if item["price_eur"] is not None
-                    ),
-                    default=None,
-                ),
-                "offer_count": len(product_offers[product.id]),
-                "offers": product_offers[product.id][:3],
-            },
-        }
-        for candidate, offer, product, source_name, source_kind in rows
-    ]
-
-
-@router.post("/matches/{match_id}/{decision}")
-async def decide_match(session: Session, match_id: int, decision: str) -> dict[str, Any]:
-    if decision not in ("approve", "reject"):
-        raise HTTPException(400, "decision must be 'approve' or 'reject'")
-    candidate = await session.get(MatchCandidate, match_id)
-    if candidate is None:
-        raise HTTPException(404, "Match not found")
-
-    if decision == "approve":
-        offer = await session.get(Offer, candidate.offer_id)
-        if offer is not None:
-            orphan = offer.product_id if offer.product_id != candidate.product_id else None
-            offer.product_id = candidate.product_id
-            # Clean up the placeholder product the offer used to sit alone on.
-            if orphan:
-                await session.execute(
-                    sa.update(Watch)
-                    .where(Watch.product_id == orphan)
-                    .values(product_id=candidate.product_id)
-                )
-                remaining = (
-                    await session.execute(
-                        sa.select(sa.func.count())
-                        .select_from(Offer)
-                        .where(Offer.product_id == orphan)
-                    )
-                ).scalar_one()
-                if remaining == 0:
-                    stale = await session.get(Product, orphan)
-                    if stale is not None:
-                        await session.delete(stale)
-        candidate.status = "approved"
-    else:
-        offer = await session.get(Offer, candidate.offer_id)
-        if offer is not None and offer.product_id is None:
-            standalone = Product(
-                title=offer.title,
-                normalized_title=normalize(offer.title),
-                image_url=offer.image_url,
-                embedding=offer.embedding,
-                attrs={"price_hint_eur": offer.current_price_eur}
-                if offer.current_price_eur
-                else {},
-            )
-            session.add(standalone)
-            await session.flush()
-            offer.product_id = standalone.id
-        candidate.status = "rejected"
-    await session.commit()
-    return {"status": candidate.status}
 
 
 # --------------------------------------------------------------------------

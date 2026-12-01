@@ -87,12 +87,6 @@ class MatchVerdict(StrEnum):
     DIFFERENT = "different"
 
 
-class MatchStatus(StrEnum):
-    PENDING = "pending"
-    APPROVED = "approved"
-    REJECTED = "rejected"
-
-
 class FetchTier(StrEnum):
     """Cheapest capable fetch strategy wins; the fetcher escalates on blocks."""
 

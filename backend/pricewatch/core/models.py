@@ -26,7 +26,6 @@ from pricewatch.core.enums import (
     FetchTier,
     ListingKind,
     ListingStatus,
-    MatchStatus,
     NotificationStatus,
     RunStatus,
     WatchType,
@@ -401,32 +400,6 @@ class ScrapeRun(Base):
     source: Mapped[Source] = relationship(back_populates="runs")
 
 
-class MatchCandidate(Base):
-    """Medium-confidence offer->product merges awaiting human review."""
-
-    __tablename__ = "match_candidates"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    offer_id: Mapped[int] = mapped_column(
-        sa.ForeignKey("offers.id", ondelete="CASCADE"), index=True
-    )
-    product_id: Mapped[int] = mapped_column(
-        sa.ForeignKey("products.id", ondelete="CASCADE"), index=True
-    )
-    similarity: Mapped[float] = mapped_column(default=0.0)
-    verdict: Mapped[str | None] = mapped_column(sa.String(32), default=None)
-    reason: Mapped[str | None] = mapped_column(sa.Text, default=None)
-    status: Mapped[str] = mapped_column(
-        sa.String(32), default=MatchStatus.PENDING.value, index=True
-    )
-    created_at: Mapped[datetime] = mapped_column(default=utcnow)
-
-    offer: Mapped[Offer] = relationship()
-    product: Mapped[Product] = relationship()
-
-    __table_args__ = (sa.UniqueConstraint("offer_id", "product_id", name="uq_match_offer_product"),)
-
-
 # --------------------------------------------------------------------------
 # Store-chain promotions and brochures
 # --------------------------------------------------------------------------
@@ -561,7 +534,6 @@ __all__ = [
     "Brochure",
     "Listing",
     "ListingKind",
-    "MatchCandidate",
     "Notification",
     "Offer",
     "PricePoint",

@@ -3,8 +3,7 @@ import asyncio
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from pricewatch.api.routers.catalog import decide_match
-from pricewatch.core.models import Base, MatchCandidate, Offer, Product, Source
+from pricewatch.core.models import Base, Source
 from pricewatch.core.schemas import RawItem
 from pricewatch.scraping.pipeline import ingest_offer
 
@@ -28,42 +27,6 @@ def _source() -> Source:
         base_url="https://example.com",
         config={},
     )
-
-
-async def test_rejected_match_gets_a_standalone_product(tmp_path) -> None:
-    engine, session = await _database(tmp_path / "reject.db")
-    try:
-        source = _source()
-        candidate_product = Product(title="Candidate", normalized_title="candidate", attrs={})
-        session.add_all([source, candidate_product])
-        await session.flush()
-        offer = Offer(
-            source_id=source.id,
-            external_id="2",
-            url="https://example.com/2",
-            title="Different item",
-            current_price_eur=49,
-            raw={},
-        )
-        session.add(offer)
-        await session.flush()
-        candidate = MatchCandidate(
-            offer_id=offer.id,
-            product_id=candidate_product.id,
-            similarity=0.7,
-        )
-        session.add(candidate)
-        await session.commit()
-
-        assert await decide_match(session, candidate.id, "reject") == {"status": "rejected"}
-        await session.refresh(offer)
-        standalone = await session.get(Product, offer.product_id)
-        assert standalone is not None
-        assert standalone.title == "Different item"
-        assert standalone.id != candidate_product.id
-    finally:
-        await session.close()
-        await engine.dispose()
 
 
 async def test_ingest_emits_landed_price_changes_and_records_shipping(tmp_path) -> None:

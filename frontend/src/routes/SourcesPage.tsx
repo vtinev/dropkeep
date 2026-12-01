@@ -1,16 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  ArrowRight,
-  Check,
-  ExternalLink,
-  GitMerge,
-  PackageSearch,
-  Play,
-  Radio,
-  RefreshCw,
-  X,
-} from 'lucide-react'
+import { Play, Radio, RefreshCw } from 'lucide-react'
 import { SourcePacks } from '@/components/SourcePacks'
 import { RegionalSettings } from '@/components/RegionalSettings'
 import { PageHeader } from '@/components/Layout'
@@ -26,9 +16,8 @@ import {
   useToast,
 } from '@/components/ui'
 import { api } from '@/lib/api'
-import type { MatchCandidate, SourceHealth } from '@/lib/api'
-import { Link } from '@/lib/router'
-import { ago, money } from '@/lib/format'
+import type { SourceHealth } from '@/lib/api'
+import { ago } from '@/lib/format'
 
 export function SourcesPage() {
   const client = useQueryClient()
@@ -38,7 +27,6 @@ export function SourcesPage() {
     queryFn: api.sourcesHealth,
     refetchInterval: 30_000,
   })
-  const matches = useQuery({ queryKey: ['matches', 'pending'], queryFn: () => api.matches() })
   const refresh = () => client.invalidateQueries({ queryKey: ['sources-health'] })
   const update = useMutation({
     mutationFn: ({ id, body }: { id: number; body: Record<string, unknown> }) => api.updateSource(id, body),
@@ -61,16 +49,6 @@ export function SourcesPage() {
     },
     onError: (error) => toast(error.message, 'error'),
   })
-  const decide = useMutation({
-    mutationFn: ({ id, decision }: { id: number; decision: 'approve' | 'reject' }) =>
-      api.decideMatch(id, decision),
-    onSuccess: () => {
-      client.invalidateQueries({ queryKey: ['matches'] })
-      client.invalidateQueries({ queryKey: ['overview'] })
-      toast('Match decision saved')
-    },
-    onError: (error) => toast(error.message, 'error'),
-  })
 
   return (
     <>
@@ -85,38 +63,6 @@ export function SourcesPage() {
       />
       <RegionalSettings />
       <SourcePacks />
-      {matches.error && (
-        <div className="mb-5">
-          <ErrorNote error={matches.error} />
-        </div>
-      )}
-      {!!matches.data?.length && (
-        <section className="surface mb-5 overflow-hidden">
-          <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
-            <div>
-              <h2 className="flex items-center gap-2 font-semibold">
-                <GitMerge size={16} /> Are these the same product?
-              </h2>
-              <p className="mt-1 text-xs muted">
-                Confirm whether the new store offer belongs in the existing product’s price comparison.
-              </p>
-            </div>
-            <Badge tone="warn">{matches.data.length} pending</Badge>
-          </div>
-          <div className="divide-y divide-[var(--border)]">
-            {matches.data.map((match) => (
-              <MatchReview
-                key={match.id}
-                match={match}
-                deciding={
-                  decide.isPending && decide.variables?.id === match.id ? decide.variables.decision : null
-                }
-                onDecide={(decision) => decide.mutate({ id: match.id, decision })}
-              />
-            ))}
-          </div>
-        </section>
-      )}
       {sources.isPending && <Skeleton className="h-72" />}
       {sources.error && <ErrorNote error={sources.error} />}
       {sources.data && !sources.data.length && (
@@ -139,137 +85,6 @@ export function SourcesPage() {
         ))}
       </div>
     </>
-  )
-}
-
-function MatchReview({
-  match,
-  deciding,
-  onDecide,
-}: {
-  match: MatchCandidate
-  deciding: 'approve' | 'reject' | null
-  onDecide: (decision: 'approve' | 'reject') => void
-}) {
-  const condition =
-    match.offer.condition && match.offer.condition !== 'unknown'
-      ? match.offer.condition
-      : ['retailer', 'aggregator'].includes(match.offer.source_kind)
-        ? 'new'
-        : null
-  return (
-    <article className="p-4 sm:p-5">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Badge tone="accent">{Math.round(match.similarity * 100)}% similar</Badge>
-          {match.verdict && <Badge>{match.verdict}</Badge>}
-        </div>
-        {match.reason && <p className="text-xs muted">Assessment: {match.reason}</p>}
-      </div>
-      <div className="grid items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-3">
-          <p className="mb-2 text-xs font-medium uppercase tracking-wide faint">New store offer</p>
-          <div className="flex gap-3">
-            <ProductImage src={match.offer.image_url} />
-            <div className="min-w-0 flex-1">
-              {match.offer.url && match.offer.url !== '#' ? (
-                <a
-                  href={match.offer.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="line-clamp-2 text-sm font-medium hover:text-[var(--accent)]"
-                >
-                  {match.offer.title} <ExternalLink size={11} className="inline" />
-                </a>
-              ) : (
-                <p className="line-clamp-2 text-sm font-medium">{match.offer.title}</p>
-              )}
-              <p className="mt-1 text-xs muted">
-                {match.offer.source_name}
-                {match.offer.seller ? ` · ${match.offer.seller}` : ''}
-              </p>
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <strong className="tnum">{money(match.offer.price_eur)}</strong>
-                {condition && <Badge>{condition}</Badge>}
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="hidden items-center text-[var(--accent)] lg:flex">
-          <ArrowRight size={20} />
-        </div>
-        <div className="rounded-xl border border-[var(--accent)]/30 bg-[var(--accent-soft)]/35 p-3">
-          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-[var(--accent)]">
-            Existing PriceWatch product
-          </p>
-          <div className="flex gap-3">
-            <ProductImage src={match.product.image_url} />
-            <div className="min-w-0 flex-1">
-              <Link
-                to={`/product/${match.product.id}`}
-                className="line-clamp-2 text-sm font-medium hover:text-[var(--accent)]"
-              >
-                {match.product.title}
-              </Link>
-              <p className="mt-1 text-xs muted">
-                {match.product.offer_count} existing {match.product.offer_count === 1 ? 'offer' : 'offers'} ·
-                best {money(match.product.best_price_eur)}
-              </p>
-              {!!match.product.offers.length && (
-                <div className="mt-2 space-y-1">
-                  {match.product.offers.map((offer) => (
-                    <a
-                      key={offer.id}
-                      href={offer.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-between gap-2 text-xs hover:text-[var(--accent)]"
-                    >
-                      <span className="truncate">
-                        {offer.source_name} · {offer.title}
-                      </span>
-                      <span className="shrink-0 tnum">{money(offer.price_eur)}</span>
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="mt-4 flex flex-wrap justify-end gap-2">
-        <Button
-          size="sm"
-          variant="ghost"
-          loading={deciding === 'reject'}
-          disabled={deciding !== null}
-          onClick={() => onDecide('reject')}
-        >
-          <X size={13} /> Different product
-        </Button>
-        <Button
-          size="sm"
-          variant="primary"
-          loading={deciding === 'approve'}
-          disabled={deciding !== null}
-          onClick={() => onDecide('approve')}
-        >
-          <Check size={13} /> Same product
-        </Button>
-      </div>
-    </article>
-  )
-}
-
-function ProductImage({ src }: { src: string | null }) {
-  return (
-    <div className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
-      {src ? (
-        <img src={src} alt="" className="h-full w-full object-contain" />
-      ) : (
-        <PackageSearch size={24} className="faint" />
-      )}
-    </div>
   )
 }
 

@@ -249,35 +249,6 @@ export type Notification = {
   }[]
 }
 
-export type MatchCandidate = {
-  id: number
-  offer_id: number
-  product_id: number
-  similarity: number
-  verdict: string | null
-  reason: string | null
-  status: string
-  created_at: string
-  offer: {
-    title: string
-    url: string
-    image_url: string | null
-    source_name: string
-    source_kind: string
-    seller: string | null
-    price_eur: number | null
-    condition: string
-  }
-  product: {
-    id: number
-    title: string
-    image_url: string | null
-    best_price_eur: number | null
-    offer_count: number
-    offers: { id: number; title: string; url: string; source_name: string; price_eur: number | null }[]
-  }
-}
-
 export type TrackUrlResult = {
   kind: 'product' | 'listing'
   created: boolean

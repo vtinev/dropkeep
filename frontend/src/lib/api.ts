@@ -21,7 +21,6 @@ import type {
   ProductHistory,
   Overview,
   Notification,
-  MatchCandidate,
   TrackUrlResult,
   DistrictStat,
   ShoppingItemInput,
@@ -199,10 +198,6 @@ export const api = {
   runSource: (id: number, query?: string) =>
     request<{ started: boolean }>(`/sources/${id}/run${qs({ query })}`, { method: 'POST' }),
   syncSources: () => request<{ created: number }>('/sources/sync', { method: 'POST' }),
-
-  matches: (status = 'pending') => request<MatchCandidate[]>(`/matches${qs({ status })}`),
-  decideMatch: (id: number, decision: 'approve' | 'reject') =>
-    request<{ status: string }>(`/matches/${id}/${decision}`, { method: 'POST' }),
 
   overview: () => request<Overview>('/analytics/overview'),
   realEstateTrend: (params: Record<string, unknown>) =>

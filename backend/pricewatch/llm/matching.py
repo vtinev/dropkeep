@@ -21,15 +21,14 @@ from loguru import logger
 from rapidfuzz import fuzz
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pricewatch.core.enums import MatchStatus, MatchVerdict
-from pricewatch.core.models import Listing, MatchCandidate, Offer, Product
+from pricewatch.core.enums import MatchVerdict
+from pricewatch.core.models import Listing, Offer, Product
 from pricewatch.core.text import extract_model_codes, normalize
 from pricewatch.llm.client import llm
 from pricewatch.llm.embeddings import cosine, embed_one, top_k
 
 AUTO_MERGE = 0.92
-REVIEW_FLOOR = 0.70
-LLM_ZONE = (0.75, AUTO_MERGE)
+LLM_ZONE = (0.70, AUTO_MERGE)
 # Two offers whose prices differ by more than this ratio are almost never the
 # same product - typically an accessory matched against the device itself.
 MAX_PRICE_RATIO = 6.0
@@ -59,7 +58,7 @@ _MATCH_SYSTEM = (
 class MatchResult:
     product_id: int | None
     score: float
-    method: str  # exact | model_code | embedding | llm | new | review
+    method: str  # exact | model_code | embedding | llm | new
     created: bool = False
 
 
@@ -88,10 +87,15 @@ def model_code_overlap(a: str, b: str) -> float:
     return len(ca & cb) / min(len(ca), len(cb))
 
 
-async def _llm_judge(title_a: str, title_b: str) -> tuple[MatchVerdict, float, str] | None:
-    prompt = (
-        f"Product A: {title_a}\nProduct B: {title_b}\n\nAre A and B the same purchasable product?"
-    )
+async def _llm_judge(
+    title_a: str,
+    title_b: str,
+    price_a: float | None = None,
+    price_b: float | None = None,
+) -> tuple[MatchVerdict, float, str] | None:
+    line_a = f"Product A: {title_a}" + (f" ({price_a:.2f} EUR)" if price_a else "")
+    line_b = f"Product B: {title_b}" + (f" ({price_b:.2f} EUR)" if price_b else "")
+    prompt = f"{line_a}\n{line_b}\n\nAre A and B the same purchasable product?"
     out = await llm.generate_json(prompt, _MATCH_SCHEMA, system=_MATCH_SYSTEM)
     if not out:
         return None
@@ -171,25 +175,15 @@ async def match_offer(session: AsyncSession, offer: Offer, *, use_llm: bool = Tr
         return MatchResult(best.id, best_score, "embedding")
 
     if use_llm and LLM_ZONE[0] <= best_score < LLM_ZONE[1]:
-        judged = await _llm_judge(offer.title, best.title)
+        judged = await _llm_judge(
+            offer.title, best.title, offer.current_price_eur, _product_price_hint(best)
+        )
         if judged:
-            verdict, confidence, reason = judged
+            verdict, confidence, _ = judged
             if verdict is MatchVerdict.SAME and confidence >= 0.7:
                 offer.product_id = best.id
                 return MatchResult(best.id, best_score, "llm")
-            if verdict is MatchVerdict.VARIANT:
-                # Same line, different configuration: a separate product, but
-                # worth recording so the UI can offer to link them.
-                await _queue_review(session, offer, best, best_score, verdict, reason)
-            return await _create_product(session, offer)
-
-    if best_score >= REVIEW_FLOOR:
-        await _queue_review(session, offer, best, best_score, None, "similarity below auto-merge")
-        # Keep the offer usable while a human decides. Approval later moves it
-        # from this standalone placeholder onto `best`; rejection simply keeps
-        # the standalone product.
-        created = await _create_product(session, offer)
-        return MatchResult(created.product_id, best_score, "review", created=True)
+        return await _create_product(session, offer)
 
     return await _create_product(session, offer)
 
@@ -210,35 +204,6 @@ async def _create_product(session: AsyncSession, offer: Offer) -> MatchResult:
     await session.flush()
     offer.product_id = product.id
     return MatchResult(product.id, 1.0, "new", created=True)
-
-
-async def _queue_review(
-    session: AsyncSession,
-    offer: Offer,
-    product: Product,
-    score: float,
-    verdict: MatchVerdict | None,
-    reason: str,
-) -> None:
-    exists = (
-        await session.execute(
-            sa.select(MatchCandidate.id).where(
-                MatchCandidate.offer_id == offer.id, MatchCandidate.product_id == product.id
-            )
-        )
-    ).scalar_one_or_none()
-    if exists:
-        return
-    session.add(
-        MatchCandidate(
-            offer_id=offer.id,
-            product_id=product.id,
-            similarity=round(score, 4),
-            verdict=verdict.value if verdict else None,
-            reason=reason,
-            status=MatchStatus.PENDING.value,
-        )
-    )
 
 
 # --------------------------------------------------------------------------
