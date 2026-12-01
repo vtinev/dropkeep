@@ -191,6 +191,7 @@ class SourceDefinition(StrictModel):
                 "image",
                 "description",
                 "availability",
+                "condition",
                 "external_id",
                 "seller",
                 "city",

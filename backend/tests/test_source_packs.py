@@ -11,10 +11,11 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from pricewatch.adapters import base
 from pricewatch.config import settings
 from pricewatch.core import bootstrap, currency
+from pricewatch.core.enums import Condition
 from pricewatch.core.models import Base, InstalledPack, ScrapeRun, Source
 from pricewatch.packs import service
-from pricewatch.packs.adapter import PackAdapter, public_addresses
-from pricewatch.packs.schema import SourcePack, read_pack
+from pricewatch.packs.adapter import PackAdapter, parse_pack_condition, public_addresses
+from pricewatch.packs.schema import SourceDefinition, SourcePack, read_pack
 
 
 @pytest.fixture
@@ -425,3 +426,154 @@ def test_preview_diagnostics_explain_an_empty_result(document):
     adapter.parse("<article><h2>Desk</h2><a href='/d'>Buy</a></article>", source.base_url)
     assert adapter.diagnostics["cards_matched"] == 1
     assert adapter.diagnostics["empty_fields"] == ["price"]
+
+
+def test_parse_pack_condition_markers():
+    assert (
+        parse_pack_condition("https://pcflip.bg/product-category/used-hardware/gpu/")
+        is Condition.USED
+    )
+    assert parse_pack_condition("Втора ръка") is Condition.USED
+    assert parse_pack_condition("Употребяван") is Condition.USED
+    assert parse_pack_condition("Refurbished Grade A") is Condition.REFURBISHED
+    assert parse_pack_condition("Реновиран лаптоп") is Condition.REFURBISHED
+    assert parse_pack_condition("Brand new") is Condition.NEW
+    assert parse_pack_condition("Нов продукт") is Condition.NEW
+    assert (
+        parse_pack_condition("https://pcflip.bg/product-category/komponenti/gpu/")
+        is Condition.UNKNOWN
+    )
+    assert parse_pack_condition("Unused open box") is Condition.UNKNOWN
+    assert parse_pack_condition(None) is Condition.UNKNOWN
+
+
+def test_pcflip_html_rules_parse_dual_currency_lazy_images_and_condition():
+    source = SourceDefinition.model_validate(
+        {
+            "id": "pcflip",
+            "name": "PCFlip",
+            "country": "BG",
+            "language": "bg",
+            "currency": "EUR",
+            "timezone": "Europe/Sofia",
+            "kind": "marketplace",
+            "listing_kind": None,
+            "base_url": "https://pcflip.bg",
+            "allowed_hosts": ["pcflip.bg", "www.pcflip.bg"],
+            "decimal_separator": ",",
+            "unavailable": ["изчерпан", "няма в наличност", "out of stock"],
+            "adapter": {
+                "type": "html",
+                "search": {
+                    "url": "https://pcflip.bg/page/{page}/?s={query}&post_type=product",
+                    "max_pages": 3,
+                    "page_start": 1,
+                },
+                "item": "section.product",
+                "fields": {
+                    "title": {"selector": "h3.product-name a"},
+                    "url": {"selector": "h3.product-name a", "attr": "href"},
+                    "price": {
+                        "selector": (
+                            ".price ins .woocommerce-Price-amount:not(.amount-bgn)"
+                            " || .price > .woocommerce-Price-amount:not(.amount-bgn)"
+                        )
+                    },
+                    "image": {"selector": ".thumbnail-wrapper img", "attr": "data-src||src"},
+                    "availability": {"selector": ".out-of-stock || .stock || .loop-add-to-cart"},
+                    "condition": {"selector": ".product-categories a", "attr": "href"},
+                },
+                "detail": {
+                    "title": {"selector": "h1.product_title || h1.entry-title || h1"},
+                    "price": {
+                        "selector": (
+                            ".summary .price ins .woocommerce-Price-amount:not(.amount-bgn)"
+                            " || .summary .price > .woocommerce-Price-amount:not(.amount-bgn)"
+                        )
+                    },
+                    "image": {
+                        "selector": ".woocommerce-product-gallery__image img",
+                        "attr": "data-src||src",
+                    },
+                    "availability": {"selector": ".summary .stock"},
+                    "condition": {
+                        "selector": "span.cat-links a || .breadcrumbs-container a",
+                        "attr": "href",
+                    },
+                },
+            },
+        }
+    )
+    adapter = PackAdapter("pcflip", source)
+    search_html = """
+    <section class="product">
+      <div class="thumbnail-wrapper">
+        <img src="https://pcflip.bg/wp-content/themes/ecomall/images/prod_loading.gif"
+             data-src="https://pcflip.bg/wp-content/uploads/rtx3090.webp">
+      </div>
+      <div class="product-categories">
+        <a href="https://pcflip.bg/product-category/used-hardware/gpu/">Видео карта</a>
+      </div>
+      <h3 class="heading-title product-name">
+        <a href="https://pcflip.bg/product/rtx-3090/">RTX 3090 24GB</a>
+      </h3>
+      <span class="price">
+        <span class="woocommerce-Price-amount amount"><bdi>1400,00&nbsp;€</bdi></span>
+        <span class="woocommerce-Price-amount amount woo-bg--currency amount-bgn"> / 2738,16&nbsp;лв.</span>
+      </span>
+      <div class="loop-add-to-cart">Добави в количката</div>
+    </section>
+    <section class="product">
+      <div class="thumbnail-wrapper">
+        <img data-src="https://pcflip.bg/wp-content/uploads/rtx5060.webp">
+      </div>
+      <div class="product-categories">
+        <a href="https://pcflip.bg/product-category/komponenti/gpu/">Видео карти</a>
+      </div>
+      <h3 class="heading-title product-name">
+        <a href="https://pcflip.bg/product/rtx-5060/">RTX 5060 8GB</a>
+      </h3>
+      <span class="price">
+        <del><span class="woocommerce-Price-amount amount">700,00&nbsp;€</span></del>
+        <ins><span class="woocommerce-Price-amount amount">650,27&nbsp;€</span></ins>
+        <span class="woocommerce-Price-amount amount amount-bgn"> / 1271,82&nbsp;лв.</span>
+      </span>
+      <span class="out-of-stock">Изчерпан</span>
+    </section>
+    """
+    items = adapter.parse(search_html, "https://pcflip.bg/page/1/?s=rtx&post_type=product")
+    assert len(items) == 2
+    assert not adapter.degraded
+    assert adapter.diagnostics["empty_fields"] == []
+    assert items[0].price == 1400.0
+    assert items[0].currency == "EUR"
+    assert items[0].condition is Condition.USED
+    assert items[0].image_url == "https://pcflip.bg/wp-content/uploads/rtx3090.webp"
+    assert items[0].in_stock is True
+    assert items[1].price == 650.27
+    assert items[1].currency == "EUR"
+    assert items[1].condition is Condition.UNKNOWN
+    assert items[1].in_stock is False
+
+    detail_html = """
+    <h1 class="product_title">RTX 3090 24GB</h1>
+    <div class="summary">
+      <p class="price">
+        <span class="woocommerce-Price-amount amount">1400,00 €</span>
+        <span class="woocommerce-Price-amount amount-bgn">/ 2738,16 лв.</span>
+      </p>
+      <div class="stock in-stock">В наличност</div>
+    </div>
+    <div class="woocommerce-product-gallery__image">
+      <img data-src="https://pcflip.bg/wp-content/uploads/rtx3090.webp">
+    </div>
+    <span class="cat-links">
+      <a href="https://pcflip.bg/product-category/used-hardware/gpu/">Видео карта</a>
+    </span>
+    """
+    detail_items = adapter.parse(detail_html, "https://pcflip.bg/product/rtx-3090/", detail=True)
+    assert len(detail_items) == 1
+    assert detail_items[0].external_id == items[0].external_id
+    assert detail_items[0].price == 1400.0
+    assert detail_items[0].condition is Condition.USED
+    assert adapter.diagnostics["empty_fields"] == []

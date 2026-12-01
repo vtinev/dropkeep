@@ -6,6 +6,7 @@ import asyncio
 import hashlib
 import ipaddress
 import json
+import re
 import socket
 from urllib.parse import quote_plus, urljoin, urlsplit
 
@@ -13,13 +14,32 @@ import httpx
 
 from pricewatch.adapters.base import BaseAdapter, SourceSpec
 from pricewatch.adapters.declarative_engine import FieldResolver
-from pricewatch.core.enums import FetchTier, ListingKind, SourceKind
+from pricewatch.core.enums import Condition, FetchTier, ListingKind, SourceKind
 from pricewatch.core.schemas import Filters, RawItem
 from pricewatch.packs.schema import SourceDefinition, public_url
 from pricewatch.scraping import parse as P
 from pricewatch.scraping.ratelimit import gate
 
 MAX_RESPONSE_BYTES = 3_000_000
+
+_REFURBISHED_WORDS = ("refurb", "реновиран", "обновен")
+_USED_WORDS = ("secondhand", "second-hand", "pre-owned", "втора ръка", "употребяван")
+
+
+def parse_pack_condition(raw: object) -> Condition:
+    """Infer an item condition from an extracted text or category URL."""
+    if not isinstance(raw, str) or not raw.strip():
+        return Condition.UNKNOWN
+    text = raw.casefold()
+    if any(word in text for word in _REFURBISHED_WORDS):
+        return Condition.REFURBISHED
+    if any(word in text for word in _USED_WORDS) or re.search(
+        r"(?<![a-zа-я0-9])used(?![a-zа-я0-9])", text
+    ):
+        return Condition.USED
+    if re.search(r"(?<![a-zа-я0-9])(?:new|нов(?:а|о|и)?)(?![a-zа-я0-9])", text):
+        return Condition.NEW
+    return Condition.UNKNOWN
 
 
 def pointer(value, path: str):
@@ -180,6 +200,7 @@ class PackAdapter(BaseAdapter):
             image_url=urljoin(page_url, str(image)) if image else None,
             description=values.get("description"),
             seller=values.get("seller"),
+            condition=parse_pack_condition(values.get("condition")),
             in_stock=not any(
                 word.casefold() in availability for word in self.definition.unavailable
             ),
