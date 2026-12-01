@@ -1,5 +1,5 @@
 import type { ShoppingListDetail, ShoppingListItem } from '@/lib/api'
-import { localDate, money, NO_STORE } from '@/lib/format'
+import { localDate, money, NO_STORE, regionalLocale } from '@/lib/format'
 
 /**
  * A shopping list drawn as a PNG for sharing in chat apps: phone-width, light
@@ -27,7 +27,9 @@ const C = {
 }
 
 const until = (iso: string | null) =>
-  iso ? `until ${localDate(iso).toLocaleDateString('bg-BG', { day: '2-digit', month: '2-digit' })}` : null
+  iso
+    ? `until ${localDate(iso).toLocaleDateString(regionalLocale(), { day: '2-digit', month: '2-digit' })}`
+    : null
 
 type Group = { store: string; items: ShoppingListItem[]; subtotal: number }
 

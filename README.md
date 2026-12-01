@@ -7,6 +7,8 @@
 **Self-hosted price, deal, and property tracker.** Search multiple stores at once, record price history, and get instant Telegram or browser alerts when prices drop or new listings appear.
 
 > **Single-user & private by design** - runs on your own machine or home server with SQLite, no cloud account required.
+>
+> **Status:** early release (0.1.x). Expect rough edges; store pages change, so individual stores can break between releases.
 
 ---
 
@@ -103,6 +105,8 @@ cd ../frontend && npm ci && npm run build
 cd ../backend && uv run pricewatch serve
 ```
 
+Then open `http://127.0.0.1:8000`. A native install has no pairing code: sign in with the API token that `pricewatch init` prints and stores as `PW_API_TOKEN` in `.env`.
+
 For browser scraping tiers, run `uv sync --extra browser`; for Scrapling, `uv sync --extra stealth`.
 
 ### Generating a new pairing code or API token
@@ -116,7 +120,7 @@ You can also set a fixed `PW_API_TOKEN` in `.env` (`openssl rand -hex 32`). See 
 
 ### Serving under a URL prefix
 
-Set `PW_BASE_PATH=/tracker` in `.env` before building. Compose forwards it to both the frontend build and backend.
+Set `PW_BASE_PATH=/tracker` in `.env` before building from a clone. Compose forwards it to both the frontend build and backend. The published image is built without a prefix.
 
 ### Optional MCP network
 
@@ -134,15 +138,17 @@ Create a `.env` file next to your `compose.yaml`. Full defaults and examples are
 
 | Purpose | Variables |
 | --- | --- |
-| Access and serving | `PW_API_TOKEN`, `PW_API_HOST`, `PW_HOST_PORT`, `PW_BASE_PATH`, `PW_PROXY_AUTH`, `PW_PROXY_LOGIN_URL` |
+| Access and serving | `PW_API_TOKEN`, `PW_BIND` and `PW_HOST_PORT` (Docker), `PW_API_HOST` and `PW_API_PORT` (native) |
+| Build options (clone builds only) | `PW_BASE_PATH`, `PW_PROXY_AUTH`, `PW_PROXY_LOGIN_URL`, `PW_INSTALL_WEB_PUSH` |
+| Image version | `PW_IMAGE` (downloaded compose file), `PW_IMAGE_TAG` (clone) |
 | Telegram and alert links | `PW_TELEGRAM_BOT_TOKEN`, `PW_PUBLIC_URL` |
 | Local model provider | `PW_LLM_ENABLED`, `PW_LLM_PROVIDER`, `PW_OLLAMA_URL`, `PW_LM_STUDIO_URL`, `PW_LM_STUDIO_API_KEY`, `PW_LLM_MODEL`, `PW_EMBED_MODEL` |
 | Brochure processing | `PW_LLM_VISION_MODEL`, `PW_LLM_VISION_TIMEOUT_SECONDS`, `PW_BROCHURE_EXTRACT_ENABLED` |
-| Facebook session | `PW_FACEBOOK_COOKIE` |
+| Facebook session | `PW_FACEBOOK_COOKIE`, `PW_FACEBOOK_CITIES` |
+| eBay API credentials | `PW_EBAY_CLIENT_ID`, `PW_EBAY_CLIENT_SECRET` |
 | Regional preferences and alert times | `PW_TIMEZONE`, `PW_LOCALE`, `PW_DIGEST_HOUR`, `PW_DIGEST_MINUTE`, `PW_QUIET_HOURS_START`, `PW_QUIET_HOURS_END` |
 | Deal alerts | `PW_DEAL_ALERTS_ENABLED`, `PW_DEAL_ALERTS_SCOPE`, `PW_DEAL_MIN_DISCOUNT_PCT` |
-| Browser notifications | `PW_INSTALL_WEB_PUSH`, `PW_WEB_PUSH_ENABLED`, `PW_WEB_PUSH_SUBJECT` |
-| Optional geocoding service | `PW_GEOCODING_URL`, `PW_GEOCODING_USER_AGENT` |
+| Browser notifications | `PW_WEB_PUSH_ENABLED`, `PW_WEB_PUSH_SUBJECT` |
 
 </details>
 

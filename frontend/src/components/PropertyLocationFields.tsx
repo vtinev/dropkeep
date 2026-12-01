@@ -19,11 +19,12 @@ export function PropertyLocationFields({
     queryKey: ['sources', 'real_estate'],
     queryFn: () => api.sources({ kind: 'real_estate', enabled: true }),
   })
-  const hasBulgarianSources = !sources.data || sources.data.some((source) => source.country === 'BG')
+  const hasBulgarianSources = sources.data?.some((source) => source.country === 'BG') ?? false
   const regions = useQuery({
     queryKey: ['property-regions'],
     queryFn: () => api.propertyLocations(),
     staleTime: Infinity,
+    enabled: hasBulgarianSources,
   })
   const locations = useQuery({
     queryKey: ['property-locations', region],

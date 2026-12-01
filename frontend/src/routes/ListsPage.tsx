@@ -19,7 +19,7 @@ import { PageHeader } from '@/components/Layout'
 import { Badge, Button, EmptyState, ErrorNote, Input, Skeleton, useToast } from '@/components/ui'
 import { api } from '@/lib/api'
 import type { ShoppingListDetail, ShoppingListItem, ShoppingListSummary } from '@/lib/api'
-import { cn, daysUntil, localDate, money, NO_STORE } from '@/lib/format'
+import { cn, daysUntil, localDate, money, NO_STORE, regionalLocale } from '@/lib/format'
 import { useDebounced } from '@/lib/hooks'
 import { renderListImage, shareListImage } from '@/lib/listImage'
 import { useRouter } from '@/lib/router'
@@ -30,7 +30,7 @@ function endsLabel(iso: string | null): string | null {
   if (days < 0) return null
   if (days === 0) return 'Ends today'
   if (days === 1) return 'Ends tomorrow'
-  return `Until ${localDate(iso).toLocaleDateString('bg-BG', { day: '2-digit', month: '2-digit' })}`
+  return `Until ${localDate(iso).toLocaleDateString(regionalLocale(), { day: '2-digit', month: '2-digit' })}`
 }
 
 export function ListsPage() {
@@ -404,7 +404,7 @@ function ListView({ listId, onDeleted }: { listId: number; onDeleted: () => void
         <Input
           value={custom}
           onChange={(event) => setCustom(event.target.value)}
-          placeholder="Add an item by name, e.g. хляб"
+          placeholder="Add an item by name, e.g. bread"
           aria-label="Add an item by name"
           maxLength={512}
         />

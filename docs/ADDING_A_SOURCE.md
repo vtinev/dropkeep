@@ -1,7 +1,11 @@
 # Adding a source
 
-A "source" is one site PriceWatch scrapes. There are two ways to add one, and
-you should always try the first.
+A "source" is one site PriceWatch scrapes. Most stores need no code at all: add
+them in the UI or as a [source pack](SOURCE_PACKS.md), and prefer that whenever
+it is enough. This guide covers the adapters that ship inside the application,
+for sites the pack format cannot describe. A built-in adapter only becomes a
+store on an installation once a source pack refers to it
+(`"adapter": {"type": "builtin", "name": "<slug>"}`).
 
 ## Decision order
 
@@ -129,7 +133,9 @@ class MySiteAdapter(BaseAdapter):
         ...
 ```
 
-The class is discovered automatically - no registration call needed.
+The class is discovered automatically - no registration call needed. It becomes a
+store on an installation once a source pack refers to it by slug (see the top of
+this guide).
 
 ### Rules
 

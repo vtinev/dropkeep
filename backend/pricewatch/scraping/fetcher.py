@@ -154,7 +154,7 @@ async def _fetch_curl_cffi(url: str, **kw) -> tuple[int, str, dict[str, str]]:
     try:
         from curl_cffi.requests import AsyncSession  # type: ignore
     except ImportError as exc:
-        raise TierUnavailableError("curl_cffi not installed (uv sync --extra stealth)") from exc
+        raise TierUnavailableError("curl_cffi not installed (uv sync)") from exc
 
     async with AsyncSession() as session:
         resp = await session.request(

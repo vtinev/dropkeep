@@ -7,7 +7,7 @@ reaches the API.
 | Env | Meaning |
 | --- | --- |
 | `PRICEWATCH_URL` | API root incl. `/api/v1`, e.g. `http://pricewatch:8000/api/v1` |
-| `PRICEWATCH_API_TOKEN` | the instance's `PW_API_TOKEN` |
+| `PRICEWATCH_API_TOKEN` | the instance's API token: `PW_API_TOKEN` if you set one, otherwise the generated token in the data folder (`docker compose exec pricewatch cat /app/data/api-token`) |
 | `PRICEWATCH_PUBLIC_URL` | optional public origin of the web app; turns the relative image links of brochure items into absolute ones (they are dropped without it) |
 | `PRICEWATCH_MCP_MAX_CHARS` | cap on a tool result's size (default 30000) |
 

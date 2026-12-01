@@ -49,7 +49,7 @@ export function Chip({
 }
 
 export function TelegramWarning() {
-  const telegram = useQuery({ queryKey: ['telegram-status'], queryFn: api.telegramStatus, staleTime: 60_000 })
+  const telegram = useQuery({ queryKey: ['telegram'], queryFn: api.telegramStatus, staleTime: 60_000 })
   if (!telegram.data || telegram.data.paired) return null
   return (
     <p className="flex items-start gap-2 rounded-[var(--radius-control)] border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">

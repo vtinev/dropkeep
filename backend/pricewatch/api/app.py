@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from importlib.metadata import version
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -255,4 +255,7 @@ if FRONTEND_DIST.exists():
         candidate = (root / full_path).resolve()
         if full_path and candidate.is_relative_to(root) and candidate.is_file():
             return FileResponse(candidate)
+        if full_path == "api" or full_path.startswith("api/"):
+            # An unknown API path is an error, not a page of the web app.
+            raise HTTPException(404, "Not found")
         return FileResponse(FRONTEND_DIST / "index.html")

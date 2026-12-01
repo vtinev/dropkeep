@@ -157,8 +157,9 @@ async def update_settings(session: Session, patch: SettingsPatch) -> dict[str, A
     unknown = set(patch.values) - set(EDITABLE)
     if unknown:
         raise HTTPException(400, f"Unknown settings: {sorted(unknown)}")
-    for key, value in patch.values.items():
-        value = _validated_setting(key, value)
+    # Validate everything first, so a rejected value cannot leave earlier ones applied.
+    validated = {key: _validated_setting(key, value) for key, value in patch.values.items()}
+    for key, value in validated.items():
         await set_setting(session, key, value)
         if hasattr(settings, key) and key not in {"telegram_bot_token", "telegram_chat_id"}:
             setattr(settings, key, value)
@@ -221,7 +222,7 @@ async def create_pairing_code(session: Session) -> dict[str, Any]:
     if not token:
         raise HTTPException(400, "Save a Telegram bot token first.")
     username = await get_setting(session, "telegram_bot_username", "")
-    code = secrets.token_hex(4)
+    code = secrets.token_urlsafe(12)
     await set_setting(session, "telegram_pairing_code", code)
     await session.commit()
     deep_link = f"https://t.me/{username}?start={code}" if username else None
@@ -272,10 +273,16 @@ async def llm_status() -> dict[str, Any]:
     }
 
 
+REINDEX_BATCH = 200
+
+
 @router.post("/llm/reindex")
-async def reindex_embeddings(session: Session, limit: int = 1000) -> dict[str, Any]:
+async def reindex_embeddings(session: Session, limit: int | None = None) -> dict[str, Any]:
     """Recompute embeddings - needed after installing Ollama, since vectors
-    produced by the local fallback are not comparable to model vectors."""
+    produced by the local fallback are not comparable to model vectors.
+
+    Every row is recomputed, in batches; `limit` caps the rows per table.
+    """
     import sqlalchemy as sa
 
     from pricewatch.core.models import Listing, Offer, Product
@@ -283,14 +290,21 @@ async def reindex_embeddings(session: Session, limit: int = 1000) -> dict[str, A
 
     updated = 0
     for model, text_attr in ((Product, "title"), (Offer, "title"), (Listing, "title")):
-        rows = list((await session.execute(sa.select(model).limit(limit))).scalars())
-        if not rows:
-            continue
-        blobs, _ = await embed_texts([getattr(row, text_attr) or "" for row in rows])
-        for row, blob in zip(rows, blobs, strict=True):
-            row.embedding = blob
-            updated += 1
-    await session.commit()
+        last_id, remaining = 0, limit
+        while remaining is None or remaining > 0:
+            batch = min(REINDEX_BATCH, remaining) if remaining is not None else REINDEX_BATCH
+            query = sa.select(model).where(model.id > last_id).order_by(model.id).limit(batch)
+            rows = list((await session.execute(query)).scalars())
+            if not rows:
+                break
+            blobs, _ = await embed_texts([getattr(row, text_attr) or "" for row in rows])
+            for row, blob in zip(rows, blobs, strict=True):
+                row.embedding = blob
+            last_id = rows[-1].id
+            updated += len(rows)
+            if remaining is not None:
+                remaining -= len(rows)
+            await session.commit()
     return {"updated": updated}
 
 

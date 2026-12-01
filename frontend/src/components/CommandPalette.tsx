@@ -37,7 +37,7 @@ const PAGES = [
     to: '/promotions',
     label: 'Promotions',
     icon: Tag,
-    keywords: 'brochures offers lidl kaufland billa praktiker ikea sales',
+    keywords: 'brochures offers leaflets supermarkets discounts sales',
   },
   { to: '/lists', label: 'Shopping lists', icon: ShoppingCart, keywords: 'shopping list cart groceries buy' },
   { to: '/deals', label: 'Deals', icon: Flame, keywords: 'best price drops' },

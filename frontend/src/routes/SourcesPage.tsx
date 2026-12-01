@@ -51,6 +51,7 @@ export function SourcesPage() {
   const run = useMutation({
     mutationFn: (id: number) => api.runSource(id),
     onSuccess: () => toast('Source run started'),
+    onError: (error) => toast(error.message, 'error'),
   })
   const sync = useMutation({
     mutationFn: api.syncSources,
@@ -58,6 +59,7 @@ export function SourcesPage() {
       refresh()
       toast(`${data.created} sources added`)
     },
+    onError: (error) => toast(error.message, 'error'),
   })
   const decide = useMutation({
     mutationFn: ({ id, decision }: { id: number; decision: 'approve' | 'reject' }) =>

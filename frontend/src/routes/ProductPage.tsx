@@ -41,6 +41,7 @@ export function ProductPage({ id }: { id: number }) {
     onError: (error) => toast(error.message, 'error'),
   })
 
+  if (!Number.isFinite(id)) return <ErrorNote error="Product not found" />
   if (product.isPending) return <Skeleton className="h-72 w-full" />
   if (product.error || !product.data) return <ErrorNote error={product.error ?? 'Product not found'} />
   const item = product.data

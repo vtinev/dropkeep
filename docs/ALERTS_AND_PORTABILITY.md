@@ -18,7 +18,7 @@ PW_WEB_PUSH_ENABLED=true
 PW_WEB_PUSH_SUBJECT=mailto:owner@example.com
 ```
 
-Rebuild with `docker compose up --build -d`. For a native install:
+The add-on is a build option, so this needs an image built from a clone of the repository: rebuild with `docker compose up --build -d`. The published image used by the one-file install does not include it. For a native install:
 
 ```bash
 cd backend
@@ -37,7 +37,7 @@ Use **Settings → Move watches & preferences → Export configuration** to down
 - Digest/quiet-hour settings, drop threshold, and non-secret model preferences.
 - This browser's theme preference.
 
-It excludes API/bot credentials, browser subscriptions, price history, and cached geocoding results. Keep using database backups to preserve history. Custom sources must be registered on the destination before importing.
+It excludes API/bot credentials, browser subscriptions, and price history. Keep using database backups to preserve history. Custom sources must be registered on the destination before importing.
 
 **Import configuration** adds watches and skips identical ones. It does not overwrite existing watches or send historical-match alerts. Product/source IDs are remapped on the destination. Imported product links show an unknown price until their next scheduled check; previously collected prices are not fabricated. Theme changes apply immediately in the importing browser.
 

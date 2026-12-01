@@ -66,6 +66,7 @@ export function SettingsPage() {
       client.invalidateQueries({ queryKey: ['llm'] })
       toast('Settings saved')
     },
+    onError: (error) => toast(error.message, 'error'),
   })
 
   if (settings.isPending) return <Skeleton className="h-72" />

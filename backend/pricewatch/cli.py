@@ -326,7 +326,7 @@ def llm_setup() -> None:
 
 
 @llm_app.command("reindex")
-def llm_reindex(limit: int = 2000) -> None:
+def llm_reindex(limit: int | None = None) -> None:
     """Recompute embeddings (run this after installing Ollama)."""
 
     async def work():

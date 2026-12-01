@@ -29,6 +29,7 @@ export function TelegramSettings() {
   const testTelegram = useMutation({
     mutationFn: api.telegramTest,
     onSuccess: (data) => toast(data.sent ? 'Test message sent' : 'Telegram is not paired yet'),
+    onError: (error) => toast(error.message, 'error'),
   })
   return (
     <section className="surface p-5">

@@ -64,11 +64,10 @@ mcp = FastMCP(
     "pricewatch",
     log_level="WARNING",
     instructions=(
-        "PriceWatch tracks prices in Bulgaria: weekly store-chain promotions and "
-        "brochures (Lidl, Kaufland, BILLA, Fantastico, T Market, Burlex, CBA, "
-        "Metro, Praktiker, Mr. Bricolage, BAUHAUS, IKEA, JYSK, dm, Lilly, "
-        "Technopolis and more), tracked products across BG/EU retailers, "
-        "second-hand listings and Bulgarian real estate. All prices are EUR.\n"
+        "PriceWatch tracks prices from the stores installed on this instance: "
+        "store-chain promotions and brochures, tracked products across retailers, "
+        "second-hand listings and real estate. Call list_sources to see which "
+        "stores and countries are covered. All prices are EUR.\n"
         "Pick the tool by question:\n"
         "- groceries, drinks, household, DIY or 'what is on offer at <store>': "
         "search_promotions (instant). list_brochures for this week's leaflets.\n"
@@ -186,7 +185,7 @@ async def real_estate_trend(
     range: Literal["1m", "3m", "6m", "1y", "all"] = "1y",
     granularity: Literal["day", "week", "month"] = "month",
 ) -> str:
-    """Bulgarian property price trend (EUR and EUR/m²) over time, optionally filtered."""
+    """Property price trend (EUR and EUR/m²) over time, optionally filtered."""
     return await _request(
         "GET",
         "/analytics/real-estate/trend",
@@ -226,9 +225,9 @@ async def search_promotions(
     limit: int = 20,
     offset: int = 0,
 ) -> str:
-    """Current store-chain promotions and brochure offers in Bulgaria (instant).
+    """Current store-chain promotions and brochure offers (instant).
 
-    q: words in the product name, Bulgarian or Latin (e.g. "кафе", "Lavazza").
+    q: words in the product name, in the language the store uses (e.g. "кафе", "Lavazza").
     chains: store slugs such as ["lidl", "kaufland", "billa", "burlex"]; see
     promotion_facets for every store and its offer count.
     segment: a store group; category: a product group.

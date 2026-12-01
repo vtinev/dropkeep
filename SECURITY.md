@@ -13,7 +13,7 @@ code, install dependencies, send arbitrary credentials, or access private networ
 addresses. Bundled Python adapters are trusted application code and can have
 additional capabilities; review changes to those as code.
 
-If you find a vulnerability, use the repository's private vulnerability reporting
-feature if available. Otherwise contact the maintainer privately using their GitHub
-profile before posting reproduction details. Do not publish credentials or exploit
+If you find a vulnerability, report it privately through
+[GitHub private vulnerability reporting](https://github.com/vtinev/pricewatch/security/advisories/new)
+before posting reproduction details. Do not publish credentials or exploit
 information in public issues. Include the affected version and a minimal reproduction.

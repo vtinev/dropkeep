@@ -6,6 +6,7 @@ public hostname or TLS certificate.
 
 from __future__ import annotations
 
+import secrets
 from datetime import timedelta
 
 import sqlalchemy as sa
@@ -45,6 +46,14 @@ async def _authorised(message: Message) -> bool:
     return bool(chat) and str(message.chat.id) == str(chat)
 
 
+async def _authorised_callback(callback: CallbackQuery) -> bool:
+    """Buttons stay on old messages, so check the chat again when one is pressed."""
+    if callback.message is not None and await _authorised(callback.message):
+        return True
+    await callback.answer("This chat is not paired with PriceWatch.", show_alert=True)
+    return False
+
+
 @dp.message(CommandStart())
 async def cmd_start(message: Message) -> None:
     parts = (message.text or "").split(maxsplit=1)
@@ -63,7 +72,7 @@ async def cmd_start(message: Message) -> None:
                 "“Pair Telegram” to generate one."
             )
             return
-        if supplied != expected:
+        if not secrets.compare_digest(supplied.encode(), str(expected).encode()):
             await message.answer(
                 "That pairing code is not valid. Generate a fresh one in Settings."
             )
@@ -355,6 +364,8 @@ async def _watch_query(message: Message, text: str) -> None:
 # --------------------------------------------------------------------------
 @dp.callback_query(F.data.startswith("mute:"))
 async def on_mute(callback: CallbackQuery) -> None:
+    if not await _authorised_callback(callback):
+        return
     _, watch_id, hours = callback.data.split(":")
     async with session_scope() as session:
         watch = await session.get(Watch, int(watch_id))
@@ -365,6 +376,8 @@ async def on_mute(callback: CallbackQuery) -> None:
 
 @dp.callback_query(F.data.startswith("pause:"))
 async def on_pause(callback: CallbackQuery) -> None:
+    if not await _authorised_callback(callback):
+        return
     _, watch_id = callback.data.split(":")
     async with session_scope() as session:
         watch = await session.get(Watch, int(watch_id))
@@ -382,6 +395,8 @@ async def on_pause(callback: CallbackQuery) -> None:
 # Kept for buttons on messages sent before "Pause" replaced "Delete".
 @dp.callback_query(F.data.startswith("delwatch:"))
 async def on_delete(callback: CallbackQuery) -> None:
+    if not await _authorised_callback(callback):
+        return
     _, watch_id = callback.data.split(":")
     async with session_scope() as session:
         watch = await session.get(Watch, int(watch_id))
@@ -392,6 +407,8 @@ async def on_delete(callback: CallbackQuery) -> None:
 
 @dp.callback_query(F.data.startswith("product:"))
 async def on_product(callback: CallbackQuery) -> None:
+    if not await _authorised_callback(callback):
+        return
     _, product_id = callback.data.split(":")
     from pricewatch.analytics.queries import product_history
 

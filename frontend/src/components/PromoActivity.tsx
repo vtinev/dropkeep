@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react'
 import { CircleCheck, FileText, Sparkles, Store, TriangleAlert, X } from 'lucide-react'
 import { Badge, SourceChip, Spinner } from '@/components/ui'
 import type { PromoActivity, PromoActivitySource } from '@/lib/api'
-import { cn, parseApiDate } from '@/lib/format'
+import { cn, parseApiDate, regionalLocale } from '@/lib/format'
 
-const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const clock = {
+  format: (date: Date) =>
+    date.toLocaleTimeString(regionalLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+}
 
 function duration(seconds: number | null | undefined): string {
   if (seconds == null) return ''
@@ -20,7 +23,7 @@ function since(iso: string | null | undefined, until?: string | null): number | 
 }
 
 function tokens(count: number): string {
-  return count >= 10_000 ? `${Math.round(count / 1000)}k` : count.toLocaleString('en-GB')
+  return count >= 10_000 ? `${Math.round(count / 1000)}k` : count.toLocaleString(regionalLocale())
 }
 
 function Bar({ value, max }: { value: number; max: number }) {

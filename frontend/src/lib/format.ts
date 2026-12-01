@@ -29,6 +29,11 @@ export function setRegionalFormat(value: typeof regional) {
   }
 }
 
+/** The locale chosen in Settings, for dates and numbers formatted outside this module. */
+export function regionalLocale(): string {
+  return regional.locale
+}
+
 export function money(value: number | null | undefined, compact = false): string {
   if (value === null || value === undefined || regional.rate === null) return '-'
   return (compact ? compactFormatter : formatter).format(value * regional.rate)
@@ -67,17 +72,10 @@ export function ago(iso: string | null | undefined): string {
   const seconds = Math.round((Date.now() - then) / 1000)
   if (Number.isNaN(seconds)) return '-'
   if (seconds < 60) return 'just now'
-  const units: [number, string][] = [
-    [60, 'm'],
-    [3600, 'h'],
-    [86400, 'd'],
-    [604800, 'w'],
-  ]
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`
   if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`
   if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`
-  void units
-  return new Date(iso).toLocaleDateString(regional.locale, { day: 'numeric', month: 'short' })
+  return parseApiDate(iso).toLocaleDateString(regional.locale, { day: 'numeric', month: 'short' })
 }
 
 export function dateLabel(iso: string): string {

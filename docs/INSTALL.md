@@ -87,7 +87,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Make a backup: open Settings and choose Back up now. Backups stay inside PriceWatch's
+Make a backup: open Settings and choose Backup. Backups stay inside PriceWatch's
 storage; to copy them into the current folder, run:
 
 ```sh

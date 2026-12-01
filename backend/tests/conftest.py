@@ -1,8 +1,16 @@
+import os
+import tempfile
 from pathlib import Path
 
 import pytest
 
-from pricewatch.promos.query import forget_primary_sources
+# Keep test runs out of the real data directory (its cache, database and backups).
+# This must be set before anything imports pricewatch.config.
+_DATA_DIR = tempfile.TemporaryDirectory(prefix="pricewatch-tests-")
+os.environ["PW_DATA_DIR"] = _DATA_DIR.name
+os.environ["PW_DATABASE_URL"] = ""
+
+from pricewatch.promos.query import forget_primary_sources  # noqa: E402
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

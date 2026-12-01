@@ -8,7 +8,7 @@ This file defines the conventions, architecture, and verification rules for anyo
 - `backend/tests/` - Pytest suite and scraped HTML/JSON fixtures (`backend/tests/fixtures/`). Never put test fixtures inside `backend/pricewatch/`.
 - `frontend/` - React 19 + TypeScript (strict) + Vite + Tailwind CSS v4 + TanStack React Query SPA.
 - `mcp/` - Optional local Model Context Protocol server (`pricewatch_mcp.py`) and its tests.
-- `docs/` - User and developer guides (`INSTALL.md`, `FIRST_STORE.md`, `SOURCE_PACKS.md`, `ADDING_A_SOURCE.md`, `ARCHITECTURE.md`, `BACKUP_RESTORE.md`).
+- `docs/` - User and developer guides (`INSTALL.md`, `FIRST_STORE.md`, `SOURCE_PACKS.md`, `ADDING_A_SOURCE.md`, `ARCHITECTURE.md`, `BACKUP_RESTORE.md`, `ALERTS_AND_PORTABILITY.md`, `FACEBOOK_MARKETPLACE.md`).
 - `scripts/` - Container entrypoint, native setup script, and container smoke test.
 
 ## 2. Core invariants
@@ -53,8 +53,8 @@ cd backend && uv run ruff check . && uv run ruff format --check . && uv run pyte
 # Frontend
 cd frontend && npm run lint && npm run format:check && npm run build && npm run test:unit
 
-# MCP (if mcp/ changed)
-cd backend && uv run pytest ../mcp/test_pricewatch_mcp.py
+# MCP (if mcp/ changed). The folder is named like the SDK package; -P keeps it off sys.path.
+cd mcp && uv run --no-project --with "mcp>=1.9,<2" --with httpx --with pytest python -P -m pytest -p no:cacheprovider --rootdir=. .
 ```
 
 For UI flow changes, also run Playwright E2E tests (`npm run test:e2e` and `npm run test:e2e:integration`).

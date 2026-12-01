@@ -312,6 +312,7 @@ function streamSse(
         },
         signal: controller.signal,
       })
+      if (response.status === 401) window.dispatchEvent(new Event('pricewatch:unauthorized'))
       if (!response.ok || !response.body) throw new Error(`Stream failed (${response.status})`)
       const reader = response.body.getReader()
       const decoder = new TextDecoder()

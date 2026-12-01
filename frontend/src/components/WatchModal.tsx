@@ -464,7 +464,7 @@ function WatchForm({
                 label="Leave out listings mentioning"
                 value={excludeWords}
                 onChange={setExcludeWords}
-                placeholder="за ремонт, агенция"
+                placeholder="needs renovation, agency"
               />
             </Section>
           </>

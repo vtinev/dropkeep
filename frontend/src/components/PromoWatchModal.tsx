@@ -212,7 +212,7 @@ function PromoWatchForm({
       >
         <Section
           title="What to look for"
-          hint="Any of these words or products; a keyword can be several words, e.g. “кафе на зърна”. Start with − to leave matches out (−кафеварка), or use quotes for the whole word only (“кафе”)."
+          hint="Any of these words or products; a keyword can be several words, e.g. “coffee beans”. Start with − to leave matches out (−decaf), or use quotes for the whole word only (“coffee”)."
         >
           <div className="flex min-h-9.5 flex-wrap items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 focus-within:border-[var(--accent)]">
             {criteria.keywords.map((keyword) => (
@@ -254,7 +254,7 @@ function PromoWatchForm({
               onChange={(event) => setDraftKeyword(event.target.value)}
               onKeyDown={onKeywordKey}
               onBlur={() => addKeyword(draftKeyword)}
-              placeholder={criteria.keywords.length ? 'Add another…' : 'кафе, пелени, Parkside, тиган…'}
+              placeholder={criteria.keywords.length ? 'Add another…' : 'coffee, nappies, frying pan…'}
               className="h-6 min-w-[8rem] flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-[var(--text-faint)]"
               aria-label="Add keyword"
               autoFocus={!watch}

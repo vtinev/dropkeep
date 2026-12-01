@@ -98,7 +98,7 @@ class Settings(BaseSettings):
 
     # --- notifications ---------------------------------------------------
     # Wall-clock zone for the digest time and quiet hours. Containers run on
-    # UTC, so without this "22:00" would mean midnight in Bulgaria.
+    # UTC, so without this "22:00" would be read as UTC, not local time.
     timezone: str = "UTC"
     locale: str = "en-GB"
     # Public origin of the web app (e.g. https://pricewatch.example.com); used

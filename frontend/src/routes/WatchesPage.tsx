@@ -151,7 +151,7 @@ function WatchRow({
   ]
     .filter(Boolean)
     .join(' · ')
-  const muted = Boolean(watch.muted_until && new Date(watch.muted_until) > new Date())
+  const muted = Boolean(watch.muted_until && parseApiDate(watch.muted_until) > new Date())
   return (
     <article
       id={`watch-${watch.id}`}
