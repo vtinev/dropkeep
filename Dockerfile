@@ -11,7 +11,7 @@ ARG VITE_PROXY_LOGIN_URL=""
 ENV VITE_PROXY_AUTH=$VITE_PROXY_AUTH VITE_PROXY_LOGIN_URL=$VITE_PROXY_LOGIN_URL
 RUN npm run build
 
-FROM python:3.12-slim
+FROM python:3.15-slim
 COPY --from=ghcr.io/astral-sh/uv:0.12.3 /uv /usr/local/bin/uv
 ENV PYTHONUNBUFFERED=1 PW_API_HOST=0.0.0.0 PW_API_PORT=8000
 ENV PATH="/app/backend/.venv/bin:$PATH"
