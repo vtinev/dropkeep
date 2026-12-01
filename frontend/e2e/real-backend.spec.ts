@@ -340,12 +340,26 @@ test('country-specific pages appear only once a matching store is installed', as
   await expect(menu.getByRole('link', { name: 'Promotions' })).toHaveCount(0)
   await page.goto(`${prefix}/promotions`)
   await expect(page.getByText('Nothing to show yet')).toBeVisible()
-  const bundled = await (
-    await request.get(`${prefix}/api/v1/source-packs/bundled`, { headers: token })
-  ).json()
-  const withPromotions = bundled.find((pack: { sources: { kind: string }[] }) =>
-    pack.sources.some((source) => source.kind === 'chain'),
-  )
+  const withPromotions = {
+    schema_version: 1,
+    id: 'e2e.promotions',
+    version: '1.0.0',
+    name: 'E2E Promotions',
+    sources: [
+      {
+        id: 'promo_lidl',
+        name: 'Lidl',
+        country: 'BG',
+        language: 'bg',
+        currency: 'EUR',
+        timezone: 'Europe/Sofia',
+        kind: 'chain',
+        base_url: 'https://www.lidl.bg',
+        allowed_hosts: ['www.lidl.bg'],
+        adapter: { type: 'builtin', name: 'promo_lidl' },
+      },
+    ],
+  }
   const installed = await request.post(`${prefix}/api/v1/source-packs/import`, {
     headers: token,
     data: { document: JSON.stringify(withPromotions) },
