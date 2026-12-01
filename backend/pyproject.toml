@@ -35,7 +35,7 @@ dependencies = [
     "python-dateutil>=2.9",
     "curl-cffi>=0.16.0",
     # Brochure PDFs are flat page images; these render them for the vision model.
-    "pypdfium2>=4.30",
+    "pypdfium2>=5.15.2",
     "pillow>=11.0",
 ]
 
