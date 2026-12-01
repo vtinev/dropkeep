@@ -153,6 +153,12 @@ def parse_search(
     return items, payload.get("pagination") or {}
 
 
+def is_portal_fallback(html: str) -> bool:
+    """True when ad.praktiker.bg redirects to Broshura.bg home between campaigns."""
+    lowered = html.lower()
+    return "broshura.bg" in lowered and "is-layout-whitelabel" not in lowered
+
+
 def parse_brochure(html: str, url: str = BROCHURE_URL) -> BrochureItem | None:
     """The Offerista viewer's `data-brochure` JSON -> one BrochureItem."""
     node = HTMLParser(html).css_first("[data-brochure]")
@@ -213,6 +219,8 @@ class PraktikerPromoAdapter(ChainAdapter):
                 res = await self.fetch(search_url(listing, page), headers=headers)
                 if not res.ok:
                     logger.info("praktiker: {} page {} failed ({})", listing, page, res.status)
+                    if page > 0:
+                        self.degraded = True
                     break
                 items, pagination = parse_search(res.text, listing)
                 pages = int(pagination.get("totalPages") or 0)
@@ -230,6 +238,7 @@ class PraktikerPromoAdapter(ChainAdapter):
             return
         item = parse_brochure(res.text)
         if item is None:
-            self.degraded = True
+            if not is_portal_fallback(res.text):
+                self.degraded = True
             return
         yield item

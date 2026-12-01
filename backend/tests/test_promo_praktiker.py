@@ -108,3 +108,47 @@ async def test_promotions_pages_each_listing(monkeypatch) -> None:
     # Same fixture on every page: each listing pages to totalPages (15), items dedupe.
     assert len(calls) == 30
     assert len(items) == 92 and not adapter.degraded
+
+
+async def test_brochure_portal_fallback_does_not_mark_adapter_degraded(monkeypatch) -> None:
+    portal_html = (
+        '<!DOCTYPE html><html lang="bg-BG"><head>'
+        '<meta property="og:title" content="Broshura.bg" />'
+        '<link rel="stylesheet" href="https://www.broshura.bg/build/home.css">'
+        '</head><body class="is-layout-default"></body></html>'
+    )
+
+    async def fake_fetch(self, url, **kw):
+        return FetchResult(url, 200, portal_html, FetchTier.HTTP)
+
+    monkeypatch.setattr(PraktikerPromoAdapter, "fetch", fake_fetch)
+    adapter = PraktikerPromoAdapter()
+    assert [b async for b in adapter.brochures()] == []
+    assert not adapter.degraded
+
+
+async def test_brochure_whitelabel_markup_drift_marks_adapter_degraded(monkeypatch) -> None:
+    drifted_html = '<html><body class="is-layout-whitelabel"><main></main></body></html>'
+
+    async def fake_fetch(self, url, **kw):
+        return FetchResult(url, 200, drifted_html, FetchTier.HTTP)
+
+    monkeypatch.setattr(PraktikerPromoAdapter, "fetch", fake_fetch)
+    adapter = PraktikerPromoAdapter()
+    assert [b async for b in adapter.brochures()] == []
+    assert adapter.degraded
+
+
+async def test_promotions_mid_pagination_failure_marks_adapter_degraded(monkeypatch) -> None:
+    page0 = _read("promo_praktiker_promotions.json")
+
+    async def fake_fetch(self, url, **kw):
+        if "currentPage=0" in url:
+            return FetchResult(url, 200, page0, FetchTier.HTTP)
+        return FetchResult(url, 503, "", FetchTier.HTTP)
+
+    monkeypatch.setattr(PraktikerPromoAdapter, "fetch", fake_fetch)
+    adapter = PraktikerPromoAdapter()
+    items = [i async for i in adapter.promotions()]
+    assert len(items) == 92
+    assert adapter.degraded
