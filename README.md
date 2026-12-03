@@ -6,6 +6,8 @@
 
 **Self-hosted price, deal, and property tracker.** Search multiple stores at once, record price history, and get instant Telegram or browser alerts when prices drop or new listings appear.
 
+![PriceWatch: RTX 5060 offers from three stores, a price history chart, a price-drop alert, a property map and store promotions. Also watches, deals, shopping lists, market analytics, no-code stores, brochures, optional local AI and an optional MCP server.](docs/images/pricewatch-readme.png)
+
 > **Single-user & private by design** - runs on your own machine or home server with SQLite, no cloud account required.
 >
 > **Status:** early release (0.1.x). Expect rough edges; store pages change, so individual stores can break between releases.
