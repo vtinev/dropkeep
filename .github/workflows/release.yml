@@ -1,46 +1,96 @@
-name: Release image
+name: Release
 
-# Runs only when a version tag such as v0.1.0 is pushed.
+# Keeps a release pull request up to date. Merging it tags the version, creates the
+# GitHub release and publishes the Docker image.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+  # Publish the image again for an existing tag, for example after a failed build.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag, such as v0.1.1
+        required: true
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
-  publish:
+  version:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      released: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      # Build and smoke-test the amd64 image before anything is published.
-      - uses: docker/build-push-action@v6
+      - id: release
+        uses: googleapis/release-please-action@v5
+      # Pull requests opened by GITHUB_TOKEN do not start CI, so start it here.
+      - if: steps.release.outputs.prs_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ fromJSON(steps.release.outputs.pr || '{}').headBranchName }}
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+
+  build:
+    needs: version
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.version.outputs.released == 'true') }}
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
         with:
-          context: .
-          platforms: linux/amd64
-          load: true
-          tags: pricewatch:review
+          ref: ${{ inputs.tag || needs.version.outputs.tag }}
+      # Test the image before anything is published.
+      - run: docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" -t pricewatch:review .
       - run: python3 scripts/smoke_container.py pricewatch:review
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        uses: docker/metadata-action@v5
+      - env:
+          TAG: ${{ inputs.tag || needs.version.outputs.tag }}
+        run: |
+          image="ghcr.io/$GITHUB_REPOSITORY:${TAG#v}-${{ matrix.arch }}"
+          docker tag pricewatch:review "$image"
+          docker push "$image"
+
+  publish:
+    needs: [version, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
-          images: ghcr.io/vtinev/pricewatch
-          # latest is added automatically for the highest stable version tag.
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - env:
+          TAG: ${{ inputs.tag || needs.version.outputs.tag }}
+        run: |
+          image="ghcr.io/$GITHUB_REPOSITORY"
+          version="${TAG#v}"
+          docker buildx imagetools create \
+            -t "$image:$version" -t "$image:${version%.*}" -t "$image:latest" \
+            "$image:$version-amd64" "$image:$version-arm64"

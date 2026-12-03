@@ -45,6 +45,13 @@ import/export, and persistence across restart.
 - Keep secrets, runtime data, browser sessions, and private configuration out of commits.
 - Describe the user-visible change, compatibility considerations, and checks in the PR.
 
+## Releases
+
+Versions are automatic. Give each pull request a title such as `feat: add CSV import` or
+`fix: keep the selected city`, and squash-merge it. Before 1.0, `fix:` raises the patch
+version, and `feat:` or a breaking change (`feat!:`) raises the minor version. A release pull request collects these changes; merging it tags the version,
+writes the changelog, creates the GitHub release and publishes the Docker image.
+
 ## Code size
 
 Keep new functions under 50 lines and below cyclomatic complexity 10. The limits in

@@ -38,7 +38,7 @@ This file defines the conventions, architecture, and verification rules for anyo
 - Use regular hyphens (`-`), not em dashes or en dashes, in prose, UI strings, comments, and docs (keep them only inside regexes or test data that match real external HTML).
 
 ### Git hygiene
-- Write concise, imperative commit messages.
+- Write concise, imperative commit messages with a type prefix: `feat:` (new feature), `fix:` (bug fix), `docs:`, `refactor:`, `test:`, `ci:` or `chore:`. Versions and release notes come from these prefixes; add `!` (`feat!:`) for a breaking change.
 - **Never** add `Co-Authored-By:` trailers or AI attribution lines to commits.
 - Never commit `.env`, databases (`data/`), personal cookies, or unredacted scraped pages.
 
