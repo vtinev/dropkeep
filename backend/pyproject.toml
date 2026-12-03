@@ -52,7 +52,7 @@ stealth = [
 ]
 browser = [
     "playwright>=1.49",
-    "camoufox[geoip]>=0.4",
+    "camoufox[geoip]>=0.5.9",
 ]
 postgres = [
     "asyncpg>=0.30",
