@@ -14,7 +14,14 @@ from pricewatch.config import settings
 from pricewatch.core.currency import format_money
 from pricewatch.core.enums import NotificationStatus, WatchType
 from pricewatch.core.models import Notification, Offer, Product, Watch, utcnow
-from pricewatch.notify.telegram import _esc, _link, _short, local_now, send_message
+from pricewatch.notify.telegram import (
+    _esc,
+    _link,
+    _short,
+    local_now,
+    send_message,
+    sync_display_currency,
+)
 
 
 async def _watched_product_rows(session: AsyncSession) -> list[dict[str, Any]]:
@@ -143,6 +150,7 @@ async def build_digest(session: AsyncSession, hours: int = 24) -> tuple[str, boo
     Sections, each only when it has something: products you track, new
     matches per watch, and deals (on things you watch, unless the user asked
     for every deal, and only while deal alerts are on)."""
+    await sync_display_currency(session)
     products = await _watched_product_rows(session)
     listings = await _new_listings_by_watch(session, hours)
     deals = []
@@ -239,6 +247,7 @@ async def send_digest(session: AsyncSession, force: bool = False) -> bool:
 
 async def watch_summary_text(session: AsyncSession) -> str:
     """Used by the bot's /list command."""
+    await sync_display_currency(session)
     watches = list(
         (await session.execute(sa.select(Watch).order_by(Watch.type, Watch.name))).scalars()
     )

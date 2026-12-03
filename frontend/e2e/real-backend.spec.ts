@@ -200,7 +200,7 @@ test('property search takes several types and maps listings by neighbourhood', a
   await page.locator('.pw-cluster', { hasText: /^3$/ }).click()
   const popup = page.locator('.leaflet-popup')
   await expect(popup.getByText('кв. Виница')).toBeVisible()
-  await expect(popup.getByText('3 listings · €70k - €140k')).toBeVisible()
+  await expect(popup.getByText('3 listings · €70K - €140K')).toBeVisible()
   await popup.getByRole('button', { name: /Show only this area/ }).click()
   await expect(page.getByLabel('Neighbourhoods').first()).toContainText(/Виница/)
 
@@ -414,4 +414,42 @@ test('settings cards render and the shared save keeps the schedule', async ({ pa
   await expect(page.getByText('Settings saved')).toBeVisible()
   await page.reload()
   await expect(page.getByLabel('Digest hour')).toHaveValue('6')
+})
+
+test('the setup wizard sets the currency that prices and price fields then use', async ({
+  page,
+  request,
+}) => {
+  const before = await (await request.get(`${prefix}/api/v1/regional`, { headers: token })).json()
+  // An installation that already has stores is never sent to the wizard.
+  expect(before.setup_complete).toBe(true)
+  try {
+    await page.goto(`${prefix}/settings`)
+    await page.getByLabel('API token').fill('e2e-token')
+    await page.getByRole('button', { name: 'Connect', exact: true }).click()
+    await page.getByRole('button', { name: 'Run setup again' }).click()
+    await expect(page.getByRole('heading', { name: 'Set up PriceWatch' })).toBeVisible()
+    await expect(page).toHaveURL(`${prefix}/setup`)
+
+    // BGN has a fixed rate, so this works without a live exchange-rate lookup.
+    await page.getByLabel('Currency').selectOption('BGN')
+    await expect(page.getByText('Prices will look like')).toContainText('BGN')
+    await page.getByRole('button', { name: 'Save and continue' }).click()
+    await expect(page.getByRole('heading', { name: 'Which stores should it check?' })).toBeVisible()
+    await page.getByRole('button', { name: 'Continue without stores' }).click()
+    await expect(page.getByRole('heading', { name: 'Telegram' })).toBeVisible()
+    await page.getByRole('button', { name: 'Finish' }).click()
+    await expect(page.getByText('PriceWatch is ready')).toBeVisible()
+    await expect(page).toHaveURL(`${prefix}/`)
+
+    await expect(page.getByPlaceholder('Min BGN')).toBeVisible()
+    const saved = await (await request.get(`${prefix}/api/v1/regional`, { headers: token })).json()
+    expect(saved.currency).toBe('BGN')
+    expect(saved.rate).toBeCloseTo(1.95583)
+  } finally {
+    await request.put(`${prefix}/api/v1/regional`, {
+      headers: token,
+      data: { locale: before.locale, timezone: before.timezone, currency: before.currency },
+    })
+  }
 })

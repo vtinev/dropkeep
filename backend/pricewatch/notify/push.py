@@ -14,7 +14,7 @@ import sqlalchemy as sa
 from pricewatch.config import settings
 from pricewatch.core.currency import format_money
 from pricewatch.core.models import Notification, PushDelivery, PushSubscription, Watch, utcnow
-from pricewatch.notify.telegram import in_quiet_hours
+from pricewatch.notify.telegram import in_quiet_hours, sync_display_currency
 
 
 def installed() -> bool:
@@ -92,6 +92,7 @@ def _send(subscription: PushSubscription, notification: Notification) -> None:
 async def flush_push(session, limit: int = 25) -> int:
     if not configured() or in_quiet_hours():
         return 0
+    await sync_display_currency(session)
     subscriptions = list((await session.scalars(sa.select(PushSubscription))).all())
     for subscription in subscriptions:
         notifications = list(

@@ -5,7 +5,7 @@ import { Button, Checkbox, Input, Modal, Select, useToast } from '@/components/u
 import { Chip, readableError, Section, TelegramWarning } from '@/components/watchParts'
 import { api, ApiError } from '@/lib/api'
 import type { Source, Watch } from '@/lib/api'
-import { money, PROPERTY_LABELS } from '@/lib/format'
+import { baseToTyped, currencySymbol, money, PROPERTY_LABELS, typedToBase } from '@/lib/format'
 import { PropertyLocationFields } from '@/components/PropertyLocationFields'
 import { useDebounced } from '@/lib/hooks'
 
@@ -144,12 +144,12 @@ function WatchForm({
   const [maxArea, setMaxArea] = useState(str(c.max_area_m2))
   const [minRooms, setMinRooms] = useState(str(c.min_rooms))
   const [maxRooms, setMaxRooms] = useState(str(c.max_rooms))
-  const [maxPpm, setMaxPpm] = useState(str(c.max_price_per_m2_eur))
+  const [maxPpm, setMaxPpm] = useState(baseToTyped(c.max_price_per_m2_eur))
   const [hasWater, setHasWater] = useState(Boolean(c.has_water))
   const [hasElectricity, setHasElectricity] = useState(Boolean(c.has_electricity))
   // Shared filters
-  const [minPrice, setMinPrice] = useState(str(c.min_price_eur))
-  const [maxPrice, setMaxPrice] = useState(str(c.max_price_eur))
+  const [minPrice, setMinPrice] = useState(baseToTyped(c.min_price_eur))
+  const [maxPrice, setMaxPrice] = useState(baseToTyped(c.max_price_eur))
   const [excludeWords, setExcludeWords] = useState(
     ((c.exclude_words as string[] | undefined) ?? []).join(', '),
   )
@@ -162,7 +162,7 @@ function WatchForm({
   )
   // Alerts
   const [notifyOn, setNotifyOn] = useState(start.notify_on ?? 'any_drop')
-  const [target, setTarget] = useState(str(start.target_price_eur))
+  const [target, setTarget] = useState(baseToTyped(start.target_price_eur))
   const [threshold, setThreshold] = useState(str(start.drop_threshold_pct ?? 5))
   const [interval, setInterval] = useState(
     String(start.check_interval_minutes ?? (start.type === 'product' ? 240 : 60)),
@@ -192,8 +192,8 @@ function WatchForm({
 
   // Keep criteria keys this form does not edit (e.g. max_pages) so an edit never drops them.
   const shared = {
-    min_price_eur: numOrUndefined(minPrice),
-    max_price_eur: numOrUndefined(maxPrice),
+    min_price_eur: typedToBase(minPrice),
+    max_price_eur: typedToBase(maxPrice),
     exclude_words: words(excludeWords),
     exclude_sellers: words(excludeSellers),
   }
@@ -217,7 +217,7 @@ function WatchForm({
             max_area_m2: numOrUndefined(maxArea),
             min_rooms: numOrUndefined(minRooms),
             max_rooms: numOrUndefined(maxRooms),
-            max_price_per_m2_eur: numOrUndefined(maxPpm),
+            max_price_per_m2_eur: typedToBase(maxPpm),
             has_water: forLand && hasWater,
             has_electricity: forLand && hasElectricity,
           }
@@ -246,7 +246,7 @@ function WatchForm({
     source_ids: sourceIds ?? [],
     criteria,
     notify_on: type === 'product' ? notifyOn : 'any_drop',
-    target_price_eur: type === 'product' && target ? Number(target) : null,
+    target_price_eur: type === 'product' ? (typedToBase(target) ?? null) : null,
     drop_threshold_pct: Number(threshold) || 0,
     check_interval_minutes: Number(interval),
   }
@@ -442,13 +442,21 @@ function WatchForm({
             </Section>
             <Section title="Filters" hint="Empty fields are not filtered on.">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <NumberField label="Min price (€)" value={minPrice} onChange={setMinPrice} />
-                <NumberField label="Max price (€)" value={maxPrice} onChange={setMaxPrice} />
+                <NumberField
+                  label={`Min price (${currencySymbol()})`}
+                  value={minPrice}
+                  onChange={setMinPrice}
+                />
+                <NumberField
+                  label={`Max price (${currencySymbol()})`}
+                  value={maxPrice}
+                  onChange={setMaxPrice}
+                />
                 <NumberField label="Min area (m²)" value={minArea} onChange={setMinArea} />
                 <NumberField label="Max area (m²)" value={maxArea} onChange={setMaxArea} />
                 <NumberField label="Min rooms" value={minRooms} onChange={setMinRooms} />
                 <NumberField label="Max rooms" value={maxRooms} onChange={setMaxRooms} />
-                <NumberField label="Max €/m²" value={maxPpm} onChange={setMaxPpm} />
+                <NumberField label={`Max ${currencySymbol()}/m²`} value={maxPpm} onChange={setMaxPpm} />
               </div>
               {forLand && (
                 <div className="flex flex-wrap gap-4">
@@ -473,8 +481,16 @@ function WatchForm({
         {type === 'search' && (
           <Section title="Filters" hint="Empty fields are not filtered on.">
             <div className="grid grid-cols-2 gap-3">
-              <NumberField label="Min price (€)" value={minPrice} onChange={setMinPrice} />
-              <NumberField label="Max price (€)" value={maxPrice} onChange={setMaxPrice} />
+              <NumberField
+                label={`Min price (${currencySymbol()})`}
+                value={minPrice}
+                onChange={setMinPrice}
+              />
+              <NumberField
+                label={`Max price (${currencySymbol()})`}
+                value={maxPrice}
+                onChange={setMaxPrice}
+              />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <TextField
@@ -526,7 +542,7 @@ function WatchForm({
                 </Select>
               </label>
               <NumberField
-                label="Target price (€)"
+                label={`Target price (${currencySymbol()})`}
                 value={target}
                 onChange={setTarget}
                 required={notifyOn === 'below_target'}
@@ -618,7 +634,7 @@ function WatchForm({
           placeholder={suggestedName || 'e.g. Cheap 3090'}
         />
 
-        <div className="flex justify-end gap-2">
+        <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t bg-[var(--surface)] py-2">
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancel
           </Button>

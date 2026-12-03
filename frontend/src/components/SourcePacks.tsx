@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, Plus, Upload } from 'lucide-react'
 import { Badge, Button, ErrorNote, Input, Select, useToast } from './ui'
 import { packsApi } from '@/lib/packs'
-import { cn } from '@/lib/format'
+import { cn, currencyCode } from '@/lib/format'
 import type { PackPreview, PackSource, PreviewDiagnostics, SourcePack } from '@/lib/packs'
 import { InstalledPacks } from './InstalledPacks'
 import { missingRequired, SourceFields } from './SourceFields'
@@ -25,7 +25,7 @@ const newPack = (): SourcePack => ({
       name: 'My store',
       country: '',
       language: 'en',
-      currency: 'EUR',
+      currency: currencyCode(),
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       kind: 'retailer',
       base_url: 'https://shop.example',

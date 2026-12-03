@@ -22,7 +22,7 @@ from pricewatch.core.db import session_scope
 from pricewatch.core.enums import SourceKind, WatchType
 from pricewatch.core.models import Product, Source, Watch, utcnow
 from pricewatch.notify.digest import send_digest, watch_summary_text
-from pricewatch.notify.telegram import _esc, get_setting, set_setting
+from pricewatch.notify.telegram import _esc, get_setting, set_setting, sync_display_currency
 
 dp = Dispatcher()
 
@@ -43,6 +43,8 @@ async def _authorised(message: Message) -> bool:
     """Only the paired chat may talk to this bot."""
     async with session_scope() as session:
         chat = await get_setting(session, "telegram_chat_id")
+        # Every handler passes through here, so replies use the chosen currency.
+        await sync_display_currency(session)
     return bool(chat) and str(message.chat.id) == str(chat)
 
 
@@ -249,7 +251,7 @@ async def _watch_url(message: Message, url: str) -> None:
         stats = await pipeline.ingest(session, source, [item], adapter.listing_kind)
         if adapter.listing_kind is not None:
             await message.answer(
-                f"Saved <b>{_esc(item.title[:60])}</b> at {format_money(item.price)} - "
+                f"Saved <b>{_esc(item.title[:60])}</b> at {format_money(item.price, item.currency)} - "
                 "classifieds are one-off items, so use /watch &lt;terms&gt; to be told about "
                 "similar ones."
             )

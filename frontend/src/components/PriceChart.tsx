@@ -1,8 +1,8 @@
 /**
  * Price history charts.
  *
- * One y-axis only, ever: EUR is the single measure. Where a second measure
- * exists (price vs €/m²) it gets its own chart rather than a second axis.
+ * One y-axis only, ever: price is the single measure. Where a second measure
+ * exists (price vs price per m²) it gets its own chart rather than a second axis.
  */
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -20,7 +20,7 @@ import {
   YAxis,
 } from 'recharts'
 import type { ProductHistory, PricePoint } from '@/lib/api'
-import { buildColorMap, cn, dateLabel, money } from '@/lib/format'
+import { buildColorMap, cn, currencySymbol, dateLabel, money } from '@/lib/format'
 import { EmptyState } from '@/components/ui'
 import { LineChart as LineChartIcon } from 'lucide-react'
 
@@ -342,7 +342,7 @@ export function TrendChart({
   )
 }
 
-/** Horizontal magnitude comparison - median €/m² by district. */
+/** Horizontal magnitude comparison - median price per m² by district. */
 export function DistrictBars({
   data,
   height = 320,
@@ -378,7 +378,7 @@ export function DistrictBars({
           <Tooltip content={<ChartTooltip suffix="/m²" />} cursor={{ fill: 'var(--surface-hover)' }} />
           <Bar
             dataKey="median_price_per_m2"
-            name="Median €/m²"
+            name={`Median ${currencySymbol()}/m²`}
             fill={color}
             radius={[0, 4, 4, 0]}
             barSize={14}

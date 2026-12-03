@@ -155,12 +155,12 @@ function WatchRow({
   return (
     <article
       id={`watch-${watch.id}`}
-      className={`surface p-4 ${highlighted ? 'ring-2 ring-[var(--accent)]' : ''}`}
+      className={`surface p-3 sm:p-4 ${highlighted ? 'ring-2 ring-[var(--accent)]' : ''}`}
     >
       <div className="flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate font-medium">{watch.name}</h2>
+            <h2 className="break-words font-medium">{watch.name}</h2>
             <Badge tone={watch.type === 'product' ? 'accent' : 'neutral'}>
               {watch.type.replace('_', ' ')}
             </Badge>

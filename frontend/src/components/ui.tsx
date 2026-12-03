@@ -31,14 +31,14 @@ export function Button({
       {...props}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center gap-2 font-medium transition-all',
+        'inline-flex items-center justify-center gap-2 font-medium transition-[background-color,border-color,color,scale,filter] duration-150 motion-reduce:transition-none',
         'rounded-[var(--radius-control)] disabled:opacity-45 disabled:pointer-events-none',
         'active:scale-[0.98] whitespace-nowrap',
         size === 'sm' && 'h-8 px-3 text-[13px]',
         size === 'md' && 'h-9.5 px-4 text-sm',
-        size === 'icon' && 'h-9 w-9',
+        size === 'icon' && 'h-11 w-11 sm:h-9 sm:w-9',
         variant === 'primary' &&
-          'bg-[var(--accent)] text-white hover:brightness-110 shadow-[var(--shadow-card)]',
+          'bg-[var(--color-accent-700)] text-white hover:brightness-110 shadow-[var(--shadow-card)]',
         variant === 'secondary' &&
           'bg-[var(--surface)] border border-[var(--border)] hover:bg-[var(--surface-hover)] hover:border-[var(--border-strong)]',
         variant === 'ghost' && 'hover:bg-[var(--surface-hover)]',
@@ -59,10 +59,10 @@ export function Input({ className, ...props }: ComponentPropsWithRef<'input'>) {
     <input
       {...props}
       className={cn(
-        'h-9.5 w-full rounded-[var(--radius-control)] bg-[var(--surface)] px-3 text-sm',
+        'h-9.5 w-full min-w-0 rounded-[var(--radius-control)] bg-[var(--surface)] px-3 text-sm',
         'border border-[var(--border)] transition-colors',
         'placeholder:text-[var(--text-faint)]',
-        'hover:border-[var(--border-strong)] focus:border-[var(--accent)] focus:outline-none',
+        'hover:border-[var(--border-strong)] focus:border-[var(--accent)]',
         'focus:ring-2 focus:ring-[var(--accent)]/15',
         className,
       )}
@@ -78,7 +78,7 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
         className={cn(
           'h-9.5 w-full appearance-none rounded-[var(--radius-control)] bg-[var(--surface)]',
           'border border-[var(--border)] pl-3 pr-9 text-sm transition-colors',
-          'hover:border-[var(--border-strong)] focus:border-[var(--accent)] focus:outline-none',
+          'hover:border-[var(--border-strong)] focus:border-[var(--accent)]',
           'focus:ring-2 focus:ring-[var(--accent)]/15',
           className,
         )}
@@ -175,7 +175,9 @@ export function Checkbox({
       <span
         className={cn(
           'grid h-4.5 w-4.5 place-items-center rounded border transition-colors',
-          checked ? 'border-[var(--accent)] bg-[var(--accent)] text-white' : 'border-[var(--border-strong)]',
+          checked
+            ? 'border-[var(--accent)] bg-[var(--color-accent-700)] text-white'
+            : 'border-[var(--border-strong)]',
         )}
       >
         {checked && <Check size={12} strokeWidth={3} />}
@@ -235,30 +237,40 @@ export function Modal({
   children: ReactNode
   wide?: boolean
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
   useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', onKey)
+    const dialog = dialogRef.current
+    if (!open || !dialog) return
+    const focused = document.activeElement
+    const previousOverflow = document.body.style.overflow
+    dialog.showModal()
     document.body.style.overflow = 'hidden'
     return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = ''
+      dialog.close()
+      document.body.style.overflow = previousOverflow
+      if (focused instanceof HTMLElement && focused.isConnected) focused.focus({ preventScroll: true })
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:p-8">
-      <div className="fixed inset-0 bg-black/35 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className={cn(
-          'surface fade-in relative z-10 w-full shadow-[var(--shadow-pop)]',
-          wide ? 'max-w-3xl' : 'max-w-lg',
-        )}
-      >
+    <dialog
+      ref={dialogRef}
+      aria-label={title}
+      onCancel={(event) => {
+        event.preventDefault()
+        onClose()
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+      className={cn(
+        'surface fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-auto text-[var(--text)] shadow-[var(--shadow-pop)] backdrop:bg-black/40',
+        wide ? 'max-w-3xl' : 'max-w-lg',
+      )}
+    >
+      <div>
         <header className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3.5">
           <h2 className="font-semibold">{title}</h2>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
@@ -267,7 +279,7 @@ export function Modal({
         </header>
         <div className="p-5">{children}</div>
       </div>
-    </div>
+    </dialog>
   )
 }
 

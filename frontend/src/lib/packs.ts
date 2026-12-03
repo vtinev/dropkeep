@@ -60,6 +60,10 @@ export type PackPreview = {
 }
 export type Regional = {
   configured: boolean
+  /** False only on an empty installation that has not been through the wizard. */
+  setup_complete: boolean
+  /** Every currency an exchange rate is available for. */
+  currencies: string[]
   locale: string
   timezone: string
   currency: string
@@ -127,6 +131,7 @@ export const packsApi = {
       method: 'PUT',
       body: JSON.stringify(values),
     }),
+  finishSetup: () => request<Regional>('/regional/setup-complete', { method: 'POST' }),
   pair: (code: string) =>
     request<{ token: string }>('/setup/pair', {
       method: 'POST',

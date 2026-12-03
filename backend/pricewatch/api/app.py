@@ -89,7 +89,7 @@ async def lifespan(app: FastAPI):
 
     load_adapters()
     async with session_scope() as session:
-        from pricewatch.notify.telegram import get_setting
+        from pricewatch.notify.telegram import get_setting, sync_display_currency
 
         for key in (
             "locale",
@@ -110,6 +110,7 @@ async def lifespan(app: FastAPI):
             "public_url",
         ):
             setattr(settings, key, await get_setting(session, key, getattr(settings, key)))
+        await sync_display_currency(session)
         created = await sync_sources(session)
         normalized_offers = await normalize_offer_conditions(session)
     if created:

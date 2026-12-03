@@ -9,6 +9,7 @@ import { WatchModal } from '@/components/WatchModal'
 import { Button, EmptyState, ErrorNote, Input, Modal, Select, SourceChip, useToast } from '@/components/ui'
 import { api, streamSearch } from '@/lib/api'
 import type { SearchResult } from '@/lib/api'
+import { currencySymbol, typedToBase } from '@/lib/format'
 import { useRouter } from '@/lib/router'
 
 type QueryProgress = {
@@ -61,8 +62,8 @@ export function SearchPage() {
       {
         q: submitted.query,
         kind: submitted.kind || undefined,
-        min_price: submitted.minPrice || undefined,
-        max_price: submitted.maxPrice || undefined,
+        min_price: typedToBase(submitted.minPrice),
+        max_price: typedToBase(submitted.maxPrice),
       },
       (event) => {
         if (event.type === 'progress' && event.stage === 'query') {
@@ -139,7 +140,7 @@ export function SearchPage() {
       )}
       {!hasNoStores && (
         <form
-          className="surface mb-6 flex flex-col gap-3 p-3 sm:flex-row"
+          className="surface mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 p-3"
           onSubmit={(event) => {
             event.preventDefault()
             setSubmitted({ query: draft.trim(), kind, minPrice, maxPrice })
@@ -157,37 +158,44 @@ export function SearchPage() {
               autoFocus
             />
           </div>
-          <Select value={kind} onChange={(event) => setKind(event.target.value)} aria-label="Result type">
-            <option value="">Products & used</option>
-            <option value="offer">New products</option>
-            <option value="secondhand">Secondhand</option>
-          </Select>
-          <Input
-            value={minPrice}
-            onChange={(event) => setMinPrice(event.target.value)}
-            type="number"
-            min="0"
-            placeholder="Min €"
-            className="sm:w-28"
-            aria-label="Minimum price"
-          />
-          <Input
-            value={maxPrice}
-            onChange={(event) => setMaxPrice(event.target.value)}
-            type="number"
-            min="0"
-            placeholder="Max €"
-            className="sm:w-28"
-            aria-label="Maximum price"
-          />
           <Button type="submit" variant="primary" disabled={!draft.trim()}>
             <SlidersHorizontal size={15} /> Search
           </Button>
+          <div className="col-span-2 grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,12rem)_minmax(0,8rem)_minmax(0,8rem)] [&>div:first-child]:col-span-2 sm:[&>div:first-child]:col-span-1">
+            <Select value={kind} onChange={(event) => setKind(event.target.value)} aria-label="Result type">
+              <option value="">Products & used</option>
+              <option value="offer">New products</option>
+              <option value="secondhand">Secondhand</option>
+            </Select>
+            <Input
+              value={minPrice}
+              onChange={(event) => setMinPrice(event.target.value)}
+              type="number"
+              min="0"
+              placeholder={`Min ${currencySymbol()}`}
+              className="min-w-0"
+              aria-label="Minimum price"
+            />
+            <Input
+              value={maxPrice}
+              onChange={(event) => setMaxPrice(event.target.value)}
+              type="number"
+              min="0"
+              placeholder={`Max ${currencySymbol()}`}
+              className="min-w-0"
+              aria-label="Maximum price"
+            />
+          </div>
         </form>
       )}
 
       {pending && (
-        <SearchProgressPanel query={queryProgress} sources={sourceProgress} resultCount={results.length} />
+        <SearchProgressPanel
+          query={queryProgress}
+          sources={sourceProgress}
+          sourceNames={new Map(sources.data?.map((source) => [source.slug, source.name]))}
+          resultCount={results.length}
+        />
       )}
       {!searched && !hasNoStores && (
         <EmptyState
@@ -203,10 +211,10 @@ export function SearchPage() {
           description="Try a shorter product name or loosen the price filter."
         />
       )}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {sorted.map((result, index) => (
+      <div className="grid gap-2">
+        {sorted.map((result) => (
           <ResultCard
-            key={`${result.source_slug}:${result.id ?? result.url}:${index}`}
+            key={`${result.source_slug}:${result.id ?? result.url}`}
             result={result}
             onTrack={() => setTrackSeed(submitted?.query || result.title)}
             onHideSeller={(seller) => {
@@ -224,8 +232,8 @@ export function SearchPage() {
           type: 'search',
           query: trackSeed ?? submitted?.query ?? draft,
           criteria: {
-            ...(submitted?.minPrice ? { min_price_eur: Number(submitted.minPrice) } : {}),
-            ...(submitted?.maxPrice ? { max_price_eur: Number(submitted.maxPrice) } : {}),
+            ...(submitted?.minPrice ? { min_price_eur: typedToBase(submitted.minPrice) } : {}),
+            ...(submitted?.maxPrice ? { max_price_eur: typedToBase(submitted.maxPrice) } : {}),
             exclude_sellers: hiddenSellers,
           },
         }}
@@ -246,10 +254,12 @@ export function SearchPage() {
 function SearchProgressPanel({
   query,
   sources,
+  sourceNames,
   resultCount,
 }: {
   query: QueryProgress
   sources: SourceProgress
+  sourceNames: Map<string, string>
   resultCount: number
 }) {
   const entries = Object.entries(sources)
@@ -302,7 +312,7 @@ function SearchProgressPanel({
               {entries.map(([slug, source]) => (
                 <SourceChip
                   key={slug}
-                  label={slug}
+                  label={sourceNames.get(slug) ?? slug}
                   status={source.status}
                   error={source.error}
                   detail={
@@ -336,7 +346,7 @@ function TrackUrlModal({
       api.trackUrl({
         url,
         notify_on: notifyOn,
-        target_price_eur: target ? Number(target) : undefined,
+        target_price_eur: typedToBase(target),
         drop_threshold_pct: Number(threshold),
         check_interval_minutes: 240,
       }),
@@ -379,7 +389,7 @@ function TrackUrlModal({
             </Select>
           </label>
           <label className="space-y-1.5">
-            <span className="text-sm font-medium">Target (€)</span>
+            <span className="text-sm font-medium">Target ({currencySymbol()})</span>
             <Input
               type="number"
               min="0"

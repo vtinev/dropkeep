@@ -364,7 +364,7 @@ export function PromotionsPage() {
           {!!items.length && (
             <div
               className={cn(
-                'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 transition-opacity',
+                'grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 transition-opacity',
                 offers.isPlaceholderData && 'opacity-60',
               )}
             >

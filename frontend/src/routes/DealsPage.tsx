@@ -58,7 +58,7 @@ export function DealsPage() {
       </div>
       {deals.error && <ErrorNote error={deals.error} />}
       {deals.isPending && (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-2">
           {Array.from({ length: 8 }, (_, i) => (
             <Skeleton key={i} className="h-32" />
           ))}
@@ -80,22 +80,27 @@ export function DealsPage() {
             description="Deals appear after enough comparable prices or product history has accumulated."
           />
         ))}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-2">
         {deals.data?.map((deal) => {
           const refId = deal.kind === 'offer' ? deal.offer_id : deal.listing_id
           return (
             <article
               key={`${deal.kind}-${deal.listing_id ?? deal.offer_id}`}
-              className="surface relative flex flex-col p-4 transition-colors hover:border-[var(--border-strong)]"
+              className="surface grid items-center gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_auto] transition-colors hover:border-[var(--border-strong)]"
             >
-              <a href={deal.url} target="_blank" rel="noreferrer" className="block flex-1">
-                <div className="mb-2 flex items-center justify-between gap-2">
+              <a
+                href={deal.url}
+                target="_blank"
+                rel="noreferrer"
+                className="grid min-w-0 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_10rem]"
+              >
+                <div className="order-last flex flex-wrap items-center justify-between gap-2 sm:justify-end">
                   <Badge tone="down">−{Math.round(deal.discount_pct)}%</Badge>
                   <strong className="tnum">{money(deal.price_eur)}</strong>
                 </div>
                 <p className="line-clamp-3 text-sm font-medium">{deal.title}</p>
               </a>
-              <div className="mt-2 flex items-end justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 sm:col-span-2">
                 <p className="text-xs faint">
                   {deal.kind === 'offer' ? 'Below its price history' : 'Below comparable listings'}
                   {deal.source_name ? ` · ${deal.source_name}` : ''}

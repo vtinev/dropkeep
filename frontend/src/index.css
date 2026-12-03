@@ -306,3 +306,26 @@
 .pw-price:hover {
   transform: translate(-50%, -50%) scale(1.08);
 }
+
+@layer components {
+  .comparison-row {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  @media (min-width: 48rem) {
+    .comparison-row {
+      grid-template-columns: 5rem minmax(0, 1fr) minmax(10rem, 24%);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-in,
+  .skeleton {
+    animation: none;
+  }
+}

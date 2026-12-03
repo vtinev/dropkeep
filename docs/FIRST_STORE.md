@@ -9,10 +9,11 @@ practising exactly this. Then it shows how to do the same for a real shop.
 
 ## 1. Set your region
 
-Open **Sources**. Under **Your region and display preferences**, check the display
-locale (for example `de-DE`), the timezone your alerts should use (for example
-`Europe/Berlin`), and the currency prices should be shown in. Choose
-**Save preferences**.
+If you went through the setup wizard on first start, this is already done. Otherwise
+open **Sources**. Under **Your region and display preferences**, check the language
+and number format (for example `de-DE`), the timezone your alerts should use (for
+example `Europe/Berlin`), and the currency prices should be shown and entered in.
+Choose **Save preferences**.
 
 ## 2. Add the demo store
 

@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/Layout'
 import { DistrictBars, TrendChart } from '@/components/PriceChart'
 import { Badge, EmptyState, ErrorNote, Select, Skeleton, Stat } from '@/components/ui'
 import { api } from '@/lib/api'
-import { money, PROPERTY_LABELS } from '@/lib/format'
+import { currencySymbol, money, PROPERTY_LABELS } from '@/lib/format'
 
 export function AnalyticsPage() {
   const [city, setCity] = useState('')
@@ -43,7 +43,7 @@ export function AnalyticsPage() {
     <>
       <PageHeader
         title="Analytics"
-        description="Observed prices, with each listing counted once per period. Segment filters use current listing details; historical €/m² requires a recorded area."
+        description="Observed prices, with each listing counted once per period. Segment filters use current listing details; historical price per m² requires a recorded area."
       />
       {overview.isPending ? (
         <Skeleton className="mb-5 h-24" />
@@ -146,7 +146,7 @@ export function AnalyticsPage() {
       </section>
 
       {trend.error && <ErrorNote error={trend.error} />}
-      <div className="mb-5 grid gap-5 xl:grid-cols-2">
+      <div className="mb-5 grid gap-4 xl:grid-cols-2">
         <section className="surface p-4">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-sm font-medium">Median listing price</h2>
@@ -166,13 +166,13 @@ export function AnalyticsPage() {
             <TrendChart
               points={(trend.data?.points ?? []).filter((point) => point.median_price_per_m2 != null)}
               dataKey="median_price_per_m2"
-              label="Median €/m²"
+              label={`Median ${currencySymbol()}/m²`}
               suffix="/m²"
             />
           )}
         </section>
       </div>
-      <div className="grid gap-5 xl:grid-cols-[1.3fr_0.7fr]">
+      <div className="grid gap-4 xl:grid-cols-[1.3fr_0.7fr]">
         <section className="surface p-4">
           <h2 className="mb-4 text-sm font-medium">District comparison{city ? ` · ${city}` : ''}</h2>
           {districts.isPending ? (

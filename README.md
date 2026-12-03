@@ -58,7 +58,7 @@ docker compose logs pricewatch
 
 ### 3. Open and pair
 
-Open `http://127.0.0.1:18010` and enter the **one-time pairing code** printed in the logs.
+Open `http://127.0.0.1:18010` and enter the **one-time pairing code** printed in the logs. A short setup wizard then asks for your language, timezone and currency and offers a first set of stores.
 
 > New to Docker? See [Installing PriceWatch](docs/INSTALL.md) for a step-by-step walkthrough covering updates, backups, and uninstalling.
 

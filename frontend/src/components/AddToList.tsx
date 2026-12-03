@@ -327,7 +327,7 @@ function ListMenu({
             autoFocus={!!noLists && !sheet}
             enterKeyHint="done"
             className={cn(
-              'min-w-0 flex-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-2 focus:border-[var(--accent)] focus:outline-none',
+              'min-w-0 flex-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-2 focus:border-[var(--accent)]',
               // 16px stops iOS zooming the page when the field is focused.
               sheet ? 'h-10 text-base' : 'h-8 text-sm',
             )}

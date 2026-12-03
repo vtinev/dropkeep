@@ -15,6 +15,7 @@ import {
 } from '@/lib/pwa'
 import { useQuery } from '@tanstack/react-query'
 import { StoreKindGate } from '@/components/StoreKindGate'
+import { SetupWizard } from '@/routes/SetupWizard'
 
 const NotificationsPage = lazy(() =>
   import('@/routes/NotificationsPage').then((module) => ({ default: module.NotificationsPage })),
@@ -57,13 +58,6 @@ export default function App() {
     window.addEventListener('pricewatch:regional', update)
     return () => window.removeEventListener('pricewatch:regional', update)
   }, [])
-  useEffect(() => {
-    if (authState === 'authorised')
-      void packsApi
-        .regional()
-        .then(setRegionalFormat)
-        .catch(() => undefined)
-  }, [authState])
   const product = useMatch('/product/:id')
 
   useEffect(() => {
@@ -77,11 +71,14 @@ export default function App() {
     let active = true
     api
       .sources({ enabled: true })
-      .then((sources) => {
-        if (active) {
-          setAuthState('authorised')
-          if (!sources.length && path === '/') navigate('/sources')
-        }
+      .then(async (sources) => {
+        const regional = await packsApi.regional().catch(() => null)
+        if (!active) return
+        if (regional) setRegionalFormat(regional)
+        setAuthState('authorised')
+        // Only an explicit "not yet" opens the wizard, never a failed request.
+        if (regional?.setup_complete === false) navigate('/setup', { replace: true })
+        else if (!sources.length && path === '/') navigate('/sources')
       })
       .catch((error: unknown) => {
         if (active)
@@ -104,6 +101,7 @@ export default function App() {
       '/promotions': 'Store promotions',
       '/lists': 'Shopping lists',
       '/settings': 'Settings',
+      '/setup': 'Set up',
     }
     document.title = `${product ? 'Product details' : (titles[path] ?? 'Page not found')} · PriceWatch`
   }, [path, product])
@@ -145,6 +143,7 @@ export default function App() {
     )
   }
   if (authState === 'required') return <AccessScreen onConnect={() => setAuthState('checking')} />
+  if (path === '/setup') return <SetupWizard />
 
   let page
   if (product) page = <ProductPage id={Number(product.id)} />
@@ -268,7 +267,7 @@ function AccessScreen({ onConnect }: { onConnect: () => void }) {
       >
         <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="mb-5 h-11 w-11" />
         <h1 className="text-2xl font-semibold tracking-tight">Connect to PriceWatch</h1>
-        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm muted">
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
           <li>
             Find the pairing code in the terminal where PriceWatch started, or run{' '}
             <code>docker compose logs pricewatch</code>.

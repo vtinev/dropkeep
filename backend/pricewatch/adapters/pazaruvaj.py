@@ -123,7 +123,14 @@ class PazaruvajAdapter(BaseAdapter):
             result = await self.fetch(self._search_url(candidate))
             if not result.ok:
                 if result.blocked:
-                    logger.warning("pazaruvaj: search blocked")
+                    # An anti-bot challenge is not "no products": report it so the
+                    # search shows an error and the runner backs the source off.
+                    raise RuntimeError(
+                        f"pazaruvaj: blocked by the site's anti-bot check (HTTP {result.status})"
+                    )
+                logger.warning(
+                    "pazaruvaj: search failed (HTTP {}): {}", result.status, result.error
+                )
                 continue
 
             tree = HTMLParser(result.text)

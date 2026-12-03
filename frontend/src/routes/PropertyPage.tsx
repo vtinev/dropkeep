@@ -31,7 +31,7 @@ import {
 } from '@/components/ui'
 import { api, streamPropertyCollection } from '@/lib/api'
 import type { Listing, ListingMapGroup, Source } from '@/lib/api'
-import { ago, dateLabel, money, num, PROPERTY_LABELS } from '@/lib/format'
+import { ago, currencySymbol, dateLabel, money, num, PROPERTY_LABELS, typedToBase } from '@/lib/format'
 import { useDebounced } from '@/lib/hooks'
 
 type Form = {
@@ -116,13 +116,13 @@ export function PropertyPage() {
       city: query.city || undefined,
       districts: query.districts,
       property_types: query.propertyTypes,
-      min_price: query.minPrice || undefined,
-      max_price: query.maxPrice || undefined,
+      min_price: typedToBase(query.minPrice),
+      max_price: typedToBase(query.maxPrice),
       min_area: query.minArea || undefined,
       max_area: query.maxArea || undefined,
       min_rooms: query.minRooms || undefined,
       max_rooms: query.maxRooms || undefined,
-      max_price_per_m2: query.maxPpm || undefined,
+      max_price_per_m2: typedToBase(query.maxPpm),
       source_id: query.sourceId || undefined,
       has_water: query.hasWater || undefined,
       has_electricity: query.hasElectricity || undefined,
@@ -139,13 +139,13 @@ export function PropertyPage() {
       city: form.city || undefined,
       districts: form.districts,
       property_types: form.propertyTypes,
-      min_price_eur: optionalNumber(form.minPrice),
-      max_price_eur: optionalNumber(form.maxPrice),
+      min_price_eur: typedToBase(form.minPrice),
+      max_price_eur: typedToBase(form.maxPrice),
       min_area_m2: optionalNumber(form.minArea),
       max_area_m2: optionalNumber(form.maxArea),
       min_rooms: optionalNumber(form.minRooms),
       max_rooms: optionalNumber(form.maxRooms),
-      max_price_per_m2_eur: optionalNumber(form.maxPpm),
+      max_price_per_m2_eur: typedToBase(form.maxPpm),
       has_water: form.hasWater,
       has_electricity: form.hasElectricity,
       max_pages: 3,
@@ -297,7 +297,7 @@ export function PropertyPage() {
         title="Property"
         description="Browse collected listings or choose a region or settlement and fetch fresh results from every enabled property portal."
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               loading={refreshing}
               disabled={(!form.city && !form.region) || refreshing}
@@ -313,7 +313,7 @@ export function PropertyPage() {
         }
       />
 
-      <section className="surface mb-5 p-4">
+      <section className="surface mb-4 p-3 sm:p-4">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm font-medium">
             <SlidersHorizontal size={15} /> Filters{' '}
@@ -378,7 +378,7 @@ export function PropertyPage() {
             min="0"
             value={form.minPrice}
             onChange={(event) => set('minPrice', event.target.value)}
-            placeholder="Min price €"
+            placeholder={`Min price ${currencySymbol()}`}
             aria-label="Minimum price"
           />
           <Input
@@ -386,7 +386,7 @@ export function PropertyPage() {
             min="0"
             value={form.maxPrice}
             onChange={(event) => set('maxPrice', event.target.value)}
-            placeholder="Max price €"
+            placeholder={`Max price ${currencySymbol()}`}
             aria-label="Maximum price"
           />
           <Input
@@ -436,14 +436,14 @@ export function PropertyPage() {
             min="0"
             value={form.maxPpm}
             onChange={(event) => set('maxPpm', event.target.value)}
-            placeholder="Max €/m²"
+            placeholder={`Max ${currencySymbol()}/m²`}
             aria-label="Maximum price per square metre"
           />
           <Select value={form.sort} onChange={(event) => set('sort', event.target.value)} aria-label="Sort">
             <option value="newest">Newest</option>
             <option value="price_asc">Lowest price</option>
             <option value="price_desc">Highest price</option>
-            <option value="ppm_asc">Lowest €/m²</option>
+            <option value="ppm_asc">Lowest {currencySymbol()}/m²</option>
           </Select>
           {utilityFilters(form.propertyTypes) && (
             <div className="flex min-h-9.5 items-center gap-4 rounded-[var(--radius-control)] border border-[var(--border)] px-3 sm:col-span-2">
@@ -504,7 +504,7 @@ export function PropertyPage() {
         />
       )}
       {!!listings.data?.length && (
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(380px,0.85fr)]">
+        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(380px,0.85fr)]">
           <div className={`space-y-3 transition-opacity ${listings.isPlaceholderData ? 'opacity-60' : ''}`}>
             {listings.data.map((listing) => (
               <PropertyCard
@@ -693,7 +693,7 @@ const PropertyCard = memo(function PropertyCard({
   const image = listing.images[0]
   return (
     <article
-      className="surface flex cursor-pointer gap-4 overflow-hidden p-3 transition-colors hover:border-[var(--border-strong)]"
+      className="surface flex cursor-pointer gap-3 overflow-hidden p-3 transition-colors hover:border-[var(--border-strong)]"
       onClick={() => onOpen(listing.id)}
     >
       <div className="h-28 w-32 shrink-0 overflow-hidden rounded-lg bg-[var(--bg-subtle)]">
@@ -708,7 +708,7 @@ const PropertyCard = memo(function PropertyCard({
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="mb-1 flex gap-1.5">
+            <div className="mb-1 flex flex-wrap gap-1.5">
               {source && <Badge>{source.name}</Badge>}
               {listing.property_type && (
                 <Badge>{PROPERTY_LABELS[listing.property_type] ?? listing.property_type}</Badge>

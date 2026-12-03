@@ -5,7 +5,8 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-let regional = { locale: 'en-GB', currency: 'EUR', rate: 1 as number | null }
+// Until the saved preferences load, amounts follow the browser's locale.
+let regional = { locale: navigator.language || 'en', currency: 'EUR', rate: 1 as number | null }
 let formatter = new Intl.NumberFormat(regional.locale, { style: 'currency', currency: regional.currency })
 let compactFormatter = new Intl.NumberFormat(regional.locale, {
   style: 'currency',
@@ -32,6 +33,60 @@ export function setRegionalFormat(value: typeof regional) {
 /** The locale chosen in Settings, for dates and numbers formatted outside this module. */
 export function regionalLocale(): string {
   return regional.locale
+}
+
+/** The ISO code of the currency chosen in Settings. */
+export function currencyCode(): string {
+  return regional.currency
+}
+
+/** The chosen currency's symbol ("$", "zł"), or its code where the locale has none. */
+export function currencySymbol(): string {
+  const part = formatter.formatToParts(0).find((value) => value.type === 'currency')
+  return part?.value ?? regional.currency
+}
+
+const cents = (value: number) => Math.round(value * 100) / 100
+
+/**
+ * Prices are stored and compared in one base currency. Amounts a person types
+ * are in their chosen currency, so they cross this boundary in both directions.
+ */
+export function toBase(value: number): number {
+  return cents(value / (regional.rate || 1))
+}
+
+export function fromBase(value: number): number {
+  return cents(value * (regional.rate || 1))
+}
+
+/** An optional typed amount, ready for a base-currency API field. */
+export function typedToBase(value: string | number | null | undefined): number | undefined {
+  if (value === '' || value === null || value === undefined) return undefined
+  const amount = Number(value)
+  return Number.isFinite(amount) ? toBase(amount) : undefined
+}
+
+/** A stored base-currency amount as text for a form field. */
+export function baseToTyped(value: unknown): string {
+  if (value === '' || value === null || value === undefined) return ''
+  const amount = Number(value)
+  return Number.isFinite(amount) ? String(fromBase(amount)) : ''
+}
+
+/** "$265K", "$1.2M": short enough for a map label. */
+export function compactMoney(value: number | null | undefined): string {
+  if (value === null || value === undefined || regional.rate === null) return '-'
+  try {
+    return new Intl.NumberFormat(regional.locale, {
+      style: 'currency',
+      currency: regional.currency,
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    }).format(value * regional.rate)
+  } catch {
+    return compactFormatter.format(value * regional.rate)
+  }
 }
 
 export function money(value: number | null | undefined, compact = false): string {

@@ -1,7 +1,9 @@
 """Currency normalisation.
 
-Every price is stored in its original currency *and* normalised to EUR so that
-charts and cross-source comparisons are always apples-to-apples.
+Every price is stored in its original currency *and* normalised to one base
+currency (EUR, the base of the ECB reference rates) so that charts and
+cross-source comparisons are always apples-to-apples. The base is internal:
+people see and type amounts in the display currency they chose.
 
 BGN is pegged to EUR at a fixed statutory rate, so that conversion never needs a
 network call. Everything else uses the free Frankfurter/ECB endpoint with a
@@ -134,12 +136,69 @@ def to_eur(amount: Decimal | float | int | None, currency: str | None) -> Decima
     return (value / rate).quantize(Decimal("0.01"))
 
 
-def format_money(value: float | None, currency: str = "EUR") -> str:
+BASE_CURRENCY = "EUR"
+
+# The installation's display currency and its rate against the base. Kept in
+# memory so message formatting stays synchronous; refreshed from the stored
+# preference by notify.telegram.sync_display_currency.
+_display: tuple[str, Decimal] = (BASE_CURRENCY, Decimal("1"))
+
+
+def set_display_currency(code: str | None, rate: Decimal | None = None) -> None:
+    """Choose the currency people see. An unknown rate keeps base amounts."""
+    global _display
+    code = (code or BASE_CURRENCY).upper()
+    if code == BASE_CURRENCY:
+        _display = (BASE_CURRENCY, Decimal("1"))
+        return
+    rate = rate if rate is not None else get_rates().get(code)
+    _display = (code, rate) if rate else (BASE_CURRENCY, Decimal("1"))
+
+
+def display_currency() -> str:
+    return _display[0]
+
+
+def from_display(amount: float) -> float | None:
+    """An amount typed in the display currency, as a base-currency value."""
+    converted = to_eur(amount, _display[0])
+    return float(converted) if converted is not None else None
+
+
+_MONEY_SYMBOLS = {
+    "EUR": "€",
+    "BGN": "лв.",
+    "USD": "$",
+    "GBP": "£",
+    "JPY": "¥",
+    "CNY": "¥",
+    "INR": "₹",
+    "KRW": "₩",
+    "PLN": "zł",
+    "CZK": "Kč",
+    "TRY": "₺",
+    "ILS": "₪",
+    "PHP": "₱",
+    "THB": "฿",
+    "BRL": "R$",
+    "ZAR": "R",
+    "RON": "lei",
+    "HUF": "Ft",
+}
+
+
+def format_money(value: float | None, currency: str | None = None) -> str:
     """'85 000 €' for big amounts, '12.99 €' for small ones. The thousands
-    separator is a no-break space so a price never wraps mid-number."""
+    separator is a no-break space so a price never wraps mid-number.
+
+    Without `currency`, `value` is a base-currency amount and is shown in the
+    display currency. With it, `value` is already in that currency."""
     if value is None:
         return "-"
-    symbol = {"EUR": "€", "BGN": "лв.", "USD": "$", "GBP": "£"}.get(currency, currency)
+    if currency is None:
+        currency, rate = _display
+        value = float(Decimal(str(value)) * rate)
+    symbol = _MONEY_SYMBOLS.get(currency, currency)
     nbsp = " "
     formatted = (f"{value:,.0f}" if abs(value) >= 1000 else f"{value:,.2f}").replace(",", nbsp)
     return f"{formatted}{nbsp}{symbol}"

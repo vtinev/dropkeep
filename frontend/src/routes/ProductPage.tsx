@@ -64,7 +64,7 @@ export function ProductPage({ id }: { id: number }) {
         <Stat label="All-time low" value={money(item.lowest_ever_eur)} />
         <Stat label="All-time high" value={money(item.highest_ever_eur)} />
       </div>
-      <section className="surface mb-6 p-4 sm:p-5">
+      <section className="surface mb-4 p-3 sm:p-4">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="font-semibold">Price history</h2>
           <Button size="sm" loading={exportCsv.isPending} onClick={() => exportCsv.mutate()}>

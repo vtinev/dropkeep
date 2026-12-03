@@ -22,7 +22,7 @@ import {
 import { Button, Checkbox, Input, Modal, SegmentedControl, Select, useToast } from '@/components/ui'
 import { api, ApiError } from '@/lib/api'
 import type { PromoCriteria, PromoSchedule, Watch } from '@/lib/api'
-import { money } from '@/lib/format'
+import { baseToTyped, currencySymbol, money, typedToBase } from '@/lib/format'
 import { Chip, readableError, Section, TelegramWarning } from '@/components/watchParts'
 import { useDebounced } from '@/lib/hooks'
 
@@ -127,6 +127,8 @@ function PromoWatchForm({
   const client = useQueryClient()
   const [criteria, setCriteria] = useState<PromoCriteria>(() => toCriteria(watch?.criteria ?? initial))
   const [name, setName] = useState(watch?.name ?? '')
+  // Typed in the display currency; the criteria keep the converted amount.
+  const [maxPrice, setMaxPrice] = useState(() => baseToTyped(criteria.max_price_eur))
   const [interval, setIntervalHours] = useState(() =>
     String(Math.max(1, Math.round((watch?.check_interval_minutes ?? 360) / 60))),
   )
@@ -317,15 +319,16 @@ function PromoWatchForm({
             </Select>
           </label>
           <label className="space-y-1.5">
-            <span className="text-sm font-medium">Maximum price (€)</span>
+            <span className="text-sm font-medium">Maximum price ({currencySymbol()})</span>
             <Input
               type="number"
               min="0"
               step="0.01"
-              value={criteria.max_price_eur ?? ''}
-              onChange={(event) =>
-                patch({ max_price_eur: event.target.value ? Number(event.target.value) : null })
-              }
+              value={maxPrice}
+              onChange={(event) => {
+                setMaxPrice(event.target.value)
+                patch({ max_price_eur: typedToBase(event.target.value) ?? null })
+              }}
               placeholder="No limit"
             />
           </label>

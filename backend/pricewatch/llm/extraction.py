@@ -238,7 +238,7 @@ _MIN_PRICE_RE = re.compile(
 
 def parse_query_regex(text: str) -> tuple[str, Filters]:
     """Deterministic query parsing - good enough that the LLM is optional."""
-    from pricewatch.core.currency import to_eur
+    from pricewatch.core.currency import display_currency, to_eur
     from pricewatch.core.enums import Condition
 
     filters = Filters()
@@ -251,7 +251,13 @@ def parse_query_regex(text: str) -> tuple[str, Filters]:
         except ValueError:
             return None
         unit = (match.group(2) or "").lower()
-        currency = "BGN" if unit in {"лв", "bgn"} else "EUR"
+        # A bare number is in the currency the person sees everywhere else.
+        if unit in {"лв", "bgn"}:
+            currency = "BGN"
+        elif unit:
+            currency = "EUR"
+        else:
+            currency = display_currency()
         converted = to_eur(value, currency)
         return float(converted) if converted is not None else None
 

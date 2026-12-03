@@ -5,7 +5,7 @@ import { MapContainer, Marker, Popup, TileLayer, Tooltip, useMap, useMapEvents }
 import { MapPin } from 'lucide-react'
 import { EmptyState } from '@/components/ui'
 import type { ListingMap, ListingMapGroup } from '@/lib/api'
-import { money, num, PROPERTY_LABELS } from '@/lib/format'
+import { compactMoney, money, num, PROPERTY_LABELS } from '@/lib/format'
 
 /** Areas closer than this many screen pixels merge into one cluster. */
 const CLUSTER_PX = 54
@@ -44,13 +44,8 @@ export function clusterGroups(
   })
 }
 
-/** "€265k", "€1.2M": short enough for a map label. */
 export function compactPrice(value: number | null): string {
-  if (value == null) return 'No price'
-  if (value >= 1_000_000)
-    return `€${(value / 1_000_000).toFixed(value >= 10_000_000 ? 0 : 1).replace(/\.0$/, '')}M`
-  if (value >= 1_000) return `€${Math.round(value / 1_000)}k`
-  return `€${Math.round(value)}`
+  return value == null ? 'No price' : compactMoney(value)
 }
 
 const icons = new Map<string, DivIcon>()

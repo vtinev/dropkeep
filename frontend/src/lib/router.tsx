@@ -80,16 +80,22 @@ export function Link({
   children,
   className,
   onClick,
+  'aria-current': ariaCurrent,
+  'aria-label': ariaLabel,
 }: {
   to: string
   children: ReactNode
   className?: string
   onClick?: () => void
+  'aria-current'?: 'page'
+  'aria-label'?: string
 }) {
   const { navigate } = useRouter()
   return (
     <a
       href={appUrl(to)}
+      aria-current={ariaCurrent}
+      aria-label={ariaLabel}
       className={className}
       onClick={(event) => {
         // Let modified clicks open a new tab, as any link should.

@@ -10,6 +10,7 @@ import type { SettingsForm } from '@/components/settings/settingsForm'
 import { TelegramSettings } from '@/components/settings/TelegramSettings'
 import { TransferSettings } from '@/components/settings/TransferSettings'
 import { api, getToken, usesProxyAuth } from '@/lib/api'
+import { useRouter } from '@/lib/router'
 
 // Shown until the stored settings load; matches the server defaults.
 const DEFAULT_FORM: SettingsForm = {
@@ -28,6 +29,7 @@ const DEFAULT_FORM: SettingsForm = {
 export function SettingsPage() {
   const client = useQueryClient()
   const toast = useToast()
+  const { navigate } = useRouter()
   const [apiToken, setApiToken] = useState(getToken)
   const [form, setForm] = useState<SettingsForm>(DEFAULT_FORM)
   const update = (fields: Partial<SettingsForm>) => setForm((current) => ({ ...current, ...fields }))
@@ -91,7 +93,7 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" description="Authentication, alerts, and local intelligence." />
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
         {!usesProxyAuth && <ApiAccessSettings apiToken={apiToken} setApiToken={setApiToken} />}
         <TelegramSettings />
         <LlmSettings form={form} update={update} />
@@ -99,7 +101,8 @@ export function SettingsPage() {
         <MaintenanceSettings />
         <TransferSettings />
       </div>
-      <div className="mt-5 flex justify-end">
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <Button onClick={() => navigate('/setup')}>Run setup again</Button>
         <Button variant="primary" loading={save.isPending} onClick={() => save.mutate()}>
           Save settings
         </Button>

@@ -536,7 +536,7 @@ function ItemRow({
       <div className="col-start-3 row-start-2 flex shrink-0 items-center justify-self-start rounded-[var(--radius-control)] border border-[var(--border)]">
         <button
           type="button"
-          className="grid h-8 w-7 place-items-center disabled:opacity-40"
+          className="grid h-11 w-11 place-items-center sm:h-8 sm:w-7 disabled:opacity-40"
           onClick={() => onQuantity(item.quantity - 1)}
           disabled={item.quantity <= 1}
           aria-label={`Fewer ${item.title}`}
@@ -548,7 +548,7 @@ function ItemRow({
         </span>
         <button
           type="button"
-          className="grid h-8 w-7 place-items-center disabled:opacity-40"
+          className="grid h-11 w-11 place-items-center sm:h-8 sm:w-7 disabled:opacity-40"
           onClick={() => onQuantity(item.quantity + 1)}
           disabled={item.quantity >= 999}
           aria-label={`More ${item.title}`}

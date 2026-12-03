@@ -15,7 +15,7 @@ New to this? [Your first store](FIRST_STORE.md) walks through all three, step by
 
 ## Install stores
 
-1. Open **Sources** and save your locale, notification timezone, and display currency.
+1. Open **Sources** and check your language, notification timezone, and currency (the setup wizard asks for these on first start).
 2. Choose **Install** on a bundled pack, or **Import file** (you can also drop a file
    onto the Source packs area). Files are checked before anything is installed; if a
    file has problems, PriceWatch lists them by store and field.
@@ -170,9 +170,14 @@ browser-only pages, and complex promotion PDFs require reviewed Python adapters.
 
 Sources declare the market country, parsing currency, decimal separator, availability
 phrases and timezone. Display preferences do not change these merchant facts.
-Comparison columns, chart axes, watch thresholds and filter inputs remain EUR.
-Formatted monetary values can be displayed in another currency using the latest
-available exchange rate; unknown rates never silently become 1:1 EUR conversions.
+Prices, chart axes, watch targets, filter inputs and alert messages all use the
+currency you choose in the setup wizard or under **Sources**. Internally every price
+is also kept in one base currency (EUR, the base of the European Central Bank
+reference rates) so stores that charge in different currencies can be compared; API
+fields ending in `_eur` hold that base amount. Conversion uses the latest available
+rate, and a currency without a known rate cannot be selected. A target you set is
+stored in the base currency, so its amount in your currency moves slightly as
+exchange rates change.
 During outages, last-known cached rates may be used. No fresh rate is invented.
 
 The generic HTML/JSON engine produces offers or secondhand/property listings.

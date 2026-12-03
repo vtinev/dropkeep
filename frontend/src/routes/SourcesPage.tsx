@@ -108,7 +108,7 @@ function SourceRow({
   const [tier, setTier] = useState(source.default_tier)
   return (
     <article className="surface p-4">
-      <div className="grid items-center gap-3 sm:grid-cols-[1fr_auto_auto_auto]">
+      <div className="grid items-center gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
         <div>
           <div className="flex items-center gap-2">
             <h2 className="font-medium">{source.name}</h2>

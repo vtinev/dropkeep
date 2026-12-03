@@ -53,8 +53,11 @@ The code works once and expires in 10 minutes.
 ============================================================
 ```
 
-Open the address in your browser and enter the pairing code. If the code expired, make
-a new one:
+Open the address in your browser and enter the pairing code. On a new installation a
+short setup wizard follows: it asks for your language, timezone and currency, offers
+a first set of stores, and lets you connect Telegram. Every step can be skipped and
+changed later, and **Settings > Run setup again** reopens it. If the code expired,
+make a new one:
 
 ```sh
 docker compose exec pricewatch pricewatch pair

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   Activity,
@@ -63,6 +63,19 @@ export function Layout({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
 
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
+  const main = useRef<HTMLElement>(null)
+
+  function closeMenu() {
+    setMenuOpen(false)
+    menuButton.current?.focus()
+  }
+
+  useEffect(() => {
+    if (menuOpen) closeButton.current?.focus()
+  }, [menuOpen])
+
   const { data: overview } = useQuery({
     queryKey: ['overview'],
     queryFn: api.overview,
@@ -76,10 +89,14 @@ export function Layout({ children }: { children: ReactNode }) {
     <div className="min-h-dvh">
       {/* Sidebar */}
       <aside
+        id="primary-navigation"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && menuOpen) closeMenu()
+        }}
         className={cn(
           'fixed inset-y-0 left-0 z-40 w-60 border-r border-[var(--border)] bg-[var(--bg-subtle)]',
-          'flex flex-col transition-transform lg:translate-x-0',
-          menuOpen ? 'translate-x-0' : '-translate-x-full',
+          'flex flex-col motion-safe:transition-transform lg:visible lg:translate-x-0',
+          menuOpen ? 'translate-x-0' : 'invisible -translate-x-full',
         )}
       >
         <div className="flex h-14 items-center gap-2 px-5">
@@ -89,7 +106,9 @@ export function Layout({ children }: { children: ReactNode }) {
             variant="ghost"
             size="icon"
             className="ml-auto lg:hidden"
-            onClick={() => setMenuOpen(false)}
+            ref={closeButton}
+            aria-label="Close navigation"
+            onClick={closeMenu}
           >
             <X size={16} />
           </Button>
@@ -109,7 +128,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-0.5 px-3 py-2">
+        <nav aria-label="Main navigation" className="min-h-0 flex-1 overflow-y-auto space-y-0.5 px-3 py-2">
           {NAV.filter((item) => isAvailable(item.to)).map((item) => {
             const Icon = item.icon
             const active = isActive(item.to)
@@ -117,7 +136,12 @@ export function Layout({ children }: { children: ReactNode }) {
               <Link
                 key={item.to}
                 to={item.to}
-                onClick={() => setMenuOpen(false)}
+                onClick={() => {
+                  if (!menuOpen) return
+                  setMenuOpen(false)
+                  main.current?.focus()
+                }}
+                aria-current={active ? 'page' : undefined}
                 className={cn(
                   'flex items-center gap-2.5 rounded-[var(--radius-control)] px-3 py-2 text-sm transition-colors',
                   active
@@ -179,13 +203,19 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      {menuOpen && (
-        <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={() => setMenuOpen(false)} />
-      )}
+      {menuOpen && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={closeMenu} />}
 
       {/* Mobile header */}
       <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-[var(--border)] bg-[var(--bg)]/85 px-4 backdrop-blur lg:hidden">
-        <Button variant="ghost" size="icon" onClick={() => setMenuOpen(true)}>
+        <Button
+          variant="ghost"
+          size="icon"
+          ref={menuButton}
+          aria-label="Open navigation"
+          aria-controls="primary-navigation"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen(true)}
+        >
           <Menu size={18} />
         </Button>
         <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="h-6 w-6" />
@@ -203,7 +233,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} theme={theme} setTheme={setTheme} />
 
-      <main className="lg:pl-60">
+      <main ref={main} tabIndex={-1} className="lg:pl-60">
         <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
       </main>
     </div>
@@ -220,7 +250,7 @@ export function PageHeader({
   actions?: ReactNode
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         {description && <p className="mt-1 text-sm muted">{description}</p>}

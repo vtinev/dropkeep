@@ -1,3 +1,5 @@
+import pytest
+
 from pricewatch.adapters.pazaruvaj import PazaruvajAdapter
 from pricewatch.core.enums import FetchTier
 from pricewatch.core.schemas import Filters
@@ -23,3 +25,15 @@ async def test_search_keeps_multi_offer_monitor_and_single_shop_variant(monkeypa
     assert items[0].seller == "2 оферти"
     assert all("Jump.php" not in item.url for item in items)
     assert not adapter.degraded
+
+
+async def test_search_reports_an_anti_bot_block_instead_of_no_results(monkeypatch):
+    """A Cloudflare challenge used to look like a clean, empty search."""
+    adapter = PazaruvajAdapter()
+
+    async def fetch(url, **kwargs):
+        return FetchResult(url, 403, "Checking security", FetchTier.HTTP, blocked=True)
+
+    monkeypatch.setattr(adapter, "fetch", fetch)
+    with pytest.raises(RuntimeError, match="blocked by the site's anti-bot check"):
+        [item async for item in adapter.search("SSD 1TB", Filters())]

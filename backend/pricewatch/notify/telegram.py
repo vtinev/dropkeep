@@ -8,6 +8,7 @@ once they are sent as a single numbered list instead of a burst of messages.
 
 from __future__ import annotations
 
+import asyncio
 import html
 from datetime import datetime
 from typing import Any
@@ -18,6 +19,7 @@ from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pricewatch.config import settings
+from pricewatch.core import currency
 from pricewatch.core.currency import format_money
 from pricewatch.core.enums import NotificationStatus
 from pricewatch.core.models import Notification, Setting, Source, Watch, utcnow
@@ -49,6 +51,16 @@ async def set_setting(session: AsyncSession, key: str, value: Any) -> None:
     else:
         row.value = {"value": value}
     await session.flush()
+
+
+async def sync_display_currency(session: AsyncSession) -> None:
+    """Make message formatting follow the stored display currency."""
+    code = await get_setting(session, "display_currency", currency.BASE_CURRENCY)
+    if code == currency.BASE_CURRENCY:
+        currency.set_display_currency(code)
+        return
+    rates = await asyncio.to_thread(currency.get_rates)
+    currency.set_display_currency(code, rates.get(code))
 
 
 async def chat_id(session: AsyncSession) -> str | None:
@@ -150,9 +162,9 @@ def _price_line(payload: dict[str, Any]) -> str:
         line = f"<s>{format_money(old)}</s> → <b>{format_money(price)}</b>  (−{format_money(old - price)})"
     else:
         line = f"<b>{format_money(price)}</b>"
-        currency = payload.get("currency")
-        if currency and currency != "EUR" and payload.get("price"):
-            line += f"  <i>({format_money(payload['price'], currency)})</i>"
+        original = payload.get("currency")
+        if original and original != currency.display_currency() and payload.get("price"):
+            line += f"  <i>({format_money(payload['price'], original)})</i>"
     if payload.get("price_per_m2_eur"):
         line += f"  ·  {format_money(payload['price_per_m2_eur'])}/m²"
     return line
@@ -377,6 +389,7 @@ async def flush_outbox(session: AsyncSession, limit: int = 200, respect_quiet: b
     every alert it carries)."""
     if respect_quiet and in_quiet_hours():
         return 0
+    await sync_display_currency(session)
 
     pending = list(
         (
