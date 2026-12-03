@@ -14,24 +14,24 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",
-    "sse-starlette>=2.1",
-    "sqlalchemy>=2.0.36",
-    "alembic>=1.14",
+    "sse-starlette>=3.7.1",
+    "sqlalchemy>=2.1.9",
+    "alembic>=1.20.1",
     "aiosqlite>=0.20",
     "greenlet>=3.1",
-    "pydantic>=2.9",
-    "pydantic-settings>=2.6",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.3",
     "httpx>=0.28",
     "selectolax>=0.3.21,<1.0",  # 1.0 removed selectolax.parser (Modest backend)
     "price-parser>=0.3.4",
     "apscheduler>=3.10",
     "aiogram>=3.15",
-    "loguru>=0.7",
+    "loguru>=0.8.0",
     "typer>=0.15",
     "rich>=13.9",
-    "pyyaml>=6.0",
+    "pyyaml>=6.0.4",
     "numpy>=2.1",
-    "rapidfuzz>=3.10",
+    "rapidfuzz>=3.14.6",
     "python-dateutil>=2.9",
     "curl-cffi>=0.16.0",
     # Brochure PDFs are flat page images; these render them for the vision model.
@@ -48,22 +48,22 @@ Source = "https://github.com/vtinev/pricewatch"
 # Heavier / platform-specific scraping tiers. Install with: uv sync --extra stealth
 stealth = [
     "curl-cffi>=0.7",
-    "scrapling>=0.2.9",
+    "scrapling>=0.5.2",
 ]
 browser = [
-    "playwright>=1.49",
+    "playwright>=1.65.2",
     "camoufox[geoip]>=0.4",
 ]
 postgres = [
-    "asyncpg>=0.30",
+    "asyncpg>=0.32.0",
     "pgvector>=0.3",
 ]
 
 [dependency-groups]
 dev = [
-    "pytest>=8.3",
+    "pytest>=9.2.0",
     "pytest-asyncio>=0.24",
-    "ruff>=0.8",
+    "ruff>=0.17.6",
     "respx>=0.21",
 ]
 
