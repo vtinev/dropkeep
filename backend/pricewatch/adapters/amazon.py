@@ -52,7 +52,7 @@ import re
 from collections.abc import AsyncIterator
 
 from loguru import logger
-from selectolax.parser import HTMLParser
+from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
 from pricewatch.adapters.base import BaseAdapter, SourceSpec
 from pricewatch.core.enums import Condition, FetchTier, SourceKind

@@ -19,7 +19,7 @@ from pydantic import (
     model_serializer,
     model_validator,
 )
-from selectolax.parser import HTMLParser
+from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
 MAX_DOCUMENT_BYTES = 1_000_000
 Identifier = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_.-]{1,47}$")]

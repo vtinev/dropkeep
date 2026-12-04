@@ -22,7 +22,7 @@ import re
 from collections.abc import AsyncIterator
 from urllib.parse import quote, urljoin
 
-from selectolax.parser import HTMLParser
+from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
 from pricewatch.adapters._dates import date_range
 from pricewatch.adapters._promo import ChainAdapter
