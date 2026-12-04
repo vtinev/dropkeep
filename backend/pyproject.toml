@@ -1,6 +1,6 @@
 [project]
 name = "pricewatch"
-version = "0.1.1"
+version = "0.1.2"
 description = "Self-hosted product & real-estate price tracker with federated scraping, local LLM and Telegram alerts"
 license = "MIT"
 authors = [{ name = "vtinev" }]
