@@ -41,7 +41,7 @@ from typing import Any
 from urllib.parse import urljoin
 
 from loguru import logger
-from selectolax.parser import HTMLParser
+from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
 from pricewatch.adapters._dates import date_range, iso_day
 from pricewatch.adapters._promo import ChainAdapter

@@ -28,7 +28,7 @@ from collections.abc import AsyncIterator
 from datetime import date
 from urllib.parse import urljoin
 
-from selectolax.parser import HTMLParser
+from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
 from pricewatch.adapters._dates import date_range, today
 from pricewatch.adapters._promo import ChainAdapter

@@ -71,7 +71,7 @@ from typing import Any
 from urllib.parse import quote
 
 from loguru import logger
-from selectolax.parser import Node
+from selectolax.lexbor import LexborNode as Node
 
 from pricewatch.adapters.base import BaseAdapter, SourceSpec
 from pricewatch.config import settings

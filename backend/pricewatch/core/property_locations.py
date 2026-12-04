@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from urllib.parse import parse_qs, urlparse
 
-from selectolax.parser import HTMLParser
+from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
 from pricewatch.adapters._bg_realestate import SUPPORTED_CITIES
 from pricewatch.core.places import area_key

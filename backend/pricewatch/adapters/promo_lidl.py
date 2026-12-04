@@ -45,7 +45,7 @@ from typing import Any
 from urllib.parse import quote, urljoin, urlparse
 
 from loguru import logger
-from selectolax.parser import HTMLParser
+from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
 from pricewatch.adapters import _lidl_brochure
 from pricewatch.adapters._dates import SOFIA, date_range, iso_day

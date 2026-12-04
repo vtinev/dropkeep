@@ -26,7 +26,8 @@ from collections.abc import AsyncIterator
 from urllib.parse import urljoin
 
 from loguru import logger
-from selectolax.parser import HTMLParser, Node
+from selectolax.lexbor import LexborHTMLParser as HTMLParser
+from selectolax.lexbor import LexborNode as Node
 
 from pricewatch.adapters import _bg_realestate as bg
 from pricewatch.adapters.base import BaseAdapter, SourceSpec

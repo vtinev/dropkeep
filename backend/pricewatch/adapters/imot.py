@@ -35,7 +35,7 @@ import re
 from collections.abc import AsyncIterator
 
 from loguru import logger
-from selectolax.parser import Node
+from selectolax.lexbor import LexborNode as Node
 
 from pricewatch.adapters import _bg_realestate as bg
 from pricewatch.adapters.base import BaseAdapter, SourceSpec
