@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/vtinev/pricewatch/compare/v0.1.1...v0.1.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* keep page header buttons on one line ([9b22a97](https://github.com/vtinev/pricewatch/commit/9b22a9756de31910370acff6c5d00a7d54a136b0))
+
 ## [0.1.1](https://github.com/vtinev/pricewatch/compare/v0.1.0...v0.1.1) (2026-12-03)
 
 
