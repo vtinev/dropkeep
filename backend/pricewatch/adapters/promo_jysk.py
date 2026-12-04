@@ -35,7 +35,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from loguru import logger
-from selectolax.parser import HTMLParser
+from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
 from pricewatch.adapters._promo import ChainAdapter
 from pricewatch.adapters.base import SourceSpec

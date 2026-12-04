@@ -15,7 +15,8 @@ from typing import Any
 from urllib.parse import urljoin, urlparse, urlunparse
 
 from price_parser import Price
-from selectolax.parser import HTMLParser, Node
+from selectolax.lexbor import LexborHTMLParser as HTMLParser
+from selectolax.lexbor import LexborNode as Node
 
 _WS = re.compile(r"\s+")
 _TRACKING_PARAMS = {

@@ -358,7 +358,7 @@ def test_bulgarian_upper_price_bound_is_not_a_minimum() -> None:
 
 
 def test_pazaruvaj_product_box_uses_comparison_url_and_displayed_eur() -> None:
-    from selectolax.parser import HTMLParser
+    from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
     markup = """
     <div id="product-list"><div id="dl-si-609024588"
@@ -390,7 +390,7 @@ def test_pazaruvaj_product_box_uses_comparison_url_and_displayed_eur() -> None:
 
 
 def test_alo_property_card_extracts_price_area_and_city() -> None:
-    from selectolax.parser import HTMLParser
+    from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
     tree = HTMLParser(
         """<div class="listtop-item" id="adrows_42"><a href="/flat-42"><h3 class="listtop-item-title">Двустаен апартамент</h3></a><div class="listtop-item-address">Чайка, Варна</div><div class="listtop-image"><img class="listtop-image-img" src="/x.jpg"></div><div class="ads-params-row"><div class="ads-param-title">Цена:</div><span class="ads-params-single">120 000 €</span></div><div class="ads-params-row"><div class="ads-param-title">Квадратура:</div><span class="ads-params-single">65 кв.м</span></div></div>"""

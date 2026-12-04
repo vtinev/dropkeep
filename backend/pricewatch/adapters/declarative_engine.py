@@ -41,7 +41,8 @@ from typing import Any
 
 import yaml
 from loguru import logger
-from selectolax.parser import HTMLParser, Node
+from selectolax.lexbor import LexborHTMLParser as HTMLParser
+from selectolax.lexbor import LexborNode as Node
 
 from pricewatch.adapters.base import BaseAdapter, SourceSpec
 from pricewatch.core.enums import Condition, FetchTier, ListingKind, SourceKind

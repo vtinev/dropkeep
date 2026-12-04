@@ -21,7 +21,7 @@ from collections.abc import AsyncIterator
 from datetime import datetime
 
 from loguru import logger
-from selectolax.parser import Node
+from selectolax.lexbor import LexborNode as Node
 
 from pricewatch.adapters import _bg_realestate as bg
 from pricewatch.adapters._dates import MONTHS, SOFIA
