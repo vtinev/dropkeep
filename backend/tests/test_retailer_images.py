@@ -71,3 +71,16 @@ async def test_jar_photo_failure_keeps_the_product(monkeypatch, status, body):
     (item,) = [item async for item in adapter.search("monitor", Filters(max_pages=1))]
     assert item.title == "Monitor" and item.price == 800
     assert item.image_url is None
+
+
+async def test_failed_first_search_page_is_an_error_not_no_results(monkeypatch) -> None:
+    from dropkeep.adapters.retailers import ArdesAdapter
+
+    adapter = ArdesAdapter()
+
+    async def fetch(url, **_kw):
+        return FetchResult(url, 0, "", FetchTier.BROWSER, error="all tiers unavailable")
+
+    monkeypatch.setattr(adapter, "fetch", fetch)
+    with pytest.raises(RuntimeError, match=r"ardes: search failed .*all tiers unavailable"):
+        [item async for item in adapter.search("ssd", Filters(limit=5))]

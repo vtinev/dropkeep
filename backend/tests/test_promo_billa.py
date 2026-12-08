@@ -107,3 +107,36 @@ async def test_adapter_wiring() -> None:
     assert [b.external_id for b in brochures] == ["3427884"]
     assert not adapter.degraded
     assert len(calls) <= 6
+
+
+async def test_empty_weekly_tab_with_a_seasonal_catalogue_is_not_degraded() -> None:
+    """BILLA can leave the weekly tab empty while a seasonal catalogue carries the offers."""
+    adapter = BillaPromoAdapter()
+    empty_root = (
+        SSB.split('<div class="productSection', 1)[0] + '<div class="productSection"></div>'
+    )
+    seasonal = "https://ssbbilla.site/catalog/pre-xmas-catalogue"
+    _stub(
+        adapter,
+        {
+            "https://ssbbilla.site/catalog/pre-xmas-catalogue": SSB,
+            "https://ssbbilla.site/catalog/predstoyashta": "<html><body>empty</body></html>",
+            "https://ssbbilla.site/": empty_root.replace(
+                '<div class="buttons">', f'<div class="buttons"><a href="{seasonal}">Коледа</a>'
+            ),
+        },
+        [],
+    )
+    promos = [i async for i in adapter.promotions()]
+    assert promos
+    assert not adapter.degraded
+
+
+async def test_no_offers_in_any_catalogue_is_degraded() -> None:
+    adapter = BillaPromoAdapter()
+    empty_root = (
+        SSB.split('<div class="productSection', 1)[0] + '<div class="productSection"></div>'
+    )
+    _stub(adapter, {"https://ssbbilla.site/": empty_root}, [])
+    assert [i async for i in adapter.promotions()] == []
+    assert adapter.degraded
