@@ -49,6 +49,7 @@ export type SearchResult = {
   last_seen_at?: string | null
   shipping_eur?: number | null
   source_attention?: boolean
+  in_stock?: boolean
 }
 
 export type Deal = {

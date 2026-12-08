@@ -530,6 +530,7 @@ def _to_result(item: RawItem, source: Source, query: str = "") -> SearchResult:
         last_seen_at=utcnow(),
         shipping_eur=float(shipping_eur) if shipping_eur is not None else None,
         source_attention=source.needs_attention,
+        in_stock=item.in_stock,
     )
 
 

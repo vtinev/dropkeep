@@ -352,13 +352,13 @@ export function streamSearch(
 
 export function streamPropertyCollection(
   criteria: Record<string, unknown>,
-  sourceId: number | undefined,
+  sourceIds: number[],
   onEvent: (event: PropertyCollectionEvent) => void,
 ): () => void {
   return streamSse(
     `/listings/collect/stream${qs({
       criteria: JSON.stringify(criteria),
-      source_id: sourceId,
+      source_ids: sourceIds,
     })}`,
     (type, data) => {
       if (type === 'failed') {
