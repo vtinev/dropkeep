@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.0](https://github.com/vtinev/dropkeep/compare/v0.3.0...v0.4.0) (2026-12-08)
+
+
+### ⚠ BREAKING CHANGES
+
+* Dropkeep is now licensed under AGPL-3.0-only. Releases up to and including 0.3.0 remain available under the MIT License.
+
+### Miscellaneous Chores
+
+* relicense Dropkeep under AGPL-3.0 ([d1c79fa](https://github.com/vtinev/dropkeep/commit/d1c79fa3d06a67d02d0dae0960e130529e727253))
+
 ## [0.3.0](https://github.com/vtinev/dropkeep/compare/v0.2.0...v0.3.0) (2026-12-08)
 
 
