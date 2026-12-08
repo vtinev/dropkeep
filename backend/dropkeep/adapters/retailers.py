@@ -7,6 +7,7 @@ a fallback. Detail pages always use JSON-LD/OpenGraph through the same path.
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import AsyncIterator
 from typing import ClassVar
@@ -178,6 +179,43 @@ class TechnomarketAdapter(_RetailerAdapter):
     search_template = "https://www.technomarket.bg/search?query={query}&page={page}"
 
 
+_OZONE_APP = re.compile(r'"applicationId":"(\w+)"')
+_OZONE_INDEX = re.compile(r'"indexName":"(\w+)"')
+_OZONE_KEY = re.compile(r'"infiniteScrollEnabled":\w+,"apiKey":"([^"]+)"|"apiKey":"([^"]+)"')
+
+
+def ozone_search_config(html: str) -> tuple[str, str, str] | None:
+    """Application id, products index and search-only key from an Ozone page.
+
+    Ozone's storefront draws its search results in the browser from an Algolia
+    index. Every page carries the public, search-only settings its own script uses.
+    """
+    app, index, key = _OZONE_APP.search(html), _OZONE_INDEX.search(html), _OZONE_KEY.search(html)
+    if not (app and index and key):
+        return None
+    return app.group(1), f"{index.group(1)}_products", key.group(1) or key.group(2)
+
+
+def ozone_item(hit: dict) -> RawItem | None:
+    url, title = hit.get("url"), hit.get("name")
+    if not url or not title:
+        return None
+    eur = (hit.get("price") or {}).get("EUR") or {}
+    price = eur.get("default")
+    image = hit.get("image_url") or hit.get("thumbnail_url")
+    return RawItem(
+        external_id=str(hit.get("sku") or hit.get("objectID") or P.id_from_url(url)),
+        url=P.canonical_url(url),
+        title=str(title),
+        price=float(price) if isinstance(price, int | float) else None,
+        currency="EUR",
+        image_url=f"https:{image}" if image and image.startswith("//") else image,
+        brand=hit.get("oz_common_brand") or None,
+        condition=Condition.NEW,
+        in_stock=not hit.get("oz_out_of_stock"),
+    )
+
+
 class OzoneAdapter(_RetailerAdapter):
     spec = SourceSpec(
         country="BG",
@@ -185,11 +223,54 @@ class OzoneAdapter(_RetailerAdapter):
         name="Ozone.bg",
         kind=SourceKind.RETAILER,
         base_url="https://www.ozone.bg",
-        default_tier=FetchTier.BROWSER,
+        default_tier=FetchTier.HTTP,
         schedule_minutes=180,
-        notes="Client-rendered storefront; browser search with JSON-LD detail parsing.",
+        notes=(
+            "Search through the public Algolia index the storefront itself queries; "
+            "JSON-LD detail parsing. Two requests per search."
+        ),
     )
-    search_template = "https://www.ozone.bg/instantsearchplus/result/?q={query}&page={page}"
+    search_template = "https://www.ozone.bg/catalogsearch/result/?q={query}&page={page}"
+
+    async def search(self, query: str, filters: Filters) -> AsyncIterator[RawItem]:
+        page = await self.fetch(self._url(query, 1))
+        if not page.ok:
+            what = "blocked by the site's anti-bot check" if page.blocked else "search failed"
+            raise RuntimeError(f"ozone: {what} (HTTP {page.status}: {page.error})")
+        config = ozone_search_config(page.text)
+        if config is None:
+            self.degraded = True
+            return
+        app, index, key = config
+        result = await self.fetch(
+            f"https://{app}-dsn.algolia.net/1/indexes/{index}/query",
+            tier=FetchTier.FEED,
+            method="POST",
+            json_body={"query": query, "hitsPerPage": max(1, min(filters.limit, 100))},
+            headers={
+                "X-Algolia-Application-Id": app,
+                "X-Algolia-API-Key": key,
+                "Referer": f"{self.spec.base_url}/",
+            },
+            use_cache=False,
+            escalate=False,
+        )
+        if not result.ok:
+            raise RuntimeError(f"ozone: search index failed (HTTP {result.status}: {result.error})")
+        try:
+            hits = json.loads(result.text).get("hits") or []
+        except ValueError:
+            self.degraded = True
+            return
+        yielded = 0
+        for hit in hits:
+            item = ozone_item(hit)
+            if item is None:
+                continue
+            yield item
+            yielded += 1
+            if yielded >= filters.limit:
+                return
 
 
 class ArdesAdapter(_RetailerAdapter):
