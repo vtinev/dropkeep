@@ -257,8 +257,9 @@ class EbayAdapter(BaseAdapter):
         url = f"{self.spec.base_url}/sch/i.html?_nkw={quote(query)}"
         result = await self.fetch(url)
         if not result.ok:
-            logger.info("ebay: search fetch failed for {!r} (status={})", query, result.status)
-            return
+            # A failed fetch is an error, not a search with no results.
+            what = "blocked by the site's anti-bot check" if result.blocked else "search failed"
+            raise RuntimeError(f"ebay: {what} (HTTP {result.status}: {result.error})")
 
         tree = P.parse_html(result.text)
         cards = tree.css("li.s-card")
