@@ -23,10 +23,10 @@ export function MaintenanceSettings() {
     onError: (error) => toast(error.message, 'error'),
   })
   return (
-    <section className="surface p-5">
-      <h2 className="mb-1 flex items-center gap-2 font-semibold">
+    <section className="p-5">
+      <h3 className="mb-1 flex items-center gap-2 text-base font-medium">
         <Database size={17} /> Maintenance
-      </h2>
+      </h3>
       <p className="mb-4 text-sm muted">
         Create a consistent backup, refresh AI matching data, or run cleanup now.
       </p>

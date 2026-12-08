@@ -40,10 +40,10 @@ export function NotificationSettings({ form, update }: SettingsFormProps) {
     }
   }, [])
   return (
-    <section className="surface p-5">
-      <h2 className="mb-1 flex items-center gap-2 font-semibold">
+    <section className="p-5">
+      <h3 className="mb-1 flex items-center gap-2 text-base font-medium">
         <BellRing size={17} /> Notifications & app
-      </h2>
+      </h3>
       <p className="mb-4 text-sm muted">
         Install Dropkeep and receive native alerts for new watch events while the app is connected.
       </p>

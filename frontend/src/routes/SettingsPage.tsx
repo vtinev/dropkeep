@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PageHeader } from '@/components/Layout'
 import { Button, ErrorNote, Skeleton, useToast } from '@/components/ui'
@@ -93,13 +93,19 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" description="Authentication, alerts, and local intelligence." />
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
-        {!usesProxyAuth && <ApiAccessSettings apiToken={apiToken} setApiToken={setApiToken} />}
-        <TelegramSettings />
-        <LlmSettings form={form} update={update} />
-        <NotificationSettings form={form} update={update} />
-        <MaintenanceSettings />
-        <TransferSettings />
+      <div className="space-y-6">
+        <SettingsGroup title="Alerts and access">
+          <TelegramSettings />
+          <NotificationSettings form={form} update={update} />
+          {!usesProxyAuth && <ApiAccessSettings apiToken={apiToken} setApiToken={setApiToken} />}
+        </SettingsGroup>
+        <SettingsGroup title="Local AI">
+          <LlmSettings form={form} update={update} />
+        </SettingsGroup>
+        <SettingsGroup title="Your data">
+          <MaintenanceSettings />
+          <TransferSettings />
+        </SettingsGroup>
       </div>
       <div className="mt-5 flex flex-wrap justify-end gap-2">
         <Button onClick={() => navigate('/setup')}>Run setup again</Button>
@@ -108,5 +114,14 @@ export function SettingsPage() {
         </Button>
       </div>
     </>
+  )
+}
+
+function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title}>
+      <h2 className="mb-2 text-sm font-medium muted">{title}</h2>
+      <div className="surface divide-y divide-[var(--border)]">{children}</div>
+    </section>
   )
 }

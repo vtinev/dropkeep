@@ -32,11 +32,11 @@ export function TelegramSettings() {
     onError: (error) => toast(error.message, 'error'),
   })
   return (
-    <section className="surface p-5">
+    <section className="p-5">
       <div className="mb-1 flex items-center justify-between">
-        <h2 className="flex items-center gap-2 font-semibold">
+        <h3 className="flex items-center gap-2 text-base font-medium">
           <Bot size={17} /> Telegram
-        </h2>
+        </h3>
         <Badge tone={telegram.data?.paired ? 'down' : telegram.data?.configured ? 'warn' : 'neutral'}>
           {telegram.data?.paired ? 'paired' : telegram.data?.configured ? 'token saved' : 'not configured'}
         </Badge>

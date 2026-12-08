@@ -11,8 +11,8 @@ export function TransferSettings() {
   const [transferBusy, setTransferBusy] = useState(false)
   const [transferError, setTransferError] = useState('')
   return (
-    <section className="surface p-5 xl:col-span-2">
-      <h2 className="font-semibold">Move watches & preferences</h2>
+    <section className="p-5">
+      <h3 className="text-base font-medium">Move watches & preferences</h3>
       <p className="mt-1 text-sm muted">
         Export a JSON configuration or add watches from another installation. Credentials and price history
         stay out of the export. Product links refresh on their next scheduled check.

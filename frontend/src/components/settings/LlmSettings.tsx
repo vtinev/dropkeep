@@ -8,11 +8,11 @@ import type { SettingsFormProps } from './settingsForm'
 export function LlmSettings({ form, update }: SettingsFormProps) {
   const llm = useQuery({ queryKey: ['llm'], queryFn: api.llmStatus })
   return (
-    <section className="surface p-5 xl:col-span-2">
+    <section className="p-5">
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="flex items-center gap-2 font-semibold">
+        <h3 className="flex items-center gap-2 text-base font-medium">
           <Cpu size={17} /> Local LLM
-        </h2>
+        </h3>
         <Badge tone={llm.data?.available ? 'down' : 'warn'}>
           {llm.data?.available ? `${llm.data.provider} online` : 'fallback mode'}
         </Badge>
