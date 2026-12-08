@@ -1,85 +1,128 @@
+/* Hallmark · v2.0.0 · theme: console (dealt 2/3, seed self-hosted-price-tracker-app-d101·034487aa·2026-12-08·r0) · console: graphite (dark), paper (light) · shape: app screen · genre: modern-minimal · redesign: full · scope: app · signature: the price ledger, old price struck beside the new one in the measured face */
+/* critique: a stock blue-and-Inter dashboard where every screen weighed the same; now a graphite and paper instrument, amber for what you act on, cool blue for what was measured, mono for every price */
+/* answered: brand logo kept as found (violet mark); fonts bundled locally, no Cyrillic in either face, Cyrillic falls back to the system sans */
 @import 'tailwindcss';
 
 /*
-  Design system.
+  Design system: Console.
 
-  One accent colour, a neutral ramp, and almost no shadow. Hierarchy comes from
-  spacing and weight rather than boxes and colour, which is what keeps a
-  data-dense app calm.
+  A graphite (dark) or paper (light) ground in three steps, hairline panels and no
+  shadow. Amber marks what you act on (the primary action, the current page and
+  selection); cool blue marks what was measured (charts, readings). Green and red
+  are for price direction and status only. Prices, counts and times use the mono
+  face so figures line up.
 */
 
 @theme {
-  --font-sans:
-    'Inter var', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
-    Arial, sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
+  --font-sans: 'Host Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
-  --radius-card: 0.75rem;
-  --radius-control: 0.5rem;
+  --radius-card: 10px;
+  --radius-control: 6px;
 
-  --color-accent-50: oklch(0.97 0.02 250);
-  --color-accent-100: oklch(0.94 0.04 250);
-  --color-accent-200: oklch(0.88 0.07 250);
-  --color-accent-400: oklch(0.7 0.15 255);
-  --color-accent-500: oklch(0.62 0.18 258);
-  --color-accent-600: oklch(0.55 0.19 260);
-  --color-accent-700: oklch(0.47 0.17 261);
+  --color-accent-50: var(--accent-soft);
+  --color-accent-100: var(--accent-soft);
+  --color-accent-200: var(--accent-soft);
+  --color-accent-400: var(--accent);
+  --color-accent-500: var(--accent);
+  --color-accent-600: var(--accent);
+  --color-accent-700: var(--accent-fill);
 
-  --color-up: oklch(0.6 0.16 25);
-  --color-down: oklch(0.62 0.14 155);
+  --color-up: var(--bad);
+  --color-down: var(--ok);
 }
 
+/* Paper: the light colourway. */
 :root {
-  --bg: oklch(0.99 0.002 250);
-  --bg-subtle: oklch(0.975 0.003 250);
-  --surface: oklch(1 0 0);
-  --surface-hover: oklch(0.985 0.003 250);
-  --border: oklch(0.92 0.004 250);
-  --border-strong: oklch(0.86 0.006 250);
-  --text: oklch(0.22 0.01 260);
-  --text-muted: oklch(0.55 0.012 260);
-  --text-faint: oklch(0.68 0.01 260);
-  --accent: var(--color-accent-600);
-  --accent-soft: var(--color-accent-50);
-  --shadow-card: 0 1px 2px oklch(0.2 0.02 260 / 0.04);
-  --shadow-pop: 0 8px 30px oklch(0.2 0.02 260 / 0.12);
+  --bg: oklch(0.975 0.006 85);
+  --bg-subtle: oklch(0.955 0.007 85);
+  --surface: oklch(0.993 0.003 85);
+  --surface-hover: oklch(0.965 0.006 85);
+  --code: oklch(0.945 0.008 85);
+  --border: oklch(0.89 0.008 75);
+  --border-strong: oklch(0.8 0.01 75);
+  --text: oklch(0.19 0.01 60);
+  --text-muted: oklch(0.43 0.012 60);
+  --text-faint: oklch(0.55 0.012 60);
+  --accent: oklch(0.52 0.13 68);
+  --accent-fill: oklch(0.8 0.15 80);
+  --accent-ink: oklch(0.18 0.04 75);
+  --accent-soft: oklch(0.93 0.05 85);
+  --cool: oklch(0.52 0.14 250);
+  --cool-soft: oklch(0.94 0.03 250);
+  --ok: oklch(0.5 0.13 150);
+  --ok-soft: oklch(0.94 0.04 150);
+  --bad: oklch(0.53 0.18 25);
+  --bad-soft: oklch(0.95 0.03 25);
+  --warn: oklch(0.52 0.13 68);
+  --warn-soft: oklch(0.93 0.05 85);
+  --backdrop: oklch(0.19 0.01 60 / 0.35);
+  --shadow-card: none;
+  --shadow-pop: 0 12px 32px oklch(0.19 0.01 60 / 0.14);
+  --shadow-marker: 0 1px 4px oklch(0 0 0 / 0.3);
   color-scheme: light;
 }
 
-/* System-preference dark, only when the user has not chosen a theme. */
+/* Graphite: the dark colourway, from the system preference unless a theme was chosen. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: oklch(0.17 0.008 265);
-    --bg-subtle: oklch(0.2 0.009 265);
-    --surface: oklch(0.21 0.009 265);
-    --surface-hover: oklch(0.245 0.011 265);
-    --border: oklch(0.29 0.011 265);
-    --border-strong: oklch(0.36 0.013 265);
-    --text: oklch(0.95 0.005 265);
-    --text-muted: oklch(0.72 0.012 265);
-    --text-faint: oklch(0.56 0.012 265);
-    --accent: var(--color-accent-400);
-    --accent-soft: oklch(0.28 0.05 258);
-    --shadow-card: 0 1px 2px oklch(0 0 0 / 0.3);
-    --shadow-pop: 0 8px 30px oklch(0 0 0 / 0.45);
+    --bg: oklch(0.17 0.008 250);
+    --bg-subtle: oklch(0.155 0.007 250);
+    --surface: oklch(0.21 0.009 250);
+    --surface-hover: oklch(0.245 0.01 250);
+    --code: oklch(0.135 0.007 250);
+    --border: oklch(0.31 0.01 250);
+    --border-strong: oklch(0.42 0.012 250);
+    --text: oklch(0.95 0.005 250);
+    --text-muted: oklch(0.75 0.01 250);
+    --text-faint: oklch(0.62 0.01 250);
+    --accent: oklch(0.82 0.15 80);
+    --accent-fill: oklch(0.82 0.15 80);
+    --accent-ink: oklch(0.18 0.04 75);
+    --accent-soft: oklch(0.29 0.05 80);
+    --cool: oklch(0.77 0.12 245);
+    --cool-soft: oklch(0.29 0.05 245);
+    --ok: oklch(0.76 0.15 150);
+    --ok-soft: oklch(0.245 0.03 150);
+    --bad: oklch(0.7 0.17 25);
+    --bad-soft: oklch(0.245 0.035 25);
+    --warn: oklch(0.82 0.15 80);
+    --warn-soft: oklch(0.29 0.05 80);
+    --backdrop: oklch(0 0 0 / 0.5);
+    --shadow-card: none;
+    --shadow-pop: 0 12px 32px oklch(0 0 0 / 0.5);
+    --shadow-marker: 0 1px 4px oklch(0 0 0 / 0.5);
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
-  --bg: oklch(0.17 0.008 265);
-  --bg-subtle: oklch(0.2 0.009 265);
-  --surface: oklch(0.21 0.009 265);
-  --surface-hover: oklch(0.245 0.011 265);
-  --border: oklch(0.29 0.011 265);
-  --border-strong: oklch(0.36 0.013 265);
-  --text: oklch(0.95 0.005 265);
-  --text-muted: oklch(0.72 0.012 265);
-  --text-faint: oklch(0.56 0.012 265);
-  --accent: var(--color-accent-400);
-  --accent-soft: oklch(0.28 0.05 258);
-  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.3);
-  --shadow-pop: 0 8px 30px oklch(0 0 0 / 0.45);
+  --bg: oklch(0.17 0.008 250);
+  --bg-subtle: oklch(0.155 0.007 250);
+  --surface: oklch(0.21 0.009 250);
+  --surface-hover: oklch(0.245 0.01 250);
+  --code: oklch(0.135 0.007 250);
+  --border: oklch(0.31 0.01 250);
+  --border-strong: oklch(0.42 0.012 250);
+  --text: oklch(0.95 0.005 250);
+  --text-muted: oklch(0.75 0.01 250);
+  --text-faint: oklch(0.62 0.01 250);
+  --accent: oklch(0.82 0.15 80);
+  --accent-fill: oklch(0.82 0.15 80);
+  --accent-ink: oklch(0.18 0.04 75);
+  --accent-soft: oklch(0.29 0.05 80);
+  --cool: oklch(0.77 0.12 245);
+  --cool-soft: oklch(0.29 0.05 245);
+  --ok: oklch(0.76 0.15 150);
+  --ok-soft: oklch(0.245 0.03 150);
+  --bad: oklch(0.7 0.17 25);
+  --bad-soft: oklch(0.245 0.035 25);
+  --warn: oklch(0.82 0.15 80);
+  --warn-soft: oklch(0.29 0.05 80);
+  --backdrop: oklch(0 0 0 / 0.5);
+  --shadow-card: none;
+  --shadow-pop: 0 12px 32px oklch(0 0 0 / 0.5);
+  --shadow-marker: 0 1px 4px oklch(0 0 0 / 0.5);
   color-scheme: dark;
 }
 
@@ -90,21 +133,30 @@
 
   html {
     -webkit-text-size-adjust: 100%;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
   }
 
   body {
     background: var(--bg);
     color: var(--text);
     font-family: var(--font-sans);
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'tnum';
     -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
     text-rendering: optimizeLegibility;
     margin: 0;
     min-height: 100dvh;
   }
 
   ::selection {
-    background: var(--accent-soft);
+    background: color-mix(in oklab, var(--accent-fill) 30%, transparent);
   }
 
   :focus-visible {
@@ -148,8 +200,34 @@
     color: var(--text-faint);
   }
 
+  /* What was measured: prices, counts, percentages, times. */
   .tnum {
-    font-variant-numeric: tabular-nums;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums slashed-zero;
+    letter-spacing: -0.01em;
+  }
+
+  /* A price the current one replaced. */
+  .was {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums slashed-zero;
+    color: var(--text-faint);
+    text-decoration: line-through;
+    text-decoration-color: color-mix(in oklab, var(--bad) 70%, transparent);
+  }
+
+  /* Panels that sit together: one surface divided by hairlines. */
+  .panels {
+    display: grid;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+  }
+  .panels > * {
+    background: var(--surface);
+    color: var(--text);
   }
 
   .skeleton {
@@ -264,9 +342,10 @@
   transform: translate(-50%, -50%);
   cursor: pointer;
   white-space: nowrap;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+  box-shadow: var(--shadow-marker);
   transition: transform 120ms ease;
 }
 .pw-cluster {
@@ -275,9 +354,9 @@
   width: 30px;
   height: 30px;
   border-radius: 999px;
-  border: 2px solid #fff;
-  background: #123f7a;
-  color: #fff;
+  border: 2px solid var(--surface);
+  background: var(--cool);
+  color: var(--bg);
   font-size: 12px;
 }
 .pw-cluster-md {
@@ -291,16 +370,16 @@
   font-size: 13px;
 }
 .pw-cluster-city {
-  background: #6b7280;
+  background: var(--text-faint);
   border-style: dashed;
 }
 .pw-price {
-  padding: 3px 7px;
+  padding: 4px 8px;
   border-radius: 6px;
-  background: #fff;
-  color: #1e2a4a;
+  background: var(--surface);
+  color: var(--text);
   font-size: 12.5px;
-  border: 1px solid rgb(0 0 0 / 0.12);
+  border: 1px solid var(--border-strong);
 }
 .pw-cluster:hover,
 .pw-price:hover {

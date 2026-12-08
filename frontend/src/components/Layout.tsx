@@ -26,17 +26,33 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { usePageAvailability } from '@/components/StoreKindGate'
 
-const NAV = [
-  { to: '/', label: 'Search', icon: Search },
-  { to: '/watches', label: 'Watches', icon: Bell },
-  { to: '/notifications', label: 'Alert inbox', icon: Inbox },
-  { to: '/property', label: 'Property', icon: Building2 },
-  { to: '/analytics', label: 'Analytics', icon: LineChart },
-  { to: '/promotions', label: 'Promotions', icon: Tag },
-  { to: '/lists', label: 'Shopping lists', icon: ShoppingCart },
-  { to: '/deals', label: 'Deals', icon: Flame },
-  { to: '/sources', label: 'Sources', icon: Radio },
-  { to: '/settings', label: 'Settings', icon: Settings },
+// Grouped by what you are doing: finding prices, following them, or setting up.
+const NAV_GROUPS = [
+  {
+    label: 'Find',
+    items: [
+      { to: '/', label: 'Search', icon: Search },
+      { to: '/deals', label: 'Deals', icon: Flame },
+      { to: '/promotions', label: 'Promotions', icon: Tag },
+      { to: '/property', label: 'Property', icon: Building2 },
+    ],
+  },
+  {
+    label: 'Track',
+    items: [
+      { to: '/watches', label: 'Watches', icon: Bell },
+      { to: '/notifications', label: 'Alert inbox', icon: Inbox },
+      { to: '/lists', label: 'Shopping lists', icon: ShoppingCart },
+      { to: '/analytics', label: 'Analytics', icon: LineChart },
+    ],
+  },
+  {
+    label: 'Setup',
+    items: [
+      { to: '/sources', label: 'Sources', icon: Radio },
+      { to: '/settings', label: 'Settings', icon: Settings },
+    ],
+  },
 ]
 
 function useTheme() {
@@ -101,7 +117,7 @@ export function Layout({ children }: { children: ReactNode }) {
       >
         <div className="flex h-14 items-center gap-2 px-5">
           <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="h-7 w-7" />
-          <span className="font-semibold tracking-tight">Dropkeep</span>
+          <span className="font-medium tracking-tight">Dropkeep</span>
           <Button
             variant="ghost"
             size="icon"
@@ -118,7 +134,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            className="flex w-full items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-left text-[13px] muted transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
+            className="flex w-full items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--code)] px-3 py-1.5 text-left text-[13px] muted transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
           >
             <Search size={14} />
             <span className="flex-1">Jump to…</span>
@@ -128,35 +144,48 @@ export function Layout({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        <nav aria-label="Main navigation" className="min-h-0 flex-1 overflow-y-auto space-y-0.5 px-3 py-2">
-          {NAV.filter((item) => isAvailable(item.to)).map((item) => {
-            const Icon = item.icon
-            const active = isActive(item.to)
+        <nav aria-label="Main navigation" className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-3">
+          {NAV_GROUPS.map((group) => {
+            const items = group.items.filter((item) => isAvailable(item.to))
+            if (!items.length) return null
             return (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => {
-                  if (!menuOpen) return
-                  setMenuOpen(false)
-                  main.current?.focus()
-                }}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'flex items-center gap-2.5 rounded-[var(--radius-control)] px-3 py-2 text-sm transition-colors',
-                  active
-                    ? 'bg-[var(--surface)] font-medium shadow-[var(--shadow-card)]'
-                    : 'muted hover:bg-[var(--surface-hover)] hover:text-[var(--text)]',
-                )}
-              >
-                <Icon size={16} className={active ? 'text-[var(--accent)]' : ''} />
-                {item.label}
-                {item.to === '/sources' && !!overview?.sources_attention && (
-                  <Badge tone="warn" className="ml-auto">
-                    {overview.sources_attention}
-                  </Badge>
-                )}
-              </Link>
+              <div key={group.label} role="group" aria-labelledby={`nav-${group.label}`}>
+                <p id={`nav-${group.label}`} className="px-3 pb-1 text-xs font-medium faint">
+                  {group.label}
+                </p>
+                <div className="space-y-px">
+                  {items.map((item) => {
+                    const Icon = item.icon
+                    const active = isActive(item.to)
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        onClick={() => {
+                          if (!menuOpen) return
+                          setMenuOpen(false)
+                          main.current?.focus()
+                        }}
+                        aria-current={active ? 'page' : undefined}
+                        className={cn(
+                          'flex items-center gap-2.5 rounded-[var(--radius-control)] border px-3 py-1.5 text-sm transition-colors',
+                          active
+                            ? 'border-[var(--border)] bg-[var(--surface)] font-medium text-[var(--text)]'
+                            : 'border-transparent muted hover:bg-[var(--surface-hover)] hover:text-[var(--text)]',
+                        )}
+                      >
+                        <Icon size={16} className={active ? 'text-[var(--accent)]' : ''} />
+                        {item.label}
+                        {item.to === '/sources' && !!overview?.sources_attention && (
+                          <Badge tone="warn" className="ml-auto">
+                            {overview.sources_attention}
+                          </Badge>
+                        )}
+                      </Link>
+                    )
+                  })}
+                </div>
+              </div>
             )
           })}
         </nav>
@@ -189,9 +218,9 @@ export function Layout({ children }: { children: ReactNode }) {
                   onClick={() => setTheme(value)}
                   aria-label={`${value} theme`}
                   className={cn(
-                    'grid h-7 w-7 place-items-center rounded-md transition-colors',
+                    'grid h-7 w-7 place-items-center rounded-[4px] transition-colors',
                     theme === value
-                      ? 'bg-[var(--surface)] text-[var(--accent)]'
+                      ? 'bg-[var(--surface)] text-[var(--accent)] ring-1 ring-[var(--border)]'
                       : 'faint hover:text-[var(--text)]',
                   )}
                 >
@@ -203,7 +232,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      {menuOpen && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={closeMenu} />}
+      {menuOpen && <div className="fixed inset-0 z-30 bg-[var(--backdrop)] lg:hidden" onClick={closeMenu} />}
 
       {/* Mobile header */}
       <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-[var(--border)] bg-[var(--bg)]/85 px-4 backdrop-blur lg:hidden">
@@ -252,7 +281,7 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-[1.75rem] leading-tight tracking-[-0.03em]">{title}</h1>
         {description && <p className="mt-1 text-sm muted">{description}</p>}
       </div>
       {actions && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>}
