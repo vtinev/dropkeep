@@ -207,6 +207,9 @@ async def test_collection_runs_each_type_and_drops_repeats():
     class FakeAdapter:
         slug = "fake"
 
+        def missing_settings(self):
+            return []
+
         async def crawl(self, query, filters):
             calls.append(filters.property_type)
             for i in range(3):

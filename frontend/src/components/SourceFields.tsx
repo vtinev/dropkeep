@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { Input, Select } from './ui'
-import type { PackSource } from '@/lib/packs'
+import { Plus, Trash2 } from 'lucide-react'
+import { Button, Checkbox, Input, Select } from './ui'
+import type { PackSource, SettingField } from '@/lib/packs'
 
 type StoreKey = 'id' | 'name' | 'country' | 'language' | 'currency' | 'timezone' | 'base_url'
 
@@ -215,6 +216,132 @@ export function SourceFields({
           </>
         )}
       </div>
+      <DeclaredSettings source={source} update={update} />
     </div>
+  )
+}
+
+const SETTING_ID = /^[a-z][a-z0-9_]{0,39}$/
+
+/** Values the person installing this store must supply, and the headers that use them. */
+function DeclaredSettings({ source, update }: { source: PackSource; update: (source: PackSource) => void }) {
+  if (source.adapter.type === 'builtin') return null
+  const adapter = source.adapter
+  const settings = source.settings ?? []
+  const headers = Object.entries(adapter.search.headers ?? {})
+  const setSettings = (next: SettingField[]) => update({ ...source, settings: next })
+  const patch = (index: number, fields: Partial<SettingField>) =>
+    setSettings(settings.map((field, i) => (i === index ? { ...field, ...fields } : field)))
+  const setHeaders = (next: [string, string][]) =>
+    update({
+      ...source,
+      adapter: { ...adapter, search: { ...adapter.search, headers: Object.fromEntries(next) } },
+    })
+  return (
+    <details className="rounded-lg border border-[var(--border)] p-3" open={settings.length > 0}>
+      <summary className="cursor-pointer text-sm font-medium">
+        Settings this store needs{settings.length ? ` (${settings.length})` : ''}
+      </summary>
+      <p className="mt-2 text-xs muted">
+        For an API key, a cookie or an option that whoever installs the store fills in. Values stay on their
+        Dropkeep and never go into the pack file. Use one as {'{settings.'}
+        <em>id</em>
+        {'}'} in the search address or in a request header.
+      </p>
+      <div className="mt-3 space-y-2">
+        {settings.map((field, index) => (
+          <div
+            key={index}
+            className="grid items-end gap-2 sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)_minmax(0,7rem)_auto_auto]"
+          >
+            <label className="space-y-1 text-xs muted">
+              ID
+              <Input
+                value={field.id}
+                aria-invalid={!!field.id && !SETTING_ID.test(field.id)}
+                placeholder="api_key"
+                onChange={(e) => patch(index, { id: e.target.value })}
+              />
+            </label>
+            <label className="space-y-1 text-xs muted">
+              Label
+              <Input
+                value={field.label}
+                placeholder="API key"
+                onChange={(e) => patch(index, { label: e.target.value })}
+              />
+            </label>
+            <label className="space-y-1 text-xs muted">
+              Type
+              <Select
+                value={field.type ?? 'text'}
+                onChange={(e) => patch(index, { type: e.target.value as SettingField['type'] })}
+              >
+                <option value="text">Text</option>
+                <option value="secret">Secret</option>
+                <option value="number">Number</option>
+              </Select>
+            </label>
+            <div className="pb-2">
+              <Checkbox
+                checked={!!field.required}
+                onChange={(required) => patch(index, { required })}
+                label="Required"
+              />
+            </div>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label={`Remove setting ${field.label || field.id || index + 1}`}
+              onClick={() => setSettings(settings.filter((_, i) => i !== index))}
+            >
+              <Trash2 size={14} />
+            </Button>
+          </div>
+        ))}
+        <Button
+          size="sm"
+          type="button"
+          onClick={() => setSettings([...settings, { id: '', label: '', type: 'secret', required: true }])}
+        >
+          <Plus size={13} /> Add a setting
+        </Button>
+      </div>
+      <div className="mt-4 space-y-2 border-t border-[var(--border)] pt-3">
+        <p className="text-xs font-medium">Request headers</p>
+        <p className="text-xs muted">Sent with every request to this store, for example Authorization.</p>
+        {headers.map(([name, value], index) => (
+          <div key={index} className="grid items-end gap-2 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto]">
+            <Input
+              aria-label="Header name"
+              value={name}
+              placeholder="Authorization"
+              onChange={(e) =>
+                setHeaders(headers.map((pair, i) => (i === index ? [e.target.value, pair[1]] : pair)))
+              }
+            />
+            <Input
+              aria-label="Header value"
+              value={value}
+              placeholder="Bearer {settings.api_key}"
+              onChange={(e) =>
+                setHeaders(headers.map((pair, i) => (i === index ? [pair[0], e.target.value] : pair)))
+              }
+            />
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label={`Remove header ${name || index + 1}`}
+              onClick={() => setHeaders(headers.filter((_, i) => i !== index))}
+            >
+              <Trash2 size={14} />
+            </Button>
+          </div>
+        ))}
+        <Button size="sm" type="button" onClick={() => setHeaders([...headers, ['', '']])}>
+          <Plus size={13} /> Add a header
+        </Button>
+      </div>
+    </details>
   )
 }

@@ -1,6 +1,20 @@
 import { request } from './api'
 
 export type FieldRule = { selector: string; attr?: string; multiple?: boolean }
+/** A value a source needs from whoever installs it; stored on the instance, never in the pack. */
+export type SettingField = {
+  id: string
+  label: string
+  type?: 'text' | 'secret' | 'number' | 'choice'
+  required?: boolean
+  hint?: string
+  placeholder?: string
+  default?: string
+  options?: string[]
+}
+
+type SearchRule = { url: string; headers?: Record<string, string>; max_pages?: number; page_start?: number }
+
 export type PackSource = {
   id: string
   name: string
@@ -12,17 +26,18 @@ export type PackSource = {
   base_url: string
   allowed_hosts?: string[]
   decimal_separator?: string
+  settings?: SettingField[]
   adapter:
     | {
         type: 'html'
-        search: { url: string }
+        search: SearchRule
         item: string
         fields: Record<string, FieldRule>
         detail?: Record<string, FieldRule>
       }
     | {
         type: 'json'
-        search: { url: string }
+        search: SearchRule
         items: string
         fields: Record<string, string>
         detail?: Record<string, string>
@@ -155,7 +170,13 @@ export const packsApi = {
     request(`/source-packs/${encodeURIComponent(id)}/disable`, {
       method: 'POST',
     }),
-  test: (source: PackSource, query: string, url?: string) =>
+  test: (
+    source: PackSource,
+    query: string,
+    url?: string,
+    values: Record<string, string> = {},
+    packId?: string,
+  ) =>
     request<{
       items: {
         title: string
@@ -167,7 +188,7 @@ export const packsApi = {
       diagnostics?: PreviewDiagnostics
     }>('/source-packs/test', {
       method: 'POST',
-      body: JSON.stringify({ source, query, url: url || null }),
+      body: JSON.stringify({ source, query, url: url || null, values, pack_id: packId || null }),
     }),
   regional: () => request<Regional>('/regional'),
   saveRegional: (values: Pick<Regional, 'locale' | 'timezone' | 'currency'>) =>

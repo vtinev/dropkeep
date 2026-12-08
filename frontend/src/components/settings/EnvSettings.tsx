@@ -129,13 +129,13 @@ export function EnvSettings({
 }
 
 /** A write-only value: shows whether it is set, and offers Replace and Clear, never the value. */
-function SecretField({
+export function SecretField({
   field,
   isSet,
   pending,
   onChange,
 }: {
-  field: EnvField
+  field: { label: string; hint?: ReactNode; placeholder?: string; multiline?: boolean }
   isSet: boolean
   pending: string | undefined
   /** A new value, '' to clear, or undefined to leave it as it is. */
@@ -148,7 +148,7 @@ function SecretField({
   const inputProps = {
     'aria-label': field.label,
     value: pending ?? '',
-    placeholder: field.placeholder ?? (isSet ? 'Enter a new value' : 'Paste the value'),
+    placeholder: field.placeholder || (isSet ? 'Enter a new value' : 'Paste the value'),
     autoComplete: 'off',
     spellCheck: false,
   }

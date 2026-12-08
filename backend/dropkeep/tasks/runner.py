@@ -85,6 +85,8 @@ async def _collect(
     items: list[RawItem] = []
     seen: set[str] = set()
     error: str | None = None
+    if missing := adapter.missing_settings():
+        return items, f"Needs setup: add {', '.join(missing)} under this source on the Sources page"
     try:
         # Portals search one property type at a time; several types run in turn.
         for part in filters.per_property_type():

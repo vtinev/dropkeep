@@ -8,6 +8,7 @@ import ipaddress
 import json
 import re
 import socket
+from types import SimpleNamespace
 from urllib.parse import quote_plus, urljoin, urlsplit
 
 import httpx
@@ -62,7 +63,13 @@ async def public_addresses(host: str, port: int) -> list[str]:
     return ips
 
 
-async def fetch_public(url: str, hosts: list[str], rps: float, record: dict | None = None) -> str:
+async def fetch_public(
+    url: str,
+    hosts: list[str],
+    rps: float,
+    record: dict | None = None,
+    headers: dict[str, str] | None = None,
+) -> str:
     """Pin the validated IP for each hop, retaining Host and TLS server name.
 
     This avoids a second DNS lookup after validation (DNS rebinding). Proxies and
@@ -85,8 +92,9 @@ async def fetch_public(url: str, hosts: list[str], rps: float, record: dict | No
                     "GET",
                     target,
                     headers={
-                        "Host": parts.netloc,
                         "User-Agent": "Dropkeep/0.1 (self-hosted price tracker)",
+                        **(headers or {}),
+                        "Host": parts.netloc,
                     },
                     extensions={"sni_hostname": parts.hostname},
                 ) as response,
@@ -110,8 +118,12 @@ async def fetch_public(url: str, hosts: list[str], rps: float, record: dict | No
 
 
 class PackAdapter(BaseAdapter):
-    def __init__(self, slug: str, definition: SourceDefinition):
+    def __init__(
+        self, slug: str, definition: SourceDefinition, overrides: dict[str, str] | None = None
+    ):
         self.definition = definition
+        # Values typed for a test run, used before anything saved for the source.
+        self.overrides = {key: value for key, value in (overrides or {}).items() if value}
         self.spec = SourceSpec(
             slug=slug,
             name=definition.name,
@@ -121,6 +133,7 @@ class PackAdapter(BaseAdapter):
             default_tier=FetchTier.HTTP,
             rate_limit_rps=definition.rate_limit_rps,
             schedule_minutes=definition.schedule_minutes,
+            settings=list(definition.settings),
         )
         self.listing_kind = (
             ListingKind(definition.listing_kind)
@@ -131,9 +144,30 @@ class PackAdapter(BaseAdapter):
         self.diagnostics: dict = {"status": None, "cards_matched": 0, "empty_fields": []}
         super().__init__()
 
+    def setting(self, field_id: str) -> str:
+        return self.overrides.get(field_id) or super().setting(field_id)
+
+    def missing_settings(self) -> list[str]:
+        return [
+            field.label
+            for field in self.spec.settings
+            if field.required and not self.setting(field.id)
+        ]
+
+    def _values(self) -> SimpleNamespace:
+        return SimpleNamespace(**{field.id: self.setting(field.id) for field in self.spec.settings})
+
+    def _headers(self) -> dict[str, str]:
+        rule = self.definition.adapter.search
+        values = self._values()
+        filled = {name: template.format(settings=values) for name, template in rule.headers.items()}
+        # A header whose settings are all empty is left out rather than sent blank.
+        return {name: text for name, text in filled.items() if text.strip()}
+
     async def read(self, url: str) -> str:
+        headers = self._headers() if self.definition.adapter.type != "builtin" else {}
         return await fetch_public(
-            url, self.definition.allowed_hosts, self.spec.rate_limit_rps, self.diagnostics
+            url, self.definition.allowed_hosts, self.spec.rate_limit_rps, self.diagnostics, headers
         )
 
     def parse(self, body: str, url: str, *, detail: bool = False) -> list[RawItem]:
@@ -213,13 +247,17 @@ class PackAdapter(BaseAdapter):
             property_type=values.get("property_type"),
         )
 
+    def _quoted(self) -> SimpleNamespace:
+        values = self._values()
+        return SimpleNamespace(**{k: quote_plus(v) for k, v in vars(values).items()})
+
     async def search(self, query: str, filters: Filters):
         rule = self.definition.adapter.search
         seen = set()
         for page in range(
             rule.page_start, rule.page_start + min(rule.max_pages, filters.max_pages)
         ):
-            url = rule.url.format(query=quote_plus(query), page=page)
+            url = rule.url.format(query=quote_plus(query), page=page, settings=self._quoted())
             for item in self.parse(await self.read(url), url):
                 if item.external_id not in seen:
                     seen.add(item.external_id)

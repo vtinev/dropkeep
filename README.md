@@ -148,8 +148,7 @@ Create a `.env` file next to your `compose.yaml`. Full defaults and examples are
 | Telegram and alert links | `PW_TELEGRAM_BOT_TOKEN`, `PW_PUBLIC_URL` |
 | Local model provider | `PW_LLM_ENABLED`, `PW_LLM_PROVIDER`, `PW_OLLAMA_URL`, `PW_LM_STUDIO_URL`, `PW_LM_STUDIO_API_KEY`, `PW_LLM_MODEL`, `PW_EMBED_MODEL` |
 | Brochure processing | `PW_LLM_VISION_MODEL`, `PW_LLM_VISION_TIMEOUT_SECONDS`, `PW_BROCHURE_EXTRACT_ENABLED` |
-| Facebook session | `PW_FACEBOOK_COOKIE`, `PW_FACEBOOK_CITIES` |
-| eBay API credentials | `PW_EBAY_CLIENT_ID`, `PW_EBAY_CLIENT_SECRET` |
+| Facebook session and eBay API keys (fallbacks; set them under each source on the Sources page instead) | `PW_FACEBOOK_COOKIE`, `PW_FACEBOOK_CITIES`, `PW_EBAY_CLIENT_ID`, `PW_EBAY_CLIENT_SECRET` |
 | Regional preferences and alert times | `PW_TIMEZONE`, `PW_LOCALE`, `PW_DIGEST_HOUR`, `PW_DIGEST_MINUTE`, `PW_QUIET_HOURS_START`, `PW_QUIET_HOURS_END` |
 | Deal alerts | `PW_DEAL_ALERTS_ENABLED`, `PW_DEAL_ALERTS_SCOPE`, `PW_DEAL_MIN_DISCOUNT_PCT` |
 | Browser notifications | `PW_WEB_PUSH_ENABLED`, `PW_WEB_PUSH_SUBJECT` |

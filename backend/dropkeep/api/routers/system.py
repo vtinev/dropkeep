@@ -35,11 +35,8 @@ EDITABLE = {
     "deal_alerts_scope": lambda: settings.deal_alerts_scope,
     "deal_min_discount_pct": lambda: settings.deal_min_discount_pct,
     "public_url": lambda: settings.public_url,
-    # Connections and keys that used to need an .env edit and a restart.
-    "ebay_client_id": lambda: settings.ebay_client_id,
-    "ebay_client_secret": lambda: settings.ebay_client_secret,
-    "facebook_cookie": lambda: settings.facebook_cookie,
-    "facebook_cities": lambda: settings.facebook_cities,
+    # Connections that used to need an .env edit and a restart. Keys a single
+    # source needs live with that source (core/source_settings.py), not here.
     "lm_studio_api_key": lambda: settings.lm_studio_api_key,
     "ollama_url": lambda: settings.ollama_url,
     "llm_vision_model": lambda: settings.llm_vision_model,
@@ -54,7 +51,7 @@ EDITABLE = {
 }
 
 # Write-only: reads report only whether a value is set, never the value.
-SECRETS = {"telegram_bot_token", "ebay_client_secret", "facebook_cookie", "lm_studio_api_key"}
+SECRETS = {"telegram_bot_token", "lm_studio_api_key"}
 
 # Copied from the database onto `settings` at startup. Telegram keys are read from
 # the database when used, so they stay out.
@@ -200,11 +197,7 @@ SETTING_VALIDATORS: dict[str, Callable[[str, Any], Any]] = {
     "lm_studio_url": _service_url,
     "llm_model": _model_name,
     "embed_model": _model_name,
-    "ebay_client_id": _text(200),
-    "ebay_client_secret": _secret,
-    "facebook_cookie": _secret,
     "lm_studio_api_key": _secret,
-    "facebook_cities": _text(500),
     "ollama_url": _service_url,
     "llm_vision_model": _optional_model_name,
     "brochure_extract_enabled": _boolean,
@@ -256,13 +249,6 @@ async def update_settings(session: Session, patch: SettingsPatch) -> dict[str, A
         from dropkeep.llm.client import llm
 
         llm.reset()
-    if set(patch.values) & {"ebay_client_id", "ebay_client_secret"}:
-        # Drop a token issued for the old keys.
-        from dropkeep.adapters.base import load_adapters
-
-        ebay = load_adapters().get("ebay")
-        if ebay is not None:
-            ebay._token = None
     await session.commit()
     if set(patch.values) & {"digest_hour", "digest_minute"}:
         from dropkeep.tasks.scheduler import reschedule_runtime_jobs, scheduler

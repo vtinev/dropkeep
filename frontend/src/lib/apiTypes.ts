@@ -205,7 +205,28 @@ export type ScrapeRun = {
   notes: string | null
 }
 
+export type SourceSettingState = SettingFieldInfo & { set: boolean; value?: string }
+type SettingFieldInfo = {
+  id: string
+  label: string
+  type: 'text' | 'secret' | 'number' | 'choice'
+  required: boolean
+  hint: string
+  placeholder: string
+  default: string
+  options: string[]
+}
+export type SourceSettings = {
+  source_id: number
+  group: string
+  shared_with: string[]
+  fields: SourceSettingState[]
+  needs_setup: string[]
+}
+
 export type SourceHealth = Source & {
+  has_settings?: boolean
+  needs_setup?: string[]
   last_run: ScrapeRun | null
   run_counts: Record<string, number>
   in_cooldown: boolean

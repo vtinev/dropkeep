@@ -7,8 +7,9 @@ share all parsing code.
 
 Marketplace is login/anti-bot protected.  These sources are therefore opt-in
 and start disabled.  A user may provide the Cookie header copied from their own
-Facebook browser session with ``PW_FACEBOOK_COOKIE``.  The cookie is read from
-the environment only and is never copied into the sources table.
+Facebook browser session as the sources' ``cookie`` setting (shared by both
+Facebook sources; ``PW_FACEBOOK_COOKIE`` remains a fallback). It is stored
+write-only in the settings table and never copied into the sources table.
 """
 
 from __future__ import annotations
@@ -23,12 +24,12 @@ from loguru import logger
 
 from dropkeep.adapters import _bg_realestate as bg
 from dropkeep.adapters.base import BaseAdapter, SourceSpec
-from dropkeep.config import settings
 from dropkeep.core.enums import Condition, FetchTier, ListingKind, SourceKind
 from dropkeep.core.places import area_key
 from dropkeep.core.property_locations import matches_location, settlements
 from dropkeep.core.schemas import Filters, RawItem
 from dropkeep.core.text import transliterate
+from dropkeep.packs.schema import SettingField
 from dropkeep.scraping import parse as P
 from dropkeep.scraping.fetcher import default_headers
 
@@ -285,20 +286,38 @@ def parse_marketplace_html(html: str, *, real_estate: bool = False) -> list[RawI
     return items
 
 
+FACEBOOK_SETTINGS = [
+    SettingField(
+        id="cookie",
+        label="Facebook cookie",
+        type="secret",
+        required=True,
+        placeholder="c_user=…; xs=…",
+        hint="The Cookie header from your own logged-in browser. Logged out, Facebook shows "
+        "another country's listings. Shared by both Facebook sources.",
+    ),
+    SettingField(
+        id="cities",
+        label="Cities to search",
+        default="sofia,plovdiv,varna,burgas",
+        hint="Comma-separated Marketplace locations, used when a search names no city.",
+    ),
+]
+
+
 class _FacebookBase(BaseAdapter):
     real_estate = False
 
     def _headers(self) -> dict[str, str]:
         headers = default_headers(referer=BASE)
-        if settings.facebook_cookie:
-            headers["Cookie"] = settings.facebook_cookie
+        if cookie := self.setting("cookie"):
+            headers["Cookie"] = cookie
         return headers
 
-    @staticmethod
-    def _browser_cookies() -> list[dict[str, Any]]:
+    def _browser_cookies(self) -> list[dict[str, Any]]:
         """Translate a Cookie request header to Playwright/Camoufox cookies."""
         cookies: list[dict[str, Any]] = []
-        for part in settings.facebook_cookie.split(";"):
+        for part in self.setting("cookie").split(";"):
             name, separator, value = part.strip().partition("=")
             if separator and name:
                 cookies.append(
@@ -313,13 +332,13 @@ class _FacebookBase(BaseAdapter):
             return CITY_SLUGS[value]
         return quote(re.sub(r"[\s_]+", "-", transliterate(value)), safe="-")
 
-    @classmethod
-    def _locations(cls, filters: Filters) -> list[str]:
+    def _locations(self, filters: Filters) -> list[str]:
+        cls = type(self)
         if cls.real_estate and filters.region:
             return [cls._location_slug(filters.region)]
         if filters.city and (not cls.real_estate or area_key(filters.city) in CITY_SLUGS):
             return [cls._location_slug(filters.city)]
-        cities = [c.strip() for c in settings.facebook_cities.split(",") if c.strip()]
+        cities = [c.strip() for c in self.setting("cities").split(",") if c.strip()]
         return [cls._location_slug(c) for c in cities] or ["sofia"]
 
     def search_urls(self, query: str, filters: Filters) -> list[str]:
@@ -463,7 +482,9 @@ class FacebookMarketplaceAdapter(_FacebookBase):
         schedule_minutes=180,
         cache_ttl_seconds=1800,
         opt_in=True,
-        notes="Opt-in: set PW_FACEBOOK_COOKIE from your own session; scraping may trigger Facebook account checks.",
+        settings=FACEBOOK_SETTINGS,
+        settings_group="facebook",
+        notes="Opt-in: set the cookie from your own session; scraping may trigger Facebook account checks.",
     )
     listing_kind = ListingKind.SECONDHAND
 
@@ -481,6 +502,8 @@ class FacebookRealEstateAdapter(_FacebookBase):
         schedule_minutes=180,
         cache_ttl_seconds=1800,
         opt_in=True,
-        notes="Opt-in property source: set PW_FACEBOOK_COOKIE from your own Facebook session.",
+        settings=FACEBOOK_SETTINGS,
+        settings_group="facebook",
+        notes="Opt-in property source: set the cookie from your own Facebook session.",
     )
     listing_kind = ListingKind.REAL_ESTATE
