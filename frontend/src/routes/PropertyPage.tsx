@@ -380,7 +380,7 @@ export function PropertyPage() {
             <RotateCcw size={14} /> Reset
           </Button>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 [&>*:nth-child(-n+4)]:col-span-2 sm:[&>*:nth-child(-n+4)]:col-span-1 lg:grid-cols-4 xl:grid-cols-6">
           <PropertyLocationFields
             region={form.region}
             city={form.city}
@@ -484,14 +484,14 @@ export function PropertyPage() {
             aria-label="Maximum price per square metre"
           />
           <Select value={form.sort} onChange={(event) => set('sort', event.target.value)} aria-label="Sort">
-            <option value="newest">Newest on Dropkeep</option>
+            <option value="newest">Recently added</option>
             <option value="posted">Newest published</option>
             <option value="price_asc">Lowest price</option>
             <option value="price_desc">Highest price</option>
             <option value="ppm_asc">Lowest {currencySymbol()}/m²</option>
           </Select>
           {utilityFilters(form.propertyTypes) && (
-            <div className="flex min-h-9.5 items-center gap-4 rounded-[var(--radius-control)] border border-[var(--border)] px-3 sm:col-span-2">
+            <div className="col-span-2 flex min-h-9.5 items-center gap-4 rounded-[var(--radius-control)] border border-[var(--border)] px-3">
               <Checkbox
                 checked={form.hasWater}
                 onChange={(hasWater) => setForm((current) => ({ ...current, hasWater }))}

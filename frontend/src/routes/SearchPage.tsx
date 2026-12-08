@@ -269,17 +269,19 @@ export function SearchPage() {
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <ChoiceChips label="Type" options={KIND_OPTIONS} value={kind} onChange={setKind} />
-            <div className="grid grid-cols-[minmax(0,9rem)_minmax(0,6.5rem)_minmax(0,6.5rem)] gap-2">
-              <Select
-                value={condition}
-                onChange={(event) => setCondition(event.target.value)}
-                aria-label="Condition"
-              >
-                <option value="">Any condition</option>
-                <option value="new">New</option>
-                <option value="used">Used</option>
-                <option value="refurbished">Refurbished</option>
-              </Select>
+            <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:grid-cols-[minmax(0,9rem)_minmax(0,6.5rem)_minmax(0,6.5rem)]">
+              <div className="col-span-2 sm:col-span-1">
+                <Select
+                  value={condition}
+                  onChange={(event) => setCondition(event.target.value)}
+                  aria-label="Condition"
+                >
+                  <option value="">Any condition</option>
+                  <option value="new">New</option>
+                  <option value="used">Used</option>
+                  <option value="refurbished">Refurbished</option>
+                </Select>
+              </div>
               <Input
                 value={minPrice}
                 onChange={(event) => setMinPrice(event.target.value)}
