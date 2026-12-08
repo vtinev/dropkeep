@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, Plus, Upload } from 'lucide-react'
+import { Copy, Link2, Plus, Upload } from 'lucide-react'
 import { Badge, Button, ErrorNote, Input, Select, useToast } from './ui'
 import { packsApi } from '@/lib/packs'
 import { cn, currencyCode } from '@/lib/format'
-import type { PackPreview, PackSource, PreviewDiagnostics, SourcePack } from '@/lib/packs'
+import type { LinkResult, PackPreview, PackSource, PreviewDiagnostics, SourcePack } from '@/lib/packs'
 import { InstalledPacks } from './InstalledPacks'
 import { missingRequired, SourceFields } from './SourceFields'
 import { readableProblems } from './watchParts'
@@ -66,6 +66,11 @@ export function SourcePacks() {
   const [query, setQuery] = useState('')
   const [url, setUrl] = useState('')
   const [dragging, setDragging] = useState(false)
+  const [linkOpen, setLinkOpen] = useState(false)
+  const [link, setLink] = useState('')
+  const [repo, setRepo] = useState<Extract<LinkResult, { kind: 'repo' }> | null>(null)
+  /** The link the document in the editor came from; cleared for files and new packs. */
+  const [origin, setOrigin] = useState<string | null>(null)
   const [diagnostics, setDiagnostics] = useState<PreviewDiagnostics | null>(null)
   const [items, setItems] = useState<Awaited<ReturnType<typeof packsApi.test>>['items'] | null>(null)
   const refresh = () => {
@@ -81,6 +86,7 @@ export function SourcePacks() {
   }
   const edit = (pack: SourcePack) => {
     change(JSON.stringify(pack, null, 2))
+    setOrigin(null)
     setSourceIndex(0)
     setConflicts('keep')
     setActivate(false)
@@ -100,6 +106,21 @@ export function SourcePacks() {
     void action(async () => {
       if (file.size > 1_000_000) throw new Error('Choose a file smaller than 1 MB')
       change(await file.text())
+      setOrigin(null)
+      setSourceIndex(0)
+    })
+  const openLink = (target: string) =>
+    void action(async () => {
+      const result = await packsApi.fromLink(target)
+      if (result.kind === 'repo') {
+        setRepo(result)
+        return
+      }
+      change(result.document)
+      setOrigin(result.url)
+      setRepo(null)
+      setLinkOpen(false)
+      setLink('')
       setSourceIndex(0)
     })
   let draft: SourcePack | null = null
@@ -201,6 +222,15 @@ export function SourcePacks() {
           <Button onClick={() => edit(newPack())}>
             <Plus size={14} /> Add a source
           </Button>
+          <Button
+            aria-expanded={linkOpen}
+            onClick={() => {
+              setLinkOpen(!linkOpen)
+              setRepo(null)
+            }}
+          >
+            <Link2 size={14} /> Add from link
+          </Button>
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-[var(--accent)]">
             <Upload size={14} /> Import file
             <input
@@ -217,6 +247,52 @@ export function SourcePacks() {
           </label>
         </div>
       </div>
+      {linkOpen && (
+        <form
+          className="space-y-3 rounded-lg border border-[var(--border)] p-3"
+          aria-label="Add a pack from a link"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (link.trim()) openLink(link.trim())
+          }}
+        >
+          <label className="block text-sm">
+            Pack file or GitHub repository
+            <Input
+              className="mt-1"
+              type="url"
+              required
+              value={link}
+              placeholder="https://github.com/owner/repo"
+              onChange={(event) => {
+                setLink(event.target.value)
+                setRepo(null)
+              }}
+            />
+          </label>
+          <p className="text-xs faint">
+            Packs added from a link can be refreshed later, and Dropkeep checks them for updates once a day.
+          </p>
+          <Button type="submit" variant="primary" loading={busy && !repo}>
+            Fetch pack
+          </Button>
+          {repo && (
+            <div className="space-y-2" aria-label={`Packs in ${repo.repo}`}>
+              <p className="text-sm font-medium">Packs in {repo.repo}</p>
+              <ul className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)]">
+                {repo.packs.map((entry) => (
+                  <li key={entry.url} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                    <span className="truncate">{entry.name}</span>
+                    <Button type="button" size="sm" disabled={busy} onClick={() => openLink(entry.url)}>
+                      Review
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </form>
+      )}
       {(bundled.error || install.error) && <ErrorNote error={bundled.error || install.error} />}
       <div className="grid gap-3 md:grid-cols-2">
         {bundled.data?.map((pack) => {
@@ -431,10 +507,14 @@ export function SourcePacks() {
                       },
                       conflicts,
                       activate,
+                      origin
+                        ? { url: origin, known: preview.pack.sources.map((value) => value.id) }
+                        : undefined,
                     )
                     refresh()
                     setDocument(null)
                     setPreview(null)
+                    setOrigin(null)
                     toast('Source pack installed')
                   })
                 }

@@ -94,6 +94,17 @@ async def _housekeeping_job() -> None:
     await _guard("housekeeping", housekeeping)
 
 
+async def _pack_updates_job() -> None:
+    """Note which packs added from a link have changes. Applying them is up to the user."""
+    from dropkeep.packs.service import check_for_updates
+
+    async def work():
+        async with session_scope() as session:
+            await check_for_updates(session)
+
+    await _guard("pack updates", work)
+
+
 async def _brochure_extract_job() -> None:
     from dropkeep.promos.brochure_extract import extract_pending
 
@@ -236,6 +247,13 @@ def install_core_jobs() -> None:
         CronTrigger(hour=3, minute=0, timezone=settings.timezone),
         id="housekeeping",
         name="nightly housekeeping",
+        replace_existing=True,
+    )
+    scheduler.add_job(
+        _pack_updates_job,
+        CronTrigger(hour=4, minute=30, timezone=settings.timezone),
+        id="pack_updates",
+        name="check linked source packs for updates",
         replace_existing=True,
     )
     # Reads products out of new brochure PDFs with the vision model. Runs apart

@@ -235,3 +235,110 @@ async def adopt_existing_sources(session: AsyncSession) -> None:
             await set_setting(session, key, value)
             setattr(settings, key, value)
     await set_setting(session, "source_packs_migrated", True)
+
+
+# -- packs added from a link ---------------------------------------------------
+
+
+def record_origin(row: InstalledPack, url: str, known: list[str]) -> None:
+    """Remember the link and which stores it offered, so refresh can tell new ones apart."""
+    row.origin = {"url": url, "known": sorted(set(known)), "dropped": [], "update": None}
+
+
+async def plan_refresh(session: AsyncSession, pack_id: str, remote: SourcePack) -> dict:
+    """What applying the pack fetched from the link would change. Changes nothing."""
+    row = await session.get(InstalledPack, pack_id)
+    if row is None or not (row.origin or {}).get("url"):
+        raise ValueError("This pack was not added from a link")
+    if remote.id != pack_id:
+        raise ValueError(f"The link now holds pack '{remote.id}', not '{pack_id}'")
+    installed = SourcePack.model_validate(row.document)
+    current = {source.id: source for source in installed.sources}
+    known = set(row.origin.get("known") or current)
+    already_dropped = set(row.origin.get("dropped") or [])
+    offered = {source.id for source in remote.sources}
+
+    def named(sources) -> list[dict]:
+        return [{"id": source.id, "name": source.name} for source in sources]
+
+    updated = [s for s in remote.sources if s.id in current and s != current[s.id]]
+    added = [s for s in remote.sources if s.id not in current and s.id not in known]
+    dropped = [s for s in installed.sources if s.id not in offered]
+    details = remote.model_dump(exclude={"sources"}) != installed.model_dump(exclude={"sources"})
+    return {
+        "pack_id": pack_id,
+        "name": remote.name,
+        "from_version": installed.version,
+        "to_version": remote.version,
+        "updated": named(updated),
+        "added": named(added),
+        "dropped": named(dropped),
+        "changed": bool(updated or added or details or {s.id for s in dropped} - already_dropped),
+    }
+
+
+async def apply_refresh(session: AsyncSession, pack_id: str, remote: SourcePack) -> dict:
+    """Update installed stores, add stores new to the pack (switched off), and keep stores
+    the pack dropped while marking them. "Restore previous rules" undoes it."""
+    plan = await plan_refresh(session, pack_id, remote)
+    row = await session.get(InstalledPack, pack_id)
+    current = {source["id"] for source in row.document["sources"]}
+    added = {source["id"] for source in plan["added"]}
+    subset = remote.model_copy(
+        update={"sources": [s for s in remote.sources if s.id in current or s.id in added]}
+    )
+    if subset.sources:
+        await install(session, subset, replace=True, activate=False)
+    elif plan["changed"]:
+        # Every installed store was dropped from the pack: only the details change.
+        installed = SourcePack.model_validate(row.document)
+        row.previous = row.document
+        row.document = remote.model_copy(update={"sources": installed.sources}).model_dump(
+            mode="json"
+        )
+    row.origin = {
+        **(row.origin or {}),
+        "known": sorted({source.id for source in remote.sources}),
+        "dropped": [source["id"] for source in plan["dropped"]],
+        "update": None,
+        "check_error": None,
+    }
+    await session.flush()
+    return plan
+
+
+async def check_for_updates(session: AsyncSession) -> int:
+    """Daily: note on each linked pack whether its link has changes. Applies nothing."""
+    from dropkeep.core.models import utcnow
+    from dropkeep.packs.remote import fetch_pack
+
+    found = 0
+    rows = (await session.scalars(sa.select(InstalledPack))).all()
+    for row in rows:
+        origin = dict(row.origin or {})
+        if not origin.get("url"):
+            continue
+        checked_at = utcnow().isoformat(timespec="seconds")
+        try:
+            _document, remote = await fetch_pack(origin["url"])
+            plan = await plan_refresh(session, row.id, remote)
+        except Exception as exc:  # noqa: BLE001 - one bad link must not stop the others
+            origin["check_error"] = str(exc)[:300]
+            origin["checked_at"] = checked_at
+        else:
+            origin["check_error"] = None
+            origin["checked_at"] = checked_at
+            origin["update"] = (
+                {
+                    "version": plan["to_version"],
+                    "updated": len(plan["updated"]),
+                    "added": len(plan["added"]),
+                    "dropped": len(plan["dropped"]),
+                }
+                if plan["changed"]
+                else None
+            )
+            found += bool(plan["changed"])
+        row.origin = origin  # reassign so the JSON change is saved
+    await session.flush()
+    return found

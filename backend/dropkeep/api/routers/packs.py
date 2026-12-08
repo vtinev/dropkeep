@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, ValidationError
 from dropkeep.api.deps import Auth, Session
 from dropkeep.core.models import InstalledPack, Source
 from dropkeep.core.schemas import Filters
-from dropkeep.packs import service
+from dropkeep.packs import remote, service
 from dropkeep.packs.adapter import PackAdapter
 from dropkeep.packs.schema import (
     SourceDefinition,
@@ -28,6 +28,32 @@ class ImportRequest(BaseModel):
     document: str = Field(max_length=1_000_000)
     conflicts: Literal["keep", "replace"] = "keep"
     activate: bool = False
+    # Set when the pack came from a link: the link, and every store id it offered.
+    origin_url: str | None = Field(default=None, max_length=2048)
+    origin_known: list[str] = Field(default_factory=list, max_length=200)
+
+
+class LinkRequest(BaseModel):
+    url: str = Field(min_length=8, max_length=2048)
+
+
+class RefreshRequest(BaseModel):
+    document: str = Field(max_length=1_000_000)
+
+
+# Everything that can go wrong fetching a link, reported as "could not fetch".
+_FETCH_ERRORS = (ValueError, OSError, TimeoutError, httpx.HTTPError)
+
+
+async def fetch_linked(url: str) -> str:
+    try:
+        return await remote.download(url)
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(
+            422, f"The link answered HTTP {exc.response.status_code}. Check that it is public."
+        ) from exc
+    except _FETCH_ERRORS as exc:
+        raise HTTPException(422, f"Could not fetch the link: {exc}") from exc
 
 
 def parse_document(document: str) -> SourcePack:
@@ -64,7 +90,11 @@ async def bundled():
 @router.get("")
 async def installed(session: Session):
     return [
-        {"document": row.document, "can_rollback": row.previous is not None}
+        {
+            "document": row.document,
+            "can_rollback": row.previous is not None,
+            "origin": row.origin,
+        }
         for row in (
             await session.scalars(sa.select(InstalledPack).order_by(InstalledPack.id))
         ).all()
@@ -88,12 +118,63 @@ async def import_pack(session: Session, payload: ImportRequest):
         result = await service.install(
             session, pack, replace=payload.conflicts == "replace", activate=payload.activate
         )
+        if payload.origin_url:
+            row = await session.get(InstalledPack, pack.id)
+            if row is not None:
+                known = payload.origin_known or [source.id for source in pack.sources]
+                service.record_origin(row, remote.resolve_link(payload.origin_url), known)
         await session.commit()
     except ValueError as exc:
         await session.rollback()
         raise HTTPException(422, str(exc)) from exc
     await refresh(session)
     return result
+
+
+@router.post("/link")
+async def from_link(payload: LinkRequest):
+    """Resolve a pack link: a GitHub repository lists its packs, a file is fetched."""
+    try:
+        target = remote.resolve_link(payload.url)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if isinstance(target, remote.RepoLink):
+        try:
+            packs = await remote.list_repo_packs(target)
+        except _FETCH_ERRORS as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return {"kind": "repo", "repo": f"{target.owner}/{target.repo}", "packs": packs}
+    document = await fetch_linked(target)
+    parse_document(document)
+    return {"kind": "pack", "url": target, "document": document}
+
+
+@router.post("/{pack_id}/refresh/preview")
+async def refresh_preview(session: Session, pack_id: str):
+    row = await session.get(InstalledPack, pack_id)
+    if row is None or not (row.origin or {}).get("url"):
+        raise HTTPException(404, "This pack was not added from a link")
+    document = await fetch_linked(row.origin["url"])
+    pack = parse_document(document)
+    try:
+        plan = await service.plan_refresh(session, pack_id, pack)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return {"plan": plan, "document": document}
+
+
+@router.post("/{pack_id}/refresh")
+async def refresh_apply(session: Session, pack_id: str, payload: RefreshRequest):
+    """Apply the document the user reviewed in the refresh preview."""
+    pack = parse_document(payload.document)
+    try:
+        plan = await service.apply_refresh(session, pack_id, pack)
+        await session.commit()
+    except ValueError as exc:
+        await session.rollback()
+        raise HTTPException(422, str(exc)) from exc
+    await refresh(session)
+    return plan
 
 
 class TestRequest(BaseModel):

@@ -445,7 +445,7 @@ def test_upgrade_from_previous_schema_adds_area_and_push_without_inventing_histo
         }
         assert (
             connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one()
-            == "0008_drop_match_candidates"
+            == "0009_pack_origin"
         )
     engine.dispose()
 

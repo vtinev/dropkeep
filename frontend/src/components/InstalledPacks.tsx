@@ -1,15 +1,28 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Trash2 } from 'lucide-react'
-import { Button, Checkbox, ErrorNote, Modal, useToast } from './ui'
+import { Download, RefreshCw, Trash2 } from 'lucide-react'
+import { Badge, Button, Checkbox, ErrorNote, Modal, Skeleton, useToast } from './ui'
 import { packsApi } from '@/lib/packs'
-import type { RemovedSource, SourcePack } from '@/lib/packs'
+import type { PackOrigin, RefreshPlan, RemovedSource, SourcePack } from '@/lib/packs'
 import { downloadFile } from '@/lib/download'
 
 /** File name used for every exported pack, so shared files are recognisable. */
 export const exportFileName = (packId: string) => `${packId}.dropkeep.json`
 
 type PendingRemoval = { pack: SourcePack; sourceId?: string; name: string }
+
+/** "github.com/owner/repo/…/file.json" without the scheme, for a compact origin line. */
+const shortLink = (url: string) =>
+  url.replace(/^https:\/\//, '').replace(/^raw\.githubusercontent\.com\//, 'github.com/')
+
+function updateSummary(update: NonNullable<PackOrigin['update']>): string {
+  const parts = [
+    update.updated && `${update.updated} updated`,
+    update.added && `${update.added} new`,
+    update.dropped && `${update.dropped} dropped`,
+  ].filter(Boolean)
+  return parts.length ? parts.join(', ') : 'details changed'
+}
 
 const REMOVAL_EXPLANATION =
   'Stores with saved price history are switched off and kept. Stores without history are deleted.'
@@ -27,6 +40,7 @@ export function InstalledPacks({ onEdit }: { onEdit: (pack: SourcePack) => void 
   const installed = useQuery({ queryKey: ['source-packs'], queryFn: packsApi.installed })
   const [selected, setSelected] = useState<Record<string, string[]>>({})
   const [pending, setPending] = useState<PendingRemoval | null>(null)
+  const [refreshing, setRefreshing] = useState<SourcePack | null>(null)
   const refresh = () => {
     client.invalidateQueries({ queryKey: ['source-packs'] })
     client.invalidateQueries({ queryKey: ['sources-health'] })
@@ -73,8 +87,9 @@ export function InstalledPacks({ onEdit }: { onEdit: (pack: SourcePack) => void 
     <div className="space-y-4 border-t border-[var(--border)] pt-4">
       <h3 className="text-sm font-medium">Installed packs</h3>
       {error && <ErrorNote error={error} />}
-      {installed.data.map(({ document: pack, can_rollback }) => {
+      {installed.data.map(({ document: pack, can_rollback, origin }) => {
         const chosen = selected[pack.id] ?? []
+        const dropped = new Set(origin?.dropped ?? [])
         return (
           <article key={pack.id} aria-label={`Installed pack ${pack.name}`} className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -83,8 +98,39 @@ export function InstalledPacks({ onEdit }: { onEdit: (pack: SourcePack) => void 
                 <p className="text-xs faint">
                   {pack.id} · {pack.version} · {pack.sources.length} sources
                 </p>
+                {origin && (
+                  <p className="mt-1 flex flex-wrap items-center gap-2 text-xs muted">
+                    <a
+                      href={origin.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="truncate underline-offset-2 hover:underline"
+                    >
+                      From {shortLink(origin.url)}
+                    </a>
+                    {origin.update && (
+                      <Badge tone="warn">
+                        Update available: {origin.update.version}, {updateSummary(origin.update)}
+                      </Badge>
+                    )}
+                  </p>
+                )}
+                {origin?.check_error && (
+                  <p className="mt-1 text-xs text-[var(--bad)]">
+                    Last update check failed: {origin.check_error}
+                  </p>
+                )}
               </div>
               <div className="flex flex-wrap gap-2">
+                {origin && (
+                  <Button
+                    size="sm"
+                    variant={origin.update ? 'primary' : 'secondary'}
+                    onClick={() => setRefreshing(pack)}
+                  >
+                    <RefreshCw size={13} /> Refresh
+                  </Button>
+                )}
                 <Button size="sm" onClick={() => onEdit(pack)}>
                   Edit rules
                 </Button>
@@ -132,6 +178,14 @@ export function InstalledPacks({ onEdit }: { onEdit: (pack: SourcePack) => void 
                     onChange={(checked) => toggle(pack.id, source.id, checked)}
                     label={`${source.name}${source.country ? ` · ${source.country}` : ''}`}
                   />
+                  {dropped.has(source.id) && (
+                    <span
+                      className="ml-auto text-xs faint"
+                      title="Kept on your instance; refreshes no longer update it"
+                    >
+                      No longer in the pack
+                    </span>
+                  )}
                   {pack.sources.length > 1 && (
                     <Button
                       size="sm"
@@ -148,6 +202,17 @@ export function InstalledPacks({ onEdit }: { onEdit: (pack: SourcePack) => void 
           </article>
         )
       })}
+      {refreshing && (
+        <RefreshDialog
+          pack={refreshing}
+          onClose={() => setRefreshing(null)}
+          onApplied={(plan) => {
+            refresh()
+            setRefreshing(null)
+            toast(`${plan.name} updated to ${plan.to_version}`)
+          }}
+        />
+      )}
       <Modal
         open={pending !== null}
         onClose={() => setPending(null)}
@@ -170,5 +235,95 @@ export function InstalledPacks({ onEdit }: { onEdit: (pack: SourcePack) => void 
         </div>
       </Modal>
     </div>
+  )
+}
+
+function SourceNames({
+  title,
+  sources,
+  note,
+}: {
+  title: string
+  sources: RefreshPlan['added']
+  note: string
+}) {
+  if (!sources.length) return null
+  return (
+    <div>
+      <p className="text-sm font-medium">
+        {title} ({sources.length})
+      </p>
+      <p className="text-xs faint">{note}</p>
+      <p className="mt-1 text-sm">{sources.map((source) => source.name).join(', ')}</p>
+    </div>
+  )
+}
+
+/** Fetch the pack from its link, show what would change, and apply it on request. */
+function RefreshDialog({
+  pack,
+  onClose,
+  onApplied,
+}: {
+  pack: SourcePack
+  onClose: () => void
+  onApplied: (plan: RefreshPlan) => void
+}) {
+  const preview = useQuery({
+    queryKey: ['pack-refresh', pack.id],
+    queryFn: () => packsApi.refreshPreview(pack.id),
+    gcTime: 0,
+    retry: false,
+  })
+  const apply = useMutation({
+    mutationFn: () => packsApi.applyRefresh(pack.id, preview.data!.document),
+    onSuccess: onApplied,
+  })
+  const plan = preview.data?.plan
+  return (
+    <Modal open onClose={onClose} title={`Refresh ${pack.name}`}>
+      <div className="space-y-4 p-5">
+        {preview.isPending ? (
+          <Skeleton className="h-24" />
+        ) : preview.error ? (
+          <ErrorNote error={preview.error} />
+        ) : plan && !plan.changed ? (
+          <p className="text-sm">Already up to date with its link (version {plan.to_version}).</p>
+        ) : (
+          plan && (
+            <>
+              <p className="text-sm">
+                Version {plan.from_version} to {plan.to_version}.
+              </p>
+              <SourceNames
+                title="Updated"
+                sources={plan.updated}
+                note="These stores get the pack's new rules."
+              />
+              <SourceNames
+                title="New in the pack"
+                sources={plan.added}
+                note="Added switched off. Turn on the ones you want."
+              />
+              <SourceNames
+                title="No longer in the pack"
+                sources={plan.dropped}
+                note="Kept on your instance with their history; refreshes stop updating them."
+              />
+              <p className="text-xs faint">Restore previous rules undoes this.</p>
+            </>
+          )
+        )}
+        {apply.error && <ErrorNote error={apply.error} />}
+        <div className="flex justify-end gap-2">
+          <Button onClick={onClose}>{plan?.changed ? 'Cancel' : 'Close'}</Button>
+          {plan?.changed && (
+            <Button variant="primary" loading={apply.isPending} onClick={() => apply.mutate()}>
+              Apply update
+            </Button>
+          )}
+        </div>
+      </div>
+    </Modal>
   )
 }

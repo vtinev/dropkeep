@@ -58,6 +58,30 @@ export type PackPreview = {
   pack: SourcePack
   sources: { id: string; name: string; country: string; state: string }[]
 }
+/** Where a pack added from a link came from, and what the daily check found. */
+export type PackOrigin = {
+  url: string
+  known?: string[]
+  dropped?: string[]
+  update?: { version: string; updated: number; added: number; dropped: number } | null
+  check_error?: string | null
+  checked_at?: string
+}
+export type InstalledPack = { document: SourcePack; can_rollback: boolean; origin: PackOrigin | null }
+export type LinkResult =
+  | { kind: 'repo'; repo: string; packs: { name: string; url: string }[] }
+  | { kind: 'pack'; url: string; document: string }
+type NamedSource = { id: string; name: string }
+export type RefreshPlan = {
+  pack_id: string
+  name: string
+  from_version: string
+  to_version: string
+  updated: NamedSource[]
+  added: NamedSource[]
+  dropped: NamedSource[]
+  changed: boolean
+}
 export type Regional = {
   configured: boolean
   /** False only on an empty installation that has not been through the wizard. */
@@ -73,20 +97,40 @@ export type Regional = {
 
 export const packsApi = {
   bundled: () => request<SourcePack[]>('/source-packs/bundled'),
-  installed: () => request<{ document: SourcePack; can_rollback: boolean }[]>('/source-packs'),
+  installed: () => request<InstalledPack[]>('/source-packs'),
   preview: (document: string) =>
     request<PackPreview>('/source-packs/preview', {
       method: 'POST',
       body: JSON.stringify({ document }),
     }),
-  install: (pack: SourcePack, conflicts: string, activate: boolean) =>
+  /** `origin` is the link the pack came from and every store id it offered. */
+  install: (
+    pack: SourcePack,
+    conflicts: string,
+    activate: boolean,
+    origin?: { url: string; known: string[] },
+  ) =>
     request('/source-packs/import', {
       method: 'POST',
       body: JSON.stringify({
         document: JSON.stringify(pack),
         conflicts,
         activate,
+        origin_url: origin?.url ?? null,
+        origin_known: origin?.known ?? [],
       }),
+    }),
+  fromLink: (url: string) =>
+    request<LinkResult>('/source-packs/link', { method: 'POST', body: JSON.stringify({ url }) }),
+  refreshPreview: (id: string) =>
+    request<{ plan: RefreshPlan; document: string }>(
+      `/source-packs/${encodeURIComponent(id)}/refresh/preview`,
+      { method: 'POST' },
+    ),
+  applyRefresh: (id: string, document: string) =>
+    request<RefreshPlan>(`/source-packs/${encodeURIComponent(id)}/refresh`, {
+      method: 'POST',
+      body: JSON.stringify({ document }),
     }),
   exportPack: (id: string, sourceIds?: string[]) => {
     const query = sourceIds?.length
