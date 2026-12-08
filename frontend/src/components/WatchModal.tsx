@@ -615,7 +615,7 @@ function WatchForm({
                 </ul>
               )}
               {(preview.data?.total ?? 0) >= BROAD && type !== 'product' && (
-                <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
+                <p className="mt-2 text-xs text-[var(--warn)]">
                   That is a lot of matches - add a neighbourhood, a price limit or a type to keep alerts
                   useful.
                 </p>

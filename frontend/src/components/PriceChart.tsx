@@ -230,11 +230,10 @@ export function ProductPriceChart({ history }: { history: ProductHistory }) {
 
 /** Single-series area chart - used for one listing's own price history. */
 export function SimplePriceChart({ points, height = 200 }: { points: PricePoint[]; height?: number }) {
-  const dark = useDarkMode()
   if (points.length < 2) {
     return <p className="py-6 text-center text-sm faint">Not enough history yet - one observation so far.</p>
   }
-  const color = dark ? '#3987e5' : '#2a78d6'
+  const color = 'var(--cool)'
   const data = points.map((point) => ({ t: point.t.slice(0, 10), price: point.price }))
 
   return (
@@ -294,7 +293,6 @@ export function TrendChart({
   suffix?: string
   height?: number
 }) {
-  const dark = useDarkMode()
   if (!points.length) {
     return (
       <EmptyState
@@ -304,7 +302,7 @@ export function TrendChart({
       />
     )
   }
-  const color = dark ? '#3987e5' : '#2a78d6'
+  const color = 'var(--cool)'
   return (
     <div style={{ height }} className="w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -350,11 +348,10 @@ export function DistrictBars({
   data: { district: string; median_price_per_m2: number; count: number }[]
   height?: number
 }) {
-  const dark = useDarkMode()
   if (!data.length) {
     return <EmptyState title="No district data yet" description="Collect some property listings first." />
   }
-  const color = dark ? '#3987e5' : '#2a78d6'
+  const color = 'var(--cool)'
   return (
     <div style={{ height }} className="w-full">
       <ResponsiveContainer width="100%" height="100%">

@@ -7,7 +7,7 @@ import { WatchModal } from '@/components/WatchModal'
 import { Badge, Button, EmptyState, ErrorNote, Modal, Skeleton, Toggle, useToast } from '@/components/ui'
 import { api } from '@/lib/api'
 import type { PromoSchedule, Watch, WatchTestResult } from '@/lib/api'
-import { ago, money, parseApiDate } from '@/lib/format'
+import { ago, cn, money, parseApiDate } from '@/lib/format'
 
 export function WatchesPage() {
   const [creating, setCreating] = useState(() => new URLSearchParams(location.search).get('new') === '1')
@@ -80,7 +80,7 @@ export function WatchesPage() {
       {watches.isPending && <Skeleton className="h-40" />}
       {watches.error && <ErrorNote error={watches.error} />}
       {watches.data?.length ? (
-        <div className="space-y-3">
+        <div className="surface divide-y divide-[var(--border)] overflow-hidden">
           {watches.data.map((watch) => (
             <WatchRow
               key={watch.id}
@@ -150,48 +150,68 @@ function WatchRow({
     watch.criteria.max_price_eur != null && `up to ${money(Number(watch.criteria.max_price_eur))}`,
   ]
     .filter(Boolean)
-    .join(' · ')
+    .join(', ')
   const muted = Boolean(watch.muted_until && parseApiDate(watch.muted_until) > new Date())
+  const schedule =
+    watch.type === 'promotion'
+      ? `${scheduleLabel(watch.criteria.schedule as PromoSchedule | undefined, watch.check_interval_minutes)} via Telegram`
+      : `Every ${watch.check_interval_minutes < 60 ? `${watch.check_interval_minutes} min` : `${watch.check_interval_minutes / 60} h`}`
   return (
     <article
       id={`watch-${watch.id}`}
-      className={`surface p-3 sm:p-4 ${highlighted ? 'ring-2 ring-[var(--accent)]' : ''}`}
+      className={cn(
+        'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 px-4 py-3.5',
+        'lg:grid-cols-[auto_minmax(0,1fr)_11rem_auto] lg:items-center',
+        highlighted && 'bg-[var(--accent-soft)]',
+        !watch.enabled && 'opacity-70',
+      )}
     >
-      <div className="flex flex-wrap items-start gap-4">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="break-words font-medium">{watch.name}</h2>
-            <Badge tone={watch.type === 'product' ? 'accent' : 'neutral'}>
-              {watch.type.replace('_', ' ')}
-            </Badge>
-            {muted && (
-              <Badge tone="warn">Muted until {parseApiDate(watch.muted_until!).toLocaleString()}</Badge>
-            )}
-          </div>
-          <p className="mt-1 text-sm muted">
-            {watch.type === 'promotion' ? (
-              promoSummary(watch)
-            ) : (
-              <>
-                {watch.query ||
-                  (watch.target_price_eur
-                    ? `Target ${money(watch.target_price_eur)}`
-                    : `${watch.drop_threshold_pct}% drop`)}
-                {bounds && ` · ${bounds}`}
-              </>
-            )}
-          </p>
-          <p className="mt-1 text-xs faint">
-            {watch.type === 'promotion'
-              ? `${scheduleLabel(watch.criteria.schedule as PromoSchedule | undefined, watch.check_interval_minutes)} via Telegram`
-              : `Every ${watch.check_interval_minutes < 60 ? `${watch.check_interval_minutes} min` : `${watch.check_interval_minutes / 60} h`}`}
-            {watch.last_checked_at ? ` · checked ${ago(watch.last_checked_at)}` : ' · not checked yet'}
-            {watch.last_triggered_at ? ` · triggered ${ago(watch.last_triggered_at)}` : ''}
-          </p>
-        </div>
+      <div className="pt-0.5 lg:pt-0">
         <Toggle checked={watch.enabled} onChange={onToggle} label={`Enable ${watch.name}`} />
       </div>
-      <div className="mt-3 flex flex-wrap gap-2 border-t border-[var(--border)] pt-3">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="break-words text-[15px] font-medium tracking-normal">{watch.name}</h2>
+          <Badge tone={watch.type === 'product' ? 'accent' : 'neutral'}>{watch.type.replace('_', ' ')}</Badge>
+          {muted && (
+            <Badge tone="warn">Muted until {parseApiDate(watch.muted_until!).toLocaleString()}</Badge>
+          )}
+        </div>
+        <p className="mt-0.5 text-sm muted">
+          {watch.type === 'promotion'
+            ? promoSummary(watch)
+            : [
+                watch.query ||
+                  (watch.target_price_eur
+                    ? `Target ${money(watch.target_price_eur)}`
+                    : `${watch.drop_threshold_pct}% drop`),
+                bounds,
+              ]
+                .filter(Boolean)
+                .join(', ')}
+        </p>
+      </div>
+      <dl className="col-start-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs lg:col-start-auto">
+        <dt className="faint">{watch.type === 'promotion' ? 'Sends' : 'Checks'}</dt>
+        <dd className="muted">{schedule}</dd>
+        <dt className="faint">Checked</dt>
+        <dd>
+          {watch.last_checked_at ? (
+            <span className="tnum text-[var(--cool)]">{ago(watch.last_checked_at)}</span>
+          ) : (
+            <span className="faint">not yet</span>
+          )}
+        </dd>
+        <dt className="faint">Last alert</dt>
+        <dd>
+          {watch.last_triggered_at ? (
+            <span className="tnum muted">{ago(watch.last_triggered_at)}</span>
+          ) : (
+            <span className="faint">none yet</span>
+          )}
+        </dd>
+      </dl>
+      <div className="col-start-2 flex flex-wrap items-center gap-1 lg:col-start-auto lg:justify-end">
         <Button size="sm" variant="ghost" onClick={onEdit}>
           <Pencil size={13} /> Edit
         </Button>
@@ -204,7 +224,12 @@ function WatchRow({
         <Button size="sm" variant="ghost" onClick={onMute}>
           <BellOff size={13} /> {muted ? 'Unmute' : 'Mute 24h'}
         </Button>
-        <Button size="sm" variant="danger" className="ml-auto" onClick={onDelete}>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="text-[var(--bad)] hover:bg-[var(--bad-soft)]"
+          onClick={onDelete}
+        >
           <Trash2 size={13} /> Delete
         </Button>
       </div>
@@ -233,7 +258,7 @@ function promoSummary(watch: Watch): string {
     criteria.max_price_eur != null ? `≤ ${money(criteria.max_price_eur)}` : null,
     criteria.skip_suspicious ? 'real discounts only' : null,
   ]
-  return bits.filter(Boolean).join(' · ')
+  return bits.filter(Boolean).join(', ')
 }
 
 function TestWatchModal({ watch, onClose }: { watch: Watch; onClose: () => void }) {
@@ -259,16 +284,15 @@ function TestWatchModal({ watch, onClose }: { watch: Watch; onClose: () => void 
             href={result.url}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border)] p-3 hover:bg-[var(--surface-hover)]"
+            className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border)] p-3 hover:bg-[var(--surface-hover)]"
           >
             <span className="min-w-0">
               <span className="line-clamp-2 text-sm">{result.title}</span>
               <span className="text-xs faint">
-                {result.source_name}
-                {result.seller ? ` · ${result.seller}` : ''} · {result.kind}
+                {[result.source_name, result.seller, result.kind].filter(Boolean).join(', ')}
               </span>
             </span>
-            <strong className="shrink-0 text-sm">{money(result.price_eur)}</strong>
+            <strong className="tnum shrink-0 text-sm font-medium">{money(result.price_eur)}</strong>
           </a>
         ))}
       </div>

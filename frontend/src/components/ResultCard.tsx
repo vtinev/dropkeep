@@ -110,8 +110,8 @@ export function ResultCard({
 
         <p className="text-xs faint">
           {result.last_seen_at ? `Checked ${ago(result.last_seen_at)}` : 'Check time unavailable'}
-          {result.kind === 'offer' && result.shipping_eur == null ? ' · Shipping unknown' : ''}
-          {result.source_attention ? ' · Source needs attention' : ''}
+          {result.kind === 'offer' && result.shipping_eur == null ? ', shipping unknown' : ''}
+          {result.source_attention ? ', source needs attention' : ''}
         </p>
       </div>
       <div className="col-span-2 flex min-w-0 flex-wrap items-center justify-between gap-2 border-t pt-2 md:col-span-1 md:flex-col md:items-end md:border-t-0 md:pt-0 md:text-right">

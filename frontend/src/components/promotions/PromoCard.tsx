@@ -21,12 +21,12 @@ const INSIGHT_STYLE: Record<PriceInsight['kind'], { icon: typeof Repeat; classNa
     },
     worse: {
       icon: CircleAlert,
-      className: 'font-medium text-amber-600 dark:text-amber-400',
+      className: 'font-medium text-[var(--warn)]',
       hint: 'This store sold it cheaper in an earlier promotion.',
     },
     inflated: {
       icon: CircleAlert,
-      className: 'font-medium text-amber-600 dark:text-amber-400',
+      className: 'font-medium text-[var(--warn)]',
       hint: 'The “was” price is higher than in earlier promotions, so the discount looks bigger than it is.',
     },
   }
@@ -45,7 +45,10 @@ export function InsightNote({ insight }: { insight: PriceInsight }) {
 export const StoreDot = ({ store, className }: { store?: Pick<PromoStore, 'color'>; className?: string }) => (
   <span
     aria-hidden
-    className={cn('inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-black/10', className)}
+    className={cn(
+      'inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-[var(--border-strong)]',
+      className,
+    )}
     style={{ background: store?.color ?? 'var(--border-strong)' }}
   />
 )
@@ -56,7 +59,7 @@ export const PromoCard = memo(function PromoCard({ item, store }: { item: Promot
   const when = validity(item.valid_from, item.valid_to)
   const body = (
     <>
-      <div className="relative aspect-square w-full shrink-0 overflow-hidden bg-white">
+      <div className="relative aspect-square w-full shrink-0 overflow-hidden bg-[var(--photo-bg)]">
         {item.image_url && !broken ? (
           <img
             src={item.image_url}
@@ -73,12 +76,12 @@ export const PromoCard = memo(function PromoCard({ item, store }: { item: Promot
           </div>
         )}
         {item.discount_pct != null && item.discount_pct >= 1 && (
-          <span className="absolute left-2 top-2 rounded-md bg-[var(--color-down)] px-1.5 py-0.5 text-xs font-semibold text-white tnum shadow-sm">
+          <span className="absolute left-2 top-2 rounded-md bg-[var(--ok)] px-1.5 py-0.5 text-xs font-medium text-[var(--surface)] tnum">
             −{Math.round(item.discount_pct)}%
           </span>
         )}
         {item.loyalty && (
-          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-white">
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-[var(--scrim)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--on-scrim)]">
             <CreditCard size={11} /> {item.loyalty}
           </span>
         )}
@@ -105,7 +108,7 @@ export const PromoCard = memo(function PromoCard({ item, store }: { item: Promot
           <p
             className={cn(
               'mt-1 text-xs',
-              when.tone === 'warn' && 'font-medium text-amber-600 dark:text-amber-400',
+              when.tone === 'warn' && 'font-medium text-[var(--warn)]',
               when.tone === 'accent' && 'font-medium text-[var(--accent)]',
               when.tone === 'plain' && 'faint',
             )}

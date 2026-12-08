@@ -36,8 +36,8 @@ function Bar({ value, max }: { value: number; max: number }) {
       aria-valuemax={max}
     >
       <div
-        className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-500"
-        style={{ width: `${pct}%` }}
+        className="h-full rounded-full bg-[var(--cool)] w-full origin-left transition-transform duration-500"
+        style={{ transform: `scaleX(${pct / 100})` }}
       />
     </div>
   )
@@ -100,7 +100,7 @@ export function PromoActivityPanel({ data, onDismiss }: { data: PromoActivity; o
           {data.active ? (
             <Spinner className="text-[var(--accent)]" />
           ) : failed ? (
-            <TriangleAlert size={16} className="text-amber-500" />
+            <TriangleAlert size={16} className="text-[var(--warn)]" />
           ) : (
             <CircleCheck size={16} className="text-[var(--color-down)]" />
           )}
@@ -225,9 +225,7 @@ export function PromoActivityPanel({ data, onDismiss }: { data: PromoActivity; o
             {data.events.map((event, i) => (
               <li key={`${event.at}-${i}`} className="flex gap-2">
                 <span className="faint tnum shrink-0">{clock.format(parseApiDate(event.at))}</span>
-                <span className={cn(event.tone === 'warn' && 'text-amber-600 dark:text-amber-400')}>
-                  {event.text}
-                </span>
+                <span className={cn(event.tone === 'warn' && 'text-[var(--warn)]')}>{event.text}</span>
               </li>
             ))}
           </ul>

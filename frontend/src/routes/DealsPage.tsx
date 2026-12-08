@@ -60,7 +60,7 @@ export function DealsPage() {
       {deals.isPending && (
         <div className="grid gap-2">
           {Array.from({ length: 8 }, (_, i) => (
-            <Skeleton key={i} className="h-32" />
+            <Skeleton key={i} className="h-14" />
           ))}
         </div>
       )}
@@ -80,45 +80,58 @@ export function DealsPage() {
             description="Deals appear after enough comparable prices or product history has accumulated."
           />
         ))}
-      <div className="grid gap-2">
-        {deals.data?.map((deal) => {
-          const refId = deal.kind === 'offer' ? deal.offer_id : deal.listing_id
-          return (
-            <article
-              key={`${deal.kind}-${deal.listing_id ?? deal.offer_id}`}
-              className="surface grid items-center gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_auto] transition-colors hover:border-[var(--border-strong)]"
-            >
-              <a
-                href={deal.url}
-                target="_blank"
-                rel="noreferrer"
-                className="grid min-w-0 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_10rem]"
+      {!!deals.data?.length && (
+        <ol
+          className="surface divide-y divide-[var(--border)] overflow-hidden"
+          aria-label="Deals, best first"
+        >
+          <li
+            aria-hidden
+            className="hidden grid-cols-[2rem_minmax(0,1fr)_7.5rem_10rem_2.75rem] gap-x-4 px-4 py-2 text-xs muted sm:grid"
+          >
+            <span />
+            <span>Item</span>
+            <span className="text-right">Usual</span>
+            <span className="text-right">Now</span>
+            <span />
+          </li>
+          {deals.data.map((deal, index) => {
+            const refId = deal.kind === 'offer' ? deal.offer_id : deal.listing_id
+            return (
+              <li
+                key={`${deal.kind}-${deal.listing_id ?? deal.offer_id}`}
+                className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-[var(--surface-hover)] sm:grid-cols-[2rem_minmax(0,1fr)_7.5rem_10rem_2.75rem]"
               >
-                <div className="order-last flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+                <span className="tnum text-sm faint">{index + 1}</span>
+                <a href={deal.url} target="_blank" rel="noreferrer" className="min-w-0">
+                  <span className="line-clamp-2 text-sm font-medium hover:underline">{deal.title}</span>
+                  <span className="block text-xs muted">
+                    {[
+                      deal.kind === 'offer' ? 'Below its price history' : 'Below comparable listings',
+                      deal.source_name,
+                      deal.sample
+                        ? `${deal.sample} ${deal.kind === 'offer' ? 'observations' : 'comparables'}`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </span>
+                </a>
+                <span className="was hidden text-right text-sm sm:block">{money(deal.median)}</span>
+                <span className="col-start-2 flex items-baseline gap-2 sm:col-start-auto sm:justify-end">
+                  <strong className="tnum font-medium">{money(deal.price_eur)}</strong>
                   <Badge tone="down">−{Math.round(deal.discount_pct)}%</Badge>
-                  <strong className="tnum">{money(deal.price_eur)}</strong>
-                </div>
-                <p className="line-clamp-3 text-sm font-medium">{deal.title}</p>
-              </a>
-              <div className="flex items-center justify-between gap-2 sm:col-span-2">
-                <p className="text-xs faint">
-                  {deal.kind === 'offer' ? 'Below its price history' : 'Below comparable listings'}
-                  {deal.source_name ? ` · ${deal.source_name}` : ''}
-                  {deal.sample
-                    ? ` · ${deal.sample} ${deal.kind === 'offer' ? 'observations' : 'comparables'}`
-                    : ''}
-                </p>
-                {refId != null && (
-                  <AddToListButton
-                    target={{ kind: deal.kind, ref_id: refId, title: deal.title }}
-                    className="shrink-0"
-                  />
-                )}
-              </div>
-            </article>
-          )
-        })}
-      </div>
+                </span>
+                <span className="row-span-2 row-start-1 col-start-3 self-center sm:row-span-1 sm:col-start-auto">
+                  {refId != null && (
+                    <AddToListButton target={{ kind: deal.kind, ref_id: refId, title: deal.title }} />
+                  )}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      )}
     </>
   )
 }

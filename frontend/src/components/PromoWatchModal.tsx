@@ -273,7 +273,7 @@ function PromoWatchForm({
                 onClick={() => patch({ chains: toggle(criteria.chains, store.slug) })}
               >
                 <span
-                  className="h-2 w-2 rounded-full ring-1 ring-black/10"
+                  className="h-2 w-2 rounded-full ring-1 ring-[var(--border-strong)]"
                   style={{ background: store.color }}
                 />
                 {store.name}
@@ -461,7 +461,7 @@ function PromoWatchForm({
                 <ul className="mt-2 space-y-1">
                   {preview.data.items.slice(0, 4).map((item) => (
                     <li key={item.id} className="flex items-center gap-2 text-xs">
-                      <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded bg-white">
+                      <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded bg-[var(--photo-bg)]">
                         {item.image_url && (
                           <img
                             src={item.image_url}
