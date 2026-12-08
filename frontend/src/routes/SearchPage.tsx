@@ -1,8 +1,9 @@
 import { appUrl } from '@/lib/paths'
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { BellPlus, BrainCircuit, Link2, Radio, Search, SlidersHorizontal } from 'lucide-react'
+import { BellPlus, BrainCircuit, Link2, Radio, Search } from 'lucide-react'
 import { GettingStarted, SEARCH_INPUT_ID } from '@/components/GettingStarted'
+import { HomeOverview } from '@/components/HomeOverview'
 import { CardSkeleton, ResultCard } from '@/components/ResultCard'
 import { PageHeader } from '@/components/Layout'
 import { WatchModal } from '@/components/WatchModal'
@@ -140,7 +141,7 @@ export function SearchPage() {
       )}
       {!hasNoStores && (
         <form
-          className="surface mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 p-3"
+          className="surface mb-6 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 p-3"
           onSubmit={(event) => {
             event.preventDefault()
             setSubmitted({ query: draft.trim(), kind, minPrice, maxPrice })
@@ -159,7 +160,7 @@ export function SearchPage() {
             />
           </div>
           <Button type="submit" variant="primary" disabled={!draft.trim()}>
-            <SlidersHorizontal size={15} /> Search
+            <Search size={15} /> Search
           </Button>
           <div className="col-span-2 grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,12rem)_minmax(0,8rem)_minmax(0,8rem)] [&>div:first-child]:col-span-2 sm:[&>div:first-child]:col-span-1">
             <Select value={kind} onChange={(event) => setKind(event.target.value)} aria-label="Result type">
@@ -197,13 +198,7 @@ export function SearchPage() {
           resultCount={results.length}
         />
       )}
-      {!searched && !hasNoStores && (
-        <EmptyState
-          icon={<Search size={24} />}
-          title="Start with a product or model"
-          description="Results arrive source by source, so you can act without waiting for the slowest shop."
-        />
-      )}
+      {!searched && !hasNoStores && <HomeOverview />}
       {searchError && <ErrorNote error={searchError} />}
       {searched && !pending && !searchError && !sorted.length && (
         <EmptyState
@@ -271,8 +266,8 @@ function SearchProgressPanel({
     <section className="surface mb-4 overflow-hidden" aria-live="polite" aria-label="Search progress">
       <div className="h-1 bg-[var(--bg-subtle)]">
         <div
-          className="h-full bg-[var(--accent)] transition-[width] duration-500"
-          style={{ width: `${percent}%` }}
+          className="h-full w-full origin-left bg-[var(--cool)] transition-transform duration-500"
+          style={{ transform: `scaleX(${percent / 100})` }}
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
@@ -281,7 +276,7 @@ function SearchProgressPanel({
       </div>
       <div className="p-4">
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
+          <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-[6px] bg-[var(--cool-soft)] text-[var(--cool)]">
             <BrainCircuit size={17} />
           </span>
           <div className="min-w-0 flex-1">

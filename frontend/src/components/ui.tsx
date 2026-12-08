@@ -38,12 +38,12 @@ export function Button({
         size === 'md' && 'h-9.5 px-4 text-sm',
         size === 'icon' && 'h-11 w-11 sm:h-9 sm:w-9',
         variant === 'primary' &&
-          'bg-[var(--color-accent-700)] text-white hover:brightness-110 shadow-[var(--shadow-card)]',
+          'border border-[var(--accent-fill)] bg-[var(--accent-fill)] text-[var(--accent-ink)] hover:brightness-105',
         variant === 'secondary' &&
-          'bg-[var(--surface)] border border-[var(--border)] hover:bg-[var(--surface-hover)] hover:border-[var(--border-strong)]',
+          'bg-[var(--surface)] border border-[var(--border-strong)] hover:bg-[var(--surface-hover)]',
         variant === 'ghost' && 'hover:bg-[var(--surface-hover)]',
         variant === 'danger' &&
-          'bg-transparent border border-[var(--border)] text-[var(--color-up)] hover:bg-[var(--color-up)]/8 hover:border-[var(--color-up)]/40',
+          'bg-transparent border border-[var(--border)] text-[var(--bad)] hover:bg-[var(--bad-soft)] hover:border-[var(--bad)]/40',
         className,
       )}
     >
@@ -59,7 +59,7 @@ export function Input({ className, ...props }: ComponentPropsWithRef<'input'>) {
     <input
       {...props}
       className={cn(
-        'h-9.5 w-full min-w-0 rounded-[var(--radius-control)] bg-[var(--surface)] px-3 text-sm',
+        'h-9.5 w-full min-w-0 rounded-[var(--radius-control)] bg-[var(--code)] px-3 text-sm',
         'border border-[var(--border)] transition-colors',
         'placeholder:text-[var(--text-faint)]',
         'hover:border-[var(--border-strong)] focus:border-[var(--accent)]',
@@ -76,7 +76,7 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
       <select
         {...props}
         className={cn(
-          'h-9.5 w-full appearance-none rounded-[var(--radius-control)] bg-[var(--surface)]',
+          'h-9.5 w-full appearance-none rounded-[var(--radius-control)] bg-[var(--code)]',
           'border border-[var(--border)] pl-3 pr-9 text-sm transition-colors',
           'hover:border-[var(--border-strong)] focus:border-[var(--accent)]',
           'focus:ring-2 focus:ring-[var(--accent)]/15',
@@ -106,12 +106,12 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-5',
-        tone === 'neutral' && 'bg-[var(--bg-subtle)] muted border border-[var(--border)]',
-        tone === 'accent' && 'bg-[var(--accent-soft)] text-[var(--accent)]',
-        tone === 'up' && 'bg-[var(--color-up)]/12 text-[var(--color-up)]',
-        tone === 'down' && 'bg-[var(--color-down)]/12 text-[var(--color-down)]',
-        tone === 'warn' && 'bg-amber-500/12 text-amber-600 dark:text-amber-400',
+        'inline-flex items-center gap-1 rounded-[4px] border px-1.5 py-0 text-xs font-medium leading-5',
+        tone === 'neutral' && 'border-[var(--border)] bg-[var(--bg-subtle)] muted',
+        tone === 'accent' && 'border-transparent bg-[var(--accent-soft)] text-[var(--accent)]',
+        tone === 'up' && 'border-transparent bg-[var(--bad-soft)] text-[var(--bad)]',
+        tone === 'down' && 'border-transparent bg-[var(--ok-soft)] text-[var(--ok)]',
+        tone === 'warn' && 'border-transparent bg-[var(--warn-soft)] text-[var(--warn)]',
         className,
       )}
     >
@@ -139,12 +139,12 @@ export function Toggle({
       onClick={() => onChange(!checked)}
       className={cn(
         'relative h-6 w-11 shrink-0 rounded-full p-0.5 transition-colors',
-        checked ? 'bg-[var(--accent)]' : 'bg-[var(--border-strong)]',
+        checked ? 'bg-[var(--ok)]' : 'bg-[var(--border-strong)]',
       )}
     >
       <span
         className={cn(
-          'block h-5 w-5 rounded-full bg-white shadow-sm transition-transform',
+          'block h-5 w-5 rounded-full bg-[var(--surface)] shadow-sm transition-transform',
           checked ? 'translate-x-5' : 'translate-x-0',
         )}
       />
@@ -176,7 +176,7 @@ export function Checkbox({
         className={cn(
           'grid h-4.5 w-4.5 place-items-center rounded border transition-colors',
           checked
-            ? 'border-[var(--accent)] bg-[var(--color-accent-700)] text-white'
+            ? 'border-[var(--accent-fill)] bg-[var(--accent-fill)] text-[var(--accent-ink)]'
             : 'border-[var(--border-strong)]',
         )}
       >
@@ -204,7 +204,7 @@ export function EmptyState({
   action?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+    <div className="flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed border-[var(--border)] px-6 py-12 text-center">
       {icon && <div className="mb-3 faint">{icon}</div>}
       <p className="font-medium">{title}</p>
       {description && <p className="mt-1 max-w-sm text-sm muted">{description}</p>}
@@ -216,8 +216,8 @@ export function EmptyState({
 export function ErrorNote({ error }: { error: unknown }) {
   const message = error instanceof Error ? error.message : String(error)
   return (
-    <div className="surface border-[var(--color-up)]/30 bg-[var(--color-up)]/5 p-4 text-sm">
-      <p className="font-medium text-[var(--color-up)]">Something went wrong</p>
+    <div className="rounded-[var(--radius-card)] border border-[var(--bad)]/30 bg-[var(--bad-soft)] p-4 text-sm">
+      <p className="font-medium text-[var(--bad)]">Something went wrong</p>
       <p className="mt-1 muted">{message}</p>
     </div>
   )
@@ -266,13 +266,13 @@ export function Modal({
         if (event.target === event.currentTarget) onClose()
       }}
       className={cn(
-        'surface fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-auto text-[var(--text)] shadow-[var(--shadow-pop)] backdrop:bg-black/40',
+        'surface fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-auto text-[var(--text)] shadow-[var(--shadow-pop)] backdrop:bg-[var(--backdrop)]',
         wide ? 'max-w-3xl' : 'max-w-lg',
       )}
     >
       <div>
         <header className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3.5">
-          <h2 className="font-semibold">{title}</h2>
+          <h2 className="text-lg">{title}</h2>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
             <X size={16} />
           </Button>
@@ -307,7 +307,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={toast.id}
             className={cn(
               'surface fade-in pointer-events-auto px-4 py-2.5 text-sm shadow-[var(--shadow-pop)]',
-              toast.tone === 'error' && 'border-[var(--color-up)]/40',
+              toast.tone === 'error' && 'border-[var(--bad)]/40',
             )}
           >
             {toast.message}
@@ -322,8 +322,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
     <div className="surface px-4 py-3">
-      <p className="text-xs uppercase tracking-wide faint">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tnum">{value}</p>
+      <p className="text-[13px] font-medium muted">{label}</p>
+      <p className="mt-1 text-2xl tnum">{value}</p>
       {sub && <p className="mt-0.5 text-xs muted">{sub}</p>}
     </div>
   )
@@ -339,15 +339,15 @@ export function SegmentedControl<T extends string>({
   options: { value: T; label: string }[]
 }) {
   return (
-    <div className="inline-flex rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-subtle)] p-0.5">
+    <div className="inline-flex rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--code)] p-0.5">
       {options.map((option) => (
         <button
           key={option.value}
           onClick={() => onChange(option.value)}
           className={cn(
-            'rounded-[6px] px-3 py-1 text-[13px] font-medium transition-colors',
+            'rounded-[4px] px-3 py-1 text-[13px] font-medium transition-colors',
             value === option.value
-              ? 'bg-[var(--surface)] shadow-[var(--shadow-card)]'
+              ? 'bg-[var(--surface)] text-[var(--text)] ring-1 ring-[var(--border-strong)]'
               : 'muted hover:text-[var(--text)]',
           )}
         >
@@ -375,7 +375,7 @@ export function SourceChip({
   return (
     <span
       title={error}
-      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs"
+      className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border)] bg-[var(--bg-subtle)] px-2 py-1 text-xs"
     >
       {status === 'done' ? (
         <Check size={12} className="text-[var(--color-down)]" />
