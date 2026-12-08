@@ -17,7 +17,7 @@ export function WatchesPage() {
   const client = useQueryClient()
   const toast = useToast()
   const watches = useQuery({ queryKey: ['watches'], queryFn: () => api.watches() })
-  // Telegram's "Open in PriceWatch" links here with ?watch=<id>.
+  // Telegram's "Open in Dropkeep" links here with ?watch=<id>.
   const [focusId] = useState(() => Number(new URLSearchParams(location.search).get('watch')) || null)
   useEffect(() => {
     if (focusId && watches.data)

@@ -1,14 +1,14 @@
 """Facebook Marketplace has no country-wide search: an unknown location falls
-back to San Francisco, so PriceWatch searches named Bulgarian cities."""
+back to San Francisco, so Dropkeep searches named Bulgarian cities."""
 
 import json
 
-from pricewatch.adapters import facebook
-from pricewatch.adapters.facebook import FacebookMarketplaceAdapter, in_bulgaria
-from pricewatch.config import settings
-from pricewatch.core.enums import FetchTier
-from pricewatch.core.schemas import Filters
-from pricewatch.scraping.fetcher import FetchResult
+from dropkeep.adapters import facebook
+from dropkeep.adapters.facebook import FacebookMarketplaceAdapter, in_bulgaria
+from dropkeep.config import settings
+from dropkeep.core.enums import FetchTier
+from dropkeep.core.schemas import Filters
+from dropkeep.scraping.fetcher import FetchResult
 
 
 def _page(*places: tuple[str, str]) -> str:

@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 
-from pricewatch.adapters._dates import date_range, iso_day, nearest_date
+from dropkeep.adapters._dates import date_range, iso_day, nearest_date
 
 REF = date(2026, 10, 19)
 

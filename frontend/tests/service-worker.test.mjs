@@ -22,7 +22,7 @@ function worker(base = '/tracker/') {
     self,
     URL,
     caches: {
-      keys: async () => ['sibling-app', 'pricewatch:/other/:old', `pricewatch:${base}:old`],
+      keys: async () => ['sibling-app', 'dropkeep:/other/:old', `dropkeep:${base}:old`],
       delete: async (key) => deleted.push(key),
     },
   })
@@ -38,7 +38,7 @@ test('activation removes only caches belonging to this installation', async () =
     },
   })
   await finished
-  assert.deepEqual(deleted, ['pricewatch:/tracker/:old'])
+  assert.deepEqual(deleted, ['dropkeep:/tracker/:old'])
 })
 
 test('prefixed API calls and sibling applications bypass the cache', () => {

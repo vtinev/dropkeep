@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from pricewatch.adapters.promo_billa import (
+from dropkeep.adapters.promo_billa import (
     BillaPromoAdapter,
     parse_catalog_links,
     parse_publitas_data,
@@ -12,8 +12,8 @@ from pricewatch.adapters.promo_billa import (
     parse_ssb_catalog,
     publitas_data_url,
 )
-from pricewatch.core.enums import FetchTier
-from pricewatch.scraping.fetcher import FetchResult
+from dropkeep.core.enums import FetchTier
+from dropkeep.scraping.fetcher import FetchResult
 from tests.conftest import FIXTURES as FIX
 
 SSB = (FIX / "promo_billa_ssb.html").read_text(encoding="utf-8")

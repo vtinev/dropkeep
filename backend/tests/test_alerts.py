@@ -9,12 +9,12 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from pricewatch.analytics.queries import best_deals
-from pricewatch.api.routers import watches as watches_api
-from pricewatch.config import settings
-from pricewatch.core.models import Base, Notification, Offer, PricePoint, Source, Watch, utcnow
-from pricewatch.core.schemas import WatchCreate
-from pricewatch.notify import digest, telegram
+from dropkeep.analytics.queries import best_deals
+from dropkeep.api.routers import watches as watches_api
+from dropkeep.config import settings
+from dropkeep.core.models import Base, Notification, Offer, PricePoint, Source, Watch, utcnow
+from dropkeep.core.schemas import WatchCreate
+from dropkeep.notify import digest, telegram
 
 
 @pytest.fixture
@@ -136,7 +136,7 @@ def test_group_message_caps_items_and_counts_the_rest():
     ]
     text = telegram.format_group("Варна", "real_estate", notes, {})
     assert len(text) <= telegram.MESSAGE_LIMIT
-    assert "…and 25 more in PriceWatch" in text
+    assert "…and 25 more in Dropkeep" in text
 
 
 def test_quiet_hours_use_the_configured_zone(monkeypatch):

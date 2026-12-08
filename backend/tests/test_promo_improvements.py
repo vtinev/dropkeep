@@ -6,8 +6,8 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from pricewatch.core.db import _migrate
-from pricewatch.core.models import (
+from dropkeep.core.db import _migrate
+from dropkeep.core.models import (
     Base,
     Notification,
     PromoPriceHistory,
@@ -18,11 +18,11 @@ from pricewatch.core.models import (
     Watch,
     utcnow,
 )
-from pricewatch.promos import history, service
-from pricewatch.promos.query import text_conditions
-from pricewatch.promos.schemas import PromoItem
-from pricewatch.promos.watch import PromoCriteria, format_promotions, match
-from pricewatch.tasks.health import check_source_health
+from dropkeep.promos import history, service
+from dropkeep.promos.query import text_conditions
+from dropkeep.promos.schemas import PromoItem
+from dropkeep.promos.watch import PromoCriteria, format_promotions, match
+from dropkeep.tasks.health import check_source_health
 
 
 @pytest.fixture
@@ -257,7 +257,7 @@ async def test_empty_search_is_fine_for_non_chain_sources(session) -> None:
 
 # ---------------------------------------------------------------- pruning
 async def test_prune_drops_only_long_finished_rows(session) -> None:
-    from pricewatch.tasks import runner
+    from dropkeep.tasks import runner
 
     source = await _source(session)
     watch = Watch(type="promotion", name="w", criteria={"keywords": ["x"]})

@@ -90,7 +90,7 @@ export function SetupWizard() {
     mutationFn: (_skipped: boolean) => packsApi.finishSetup(),
     onSuccess: (data, skipped) => {
       client.setQueryData(['regional'], data)
-      if (!skipped) toast('PriceWatch is ready')
+      if (!skipped) toast('Dropkeep is ready')
       navigate('/', { replace: true })
     },
   })
@@ -102,7 +102,7 @@ export function SetupWizard() {
           <div>
             <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="mb-4 h-10 w-10" />
             <h1 id="setup-title" className="text-2xl font-semibold tracking-tight">
-              Set up PriceWatch
+              Set up Dropkeep
             </h1>
           </div>
           <Button size="sm" variant="ghost" loading={finish.isPending} onClick={() => finish.mutate(true)}>

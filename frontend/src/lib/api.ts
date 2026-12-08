@@ -42,7 +42,7 @@ export type * from './apiTypes'
 // Derived from the base the app was built for, so the same code works at the origin root
 // and under a reverse-proxy path.
 const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/v1`
-const TOKEN_KEY = 'pricewatch.token'
+const TOKEN_KEY = 'dropkeep.token'
 
 // The reverse proxy authenticates users and supplies the bearer token.
 export const usesProxyAuth = import.meta.env.VITE_PROXY_AUTH === 'true'
@@ -86,7 +86,7 @@ export async function request<T>(
     } catch {
       /* keep statusText */
     }
-    if (res.status === 401) window.dispatchEvent(new Event('pricewatch:unauthorized'))
+    if (res.status === 401) window.dispatchEvent(new Event('dropkeep:unauthorized'))
     throw new ApiError(res.status, detail)
   }
   if (res.status === 204) return undefined as T
@@ -307,7 +307,7 @@ function streamSse(
         },
         signal: controller.signal,
       })
-      if (response.status === 401) window.dispatchEvent(new Event('pricewatch:unauthorized'))
+      if (response.status === 401) window.dispatchEvent(new Event('dropkeep:unauthorized'))
       if (!response.ok || !response.body) throw new Error(`Stream failed (${response.status})`)
       const reader = response.body.getReader()
       const decoder = new TextDecoder()

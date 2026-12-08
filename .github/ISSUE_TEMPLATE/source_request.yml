@@ -1,5 +1,5 @@
 name: Request a store
-description: Suggest a source for PriceWatch.
+description: Suggest a source for Dropkeep.
 body:
   - type: input
     attributes:
@@ -16,6 +16,6 @@ body:
   - type: textarea
     attributes:
       label: "API or feed"
-      description: "Link any public API or feed. Pack guidance is at https://github.com/vtinev/pricewatch/blob/main/docs/SOURCE_PACKS.md."
+      description: "Link any public API or feed. Pack guidance is at https://github.com/vtinev/dropkeep/blob/main/docs/SOURCE_PACKS.md."
     validations:
       required: false

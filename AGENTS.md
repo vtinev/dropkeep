@@ -1,21 +1,21 @@
 # AI Development Guide (AGENTS.md)
 
-This file defines the conventions, architecture, and verification rules for anyone developing PriceWatch with an AI coding agent.
+This file defines the conventions, architecture, and verification rules for anyone developing Dropkeep with an AI coding agent.
 
 ## 1. Repository layout
 
-- `backend/pricewatch/` - FastAPI backend, SQLAlchemy async models (SQLite + Alembic), APScheduler runner, Telegram bot, source adapters, and source-pack engine.
-- `backend/tests/` - Pytest suite and scraped HTML/JSON fixtures (`backend/tests/fixtures/`). Never put test fixtures inside `backend/pricewatch/`.
+- `backend/dropkeep/` - FastAPI backend, SQLAlchemy async models (SQLite + Alembic), APScheduler runner, Telegram bot, source adapters, and source-pack engine.
+- `backend/tests/` - Pytest suite and scraped HTML/JSON fixtures (`backend/tests/fixtures/`). Never put test fixtures inside `backend/dropkeep/`.
 - `frontend/` - React 19 + TypeScript (strict) + Vite + Tailwind CSS v4 + TanStack React Query SPA.
-- `mcp/` - Optional local Model Context Protocol server (`pricewatch_mcp.py`) and its tests.
+- `mcp/` - Optional local Model Context Protocol server (`dropkeep_mcp.py`) and its tests.
 - `docs/` - User and developer guides (`INSTALL.md`, `FIRST_STORE.md`, `SOURCE_PACKS.md`, `ADDING_A_SOURCE.md`, `ARCHITECTURE.md`, `BACKUP_RESTORE.md`, `ALERTS_AND_PORTABILITY.md`, `FACEBOOK_MARKETPLACE.md`).
 - `scripts/` - Container entrypoint, native setup script, and container smoke test.
 
 ## 2. Core invariants
 
 - **No hardcoded default country or language.** Fresh installs start with 0 stores, `en-GB`, `UTC`, `EUR`. Country-specific UI (such as Property region filters or Promotions) appears only when a relevant store is installed.
-- **Source packs are portable.** Do not bundle country-specific packs into `backend/pricewatch/packs/bundled/`; community packs live in [vtinev/pricewatch-packs](https://github.com/vtinev/pricewatch-packs).
-- **Schema changes use Alembic.** Never rely on `create_all` for new columns/tables in existing databases. Add a migration under `backend/pricewatch/migrations/`.
+- **Source packs are portable.** Do not bundle country-specific packs into `backend/dropkeep/packs/bundled/`; community packs live in [vtinev/dropkeep-packs](https://github.com/vtinev/dropkeep-packs).
+- **Schema changes use Alembic.** Never rely on `create_all` for new columns/tables in existing databases. Add a migration under `backend/dropkeep/migrations/`.
 - **Single-user security.** API endpoints require bearer token authentication (`require_token`). Never leak tokens into URLs or logs.
 - **Respectful scraping.** Default rate limit is 1 request per 5 seconds per domain. Never bypass CAPTCHAs or anti-bot gates.
 

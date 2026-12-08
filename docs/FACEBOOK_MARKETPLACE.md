@@ -1,6 +1,6 @@
 # Facebook Marketplace setup
 
-PriceWatch exposes Facebook as two sources so watches stay correctly typed:
+Dropkeep exposes Facebook as two sources so watches stay correctly typed:
 
 - `facebook_marketplace` collects secondhand products.
 - `facebook_real_estate` collects Marketplace property-for-sale/rental ads.
@@ -18,9 +18,9 @@ browsers, so using either source is an explicit opt-in.
    PW_FACEBOOK_COOKIE=c_user=...; xs=...; datr=...
    ```
 
-4. Restart PriceWatch, then add one or both sources by importing a
+4. Restart Dropkeep, then add one or both sources by importing a
    [source pack](SOURCE_PACKS.md) under **Sources** whose stores use the
-   built-in adapters. Save this as `facebook.pricewatch.json` and import it:
+   built-in adapters. Save this as `facebook.dropkeep.json` and import it:
 
    ```json
    {

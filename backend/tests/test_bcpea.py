@@ -4,14 +4,14 @@ starting bids out of market prices."""
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from pricewatch.adapters import bcpea
-from pricewatch.analytics.queries import score_listing_deal
-from pricewatch.core.enums import FetchTier
-from pricewatch.core.models import Base, Listing, Notification, Source
-from pricewatch.core.schemas import Filters, RawItem
-from pricewatch.notify import telegram
-from pricewatch.scraping import parse as P
-from pricewatch.scraping.fetcher import FetchResult
+from dropkeep.adapters import bcpea
+from dropkeep.analytics.queries import score_listing_deal
+from dropkeep.core.enums import FetchTier
+from dropkeep.core.models import Base, Listing, Notification, Source
+from dropkeep.core.schemas import Filters, RawItem
+from dropkeep.notify import telegram
+from dropkeep.scraping import parse as P
+from dropkeep.scraping.fetcher import FetchResult
 from tests.conftest import FIXTURES
 
 LIST_HTML = (FIXTURES / "bcpea_list.html").read_text(encoding="utf-8")

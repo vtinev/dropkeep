@@ -8,14 +8,14 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from pricewatch.adapters.promo_jysk import (
+from dropkeep.adapters.promo_jysk import (
     JyskPromoAdapter,
     parse_brochures,
     parse_offers,
     search_url,
 )
-from pricewatch.core.enums import FetchTier
-from pricewatch.scraping.fetcher import FetchResult
+from dropkeep.core.enums import FetchTier
+from dropkeep.scraping.fetcher import FetchResult
 from tests.conftest import FIXTURES as FIX
 
 

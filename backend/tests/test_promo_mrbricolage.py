@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from pricewatch.adapters.promo_mrbricolage import (
+from dropkeep.adapters.promo_mrbricolage import (
     MrBricolagePromoAdapter,
     brochure_slug,
     parse_catalog,
@@ -14,8 +14,8 @@ from pricewatch.adapters.promo_mrbricolage import (
     products_url,
     top_level_categories,
 )
-from pricewatch.core.enums import FetchTier, SourceKind
-from pricewatch.scraping.fetcher import FetchResult
+from dropkeep.core.enums import FetchTier, SourceKind
+from dropkeep.scraping.fetcher import FetchResult
 from tests.conftest import FIXTURES
 
 LINK = "https://catalogs.mr-bricolage.bg/2026/catalog-14/"

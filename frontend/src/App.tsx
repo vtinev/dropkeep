@@ -55,15 +55,15 @@ export default function App() {
   const [formatRevision, setFormatRevision] = useState(0)
   useEffect(() => {
     const update = () => setFormatRevision((value) => value + 1)
-    window.addEventListener('pricewatch:regional', update)
-    return () => window.removeEventListener('pricewatch:regional', update)
+    window.addEventListener('dropkeep:regional', update)
+    return () => window.removeEventListener('dropkeep:regional', update)
   }, [])
   const product = useMatch('/product/:id')
 
   useEffect(() => {
     const reject = () => setAuthState('required')
-    window.addEventListener('pricewatch:unauthorized', reject)
-    return () => window.removeEventListener('pricewatch:unauthorized', reject)
+    window.addEventListener('dropkeep:unauthorized', reject)
+    return () => window.removeEventListener('dropkeep:unauthorized', reject)
   }, [])
 
   useEffect(() => {
@@ -103,13 +103,13 @@ export default function App() {
       '/settings': 'Settings',
       '/setup': 'Set up',
     }
-    document.title = `${product ? 'Product details' : (titles[path] ?? 'Page not found')} · PriceWatch`
+    document.title = `${product ? 'Product details' : (titles[path] ?? 'Page not found')} · Dropkeep`
   }, [path, product])
 
   if (authState === 'checking') {
     return (
       <main className="grid min-h-dvh place-items-center">
-        <Loader2 className="animate-spin faint" aria-label="Connecting to PriceWatch" />
+        <Loader2 className="animate-spin faint" aria-label="Connecting to Dropkeep" />
       </main>
     )
   }
@@ -118,7 +118,7 @@ export default function App() {
       <main className="grid min-h-dvh place-items-center px-4">
         <section className="surface w-full max-w-md p-6 sm:p-8">
           <h1 className="text-2xl font-semibold tracking-tight">
-            {authState === 'required' ? 'Sign in again' : 'Could not connect to PriceWatch'}
+            {authState === 'required' ? 'Sign in again' : 'Could not connect to Dropkeep'}
           </h1>
           <p role="alert" className="mt-2 text-sm muted">
             {authState === 'required'
@@ -191,7 +191,7 @@ class PageErrorBoundary extends Component<{ children: ReactNode }, { error: Erro
   }
 
   componentDidCatch(error: Error) {
-    console.error('PriceWatch page crashed', error)
+    console.error('Dropkeep page crashed', error)
   }
 
   render() {
@@ -203,7 +203,7 @@ class PageErrorBoundary extends Component<{ children: ReactNode }, { error: Erro
           {this.state.error.message || 'An unexpected interface error occurred.'}
         </p>
         <Button className="mt-4" onClick={() => location.reload()}>
-          Reload PriceWatch
+          Reload Dropkeep
         </Button>
       </div>
     )
@@ -219,9 +219,9 @@ function BrowserNotificationBridge() {
     }
     reconcile()
     window.addEventListener('focus', reconcile)
-    window.addEventListener('pricewatch:notification-setting', update)
+    window.addEventListener('dropkeep:notification-setting', update)
     return () => {
-      window.removeEventListener('pricewatch:notification-setting', update)
+      window.removeEventListener('dropkeep:notification-setting', update)
       window.removeEventListener('focus', reconcile)
     }
   }, [])
@@ -259,23 +259,23 @@ function AccessScreen({ onConnect }: { onConnect: () => void }) {
             await api.sources({ enabled: true })
             onConnect()
           } catch (cause) {
-            setError(cause instanceof Error ? cause.message : 'Could not connect to PriceWatch')
+            setError(cause instanceof Error ? cause.message : 'Could not connect to Dropkeep')
           } finally {
             setConnecting(false)
           }
         }}
       >
         <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="mb-5 h-11 w-11" />
-        <h1 className="text-2xl font-semibold tracking-tight">Connect to PriceWatch</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Connect to Dropkeep</h1>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
           <li>
-            Find the pairing code in the terminal where PriceWatch started, or run{' '}
-            <code>docker compose logs pricewatch</code>.
+            Find the pairing code in the terminal where Dropkeep started, or run{' '}
+            <code>docker compose logs dropkeep</code>.
           </li>
           <li>Enter it below within 10 minutes. An existing API token also works.</li>
           <li>
-            For a new code, run <code>docker compose exec pricewatch pricewatch pair</code> (without Docker:{' '}
-            <code>pricewatch pair</code>).
+            For a new code, run <code>docker compose exec dropkeep dropkeep pair</code> (without Docker:{' '}
+            <code>dropkeep pair</code>).
           </li>
         </ol>
         <label className="mt-6 block space-y-1.5">

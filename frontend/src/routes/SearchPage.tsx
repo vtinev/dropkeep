@@ -365,7 +365,7 @@ function TrackUrlModal({
         }}
       >
         <p className="text-sm muted">
-          Paste a product or listing URL from any configured source. PriceWatch will identify, save, and
+          Paste a product or listing URL from any configured source. Dropkeep will identify, save, and
           schedule it.
         </p>
         <label className="block space-y-1.5">

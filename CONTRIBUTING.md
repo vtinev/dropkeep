@@ -1,13 +1,13 @@
-# Contributing to PriceWatch
+# Contributing to Dropkeep
 
-PriceWatch is a single-user, self-hosted application. Contributions should preserve
+Dropkeep is a single-user, self-hosted application. Contributions should preserve
 existing watches and price history, work without optional LLM/browser services,
 and avoid adding infrastructure dependencies for ordinary HTTP stores.
 
 ## Development
 
 Install Python 3.12+, uv, and Node.js 22+, then run `./scripts/setup.sh` from a clone.
-Run the backend with `cd backend && uv run pricewatch serve`; for frontend hot reload,
+Run the backend with `cd backend && uv run dropkeep serve`; for frontend hot reload,
 run `cd frontend && npm run dev`. Enter your local API token or pairing code in the UI.
 
 ```bash
@@ -28,8 +28,8 @@ npm run test:e2e:integration
 Container verification from the repository root:
 
 ```bash
-docker build -t pricewatch:review .
-python3 scripts/smoke_container.py pricewatch:review
+docker build -t dropkeep:review .
+python3 scripts/smoke_container.py dropkeep:review
 ```
 
 The smoke test creates and removes only its own randomly named container and volume.

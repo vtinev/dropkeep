@@ -1,6 +1,6 @@
 services:
-  pricewatch:
-    image: ghcr.io/vtinev/pricewatch:${PW_IMAGE_TAG:-latest}
+  dropkeep:
+    image: ghcr.io/vtinev/dropkeep:${PW_IMAGE_TAG:-latest}
     build:
       context: .
       args:
@@ -17,7 +17,6 @@ services:
     environment:
       PW_FRONTEND_DIST: /app/frontend/dist
       PW_DATA_DIR: /app/data
-      PW_DATABASE_URL: sqlite+aiosqlite:////app/data/pricewatch.db
       PW_BASE_PATH: ${PW_BASE_PATH:-}
       PW_API_HOST: 0.0.0.0
       PW_BIND: ${PW_BIND:-127.0.0.1}

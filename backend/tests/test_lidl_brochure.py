@@ -9,12 +9,12 @@ from datetime import date, timedelta
 
 import sqlalchemy as sa
 
-import pricewatch.promos.brochure_extract as bx
-from pricewatch.adapters import _lidl_brochure as lb
-from pricewatch.adapters.promo_lidl import parse_campaign_links
-from pricewatch.core.models import Brochure, Promotion, Source
-from pricewatch.promos import service
-from pricewatch.promos.schemas import PromoItem
+import dropkeep.promos.brochure_extract as bx
+from dropkeep.adapters import _lidl_brochure as lb
+from dropkeep.adapters.promo_lidl import parse_campaign_links
+from dropkeep.core.models import Brochure, Promotion, Source
+from dropkeep.promos import service
+from dropkeep.promos.schemas import PromoItem
 from tests.test_metro_brochure import _blank_pdf
 from tests.test_regressions import _database
 

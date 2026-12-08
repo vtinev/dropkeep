@@ -24,7 +24,7 @@ export function setRegionalFormat(value: typeof regional) {
     })
     formatter = next
     regional = value
-    window.dispatchEvent(new Event('pricewatch:regional'))
+    window.dispatchEvent(new Event('dropkeep:regional'))
   } catch {
     /* Retain a working formatter if an older installation has invalid preferences. */
   }

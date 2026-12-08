@@ -1,9 +1,9 @@
 import pytest
 
-from pricewatch.adapters.pazaruvaj import PazaruvajAdapter
-from pricewatch.core.enums import FetchTier
-from pricewatch.core.schemas import Filters
-from pricewatch.scraping.fetcher import FetchResult
+from dropkeep.adapters.pazaruvaj import PazaruvajAdapter
+from dropkeep.core.enums import FetchTier
+from dropkeep.core.schemas import Filters
+from dropkeep.scraping.fetcher import FetchResult
 from tests.conftest import FIXTURES
 
 

@@ -41,18 +41,18 @@ const NAV = [
 
 function useTheme() {
   const [theme, setTheme] = useState<Theme>(
-    () => (localStorage.getItem('pricewatch.theme') as Theme) ?? 'system',
+    () => (localStorage.getItem('dropkeep.theme') as Theme) ?? 'system',
   )
   useEffect(() => {
-    const update = () => setTheme((localStorage.getItem('pricewatch.theme') as Theme) || 'system')
-    window.addEventListener('pricewatch:theme', update)
-    return () => window.removeEventListener('pricewatch:theme', update)
+    const update = () => setTheme((localStorage.getItem('dropkeep.theme') as Theme) || 'system')
+    window.addEventListener('dropkeep:theme', update)
+    return () => window.removeEventListener('dropkeep:theme', update)
   }, [])
   useEffect(() => {
     const root = document.documentElement
     if (theme === 'system') root.removeAttribute('data-theme')
     else root.setAttribute('data-theme', theme)
-    localStorage.setItem('pricewatch.theme', theme)
+    localStorage.setItem('dropkeep.theme', theme)
   }, [theme])
   return { theme, setTheme }
 }
@@ -101,7 +101,7 @@ export function Layout({ children }: { children: ReactNode }) {
       >
         <div className="flex h-14 items-center gap-2 px-5">
           <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="h-7 w-7" />
-          <span className="font-semibold tracking-tight">PriceWatch</span>
+          <span className="font-semibold tracking-tight">Dropkeep</span>
           <Button
             variant="ghost"
             size="icon"
@@ -219,7 +219,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <Menu size={18} />
         </Button>
         <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="h-6 w-6" />
-        <span className="font-semibold">PriceWatch</span>
+        <span className="font-semibold">Dropkeep</span>
         <Button
           variant="ghost"
           size="icon"

@@ -6,14 +6,14 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from pricewatch.adapters._bg_realestate import within_filters
-from pricewatch.adapters.base import RawItem
-from pricewatch.api.routers import catalog
-from pricewatch.core import places
-from pricewatch.core.models import Base, Listing, Source
-from pricewatch.core.schemas import Filters
-from pricewatch.tasks import runner
-from pricewatch.watches.engine import listing_matches_criteria
+from dropkeep.adapters._bg_realestate import within_filters
+from dropkeep.adapters.base import RawItem
+from dropkeep.api.routers import catalog
+from dropkeep.core import places
+from dropkeep.core.models import Base, Listing, Source
+from dropkeep.core.schemas import Filters
+from dropkeep.tasks import runner
+from dropkeep.watches.engine import listing_matches_criteria
 
 PLACES = {
     "Варна": {
@@ -255,8 +255,8 @@ def test_every_property_adapter_filters_cards_the_same_way():
 async def test_portal_labels_are_stored_as_canonical_types(tmp_path):
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-    from pricewatch.core.enums import ListingKind
-    from pricewatch.scraping.pipeline import ingest_listing
+    from dropkeep.core.enums import ListingKind
+    from dropkeep.scraping.pipeline import ingest_listing
 
     engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'ingest.db'}")
     async with engine.begin() as connection:

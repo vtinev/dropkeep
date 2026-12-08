@@ -2,8 +2,8 @@
 
 import pytest
 
-from pricewatch.core.models import Listing
-from pricewatch.watches.engine import listing_matches_criteria
+from dropkeep.core.models import Listing
+from dropkeep.watches.engine import listing_matches_criteria
 
 
 def _listing(**overrides):

@@ -4,31 +4,31 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
-from pricewatch.adapters._bg_realestate import canonical_property_type, utility_availability
-from pricewatch.adapters.alo import AloBgAdapter
-from pricewatch.adapters.facebook import (
+from dropkeep.adapters._bg_realestate import canonical_property_type, utility_availability
+from dropkeep.adapters.alo import AloBgAdapter
+from dropkeep.adapters.facebook import (
     FacebookMarketplaceAdapter,
     FacebookRealEstateAdapter,
     parse_marketplace_html,
 )
-from pricewatch.adapters.homes import HomesBgAdapter
-from pricewatch.adapters.imot import ImotBgAdapter
-from pricewatch.adapters.imotinet import ImotiNetAdapter
-from pricewatch.adapters.pazaruvaj import PazaruvajAdapter, _item_from_box
-from pricewatch.adapters.retailers import (
+from dropkeep.adapters.homes import HomesBgAdapter
+from dropkeep.adapters.imot import ImotBgAdapter
+from dropkeep.adapters.imotinet import ImotiNetAdapter
+from dropkeep.adapters.pazaruvaj import PazaruvajAdapter, _item_from_box
+from dropkeep.adapters.retailers import (
     ArdesAdapter,
     JarComputersAdapter,
     PlesioAdapter,
     TechnomarketAdapter,
 )
-from pricewatch.core.currency import to_eur
-from pricewatch.core.models import Listing, Offer, PricePoint, Watch
-from pricewatch.core.schemas import Filters
-from pricewatch.core.text import product_identity, search_relevance
-from pricewatch.llm.extraction import parse_query_regex
-from pricewatch.scraping.fetcher import looks_blocked
-from pricewatch.scraping.pipeline import HEARTBEAT, ChangeEvent, _should_record
-from pricewatch.watches.engine import (
+from dropkeep.core.currency import to_eur
+from dropkeep.core.models import Listing, Offer, PricePoint, Watch
+from dropkeep.core.schemas import Filters
+from dropkeep.core.text import product_identity, search_relevance
+from dropkeep.llm.extraction import parse_query_regex
+from dropkeep.scraping.fetcher import looks_blocked
+from dropkeep.scraping.pipeline import HEARTBEAT, ChangeEvent, _should_record
+from dropkeep.watches.engine import (
     listing_matches_criteria,
     watch_matches_offer_event,
     watch_matches_search_offer,
@@ -443,7 +443,7 @@ def test_facebook_product_and_property_urls_use_separate_categories() -> None:
 
 
 def test_pages_are_decoded_in_their_own_charset() -> None:
-    from pricewatch.scraping.fetcher import decode_body
+    from dropkeep.scraping.fetcher import decode_body
 
     imot = '<html><head><meta http-equiv="Content-Type" content="text/html; charset=windows-1251"></head>Двустаен'
     assert decode_body(imot.encode("cp1251"), {"Content-Type": "text/html"}).endswith("Двустаен")

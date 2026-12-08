@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from pricewatch.adapters.promo_metro import (
+from dropkeep.adapters.promo_metro import (
     BATCH,
     MetroPromoAdapter,
     parse_catalogs,
@@ -12,8 +12,8 @@ from pricewatch.adapters.promo_metro import (
     parse_variants,
     variants_url,
 )
-from pricewatch.core.enums import FetchTier
-from pricewatch.scraping.fetcher import FetchResult
+from dropkeep.core.enums import FetchTier
+from dropkeep.scraping.fetcher import FetchResult
 from tests.conftest import FIXTURES as FIX
 
 SEARCH = (FIX / "promo_metro_search.json").read_text(encoding="utf-8")

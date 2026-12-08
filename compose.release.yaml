@@ -1,10 +1,10 @@
-# PriceWatch, ready to run. Download this one file, then run:
+# Dropkeep, ready to run. Download this one file, then run:
 #   docker compose -f compose.release.yaml up -d
 # and open http://127.0.0.1:18010. The pairing code is in:
-#   docker compose -f compose.release.yaml logs pricewatch
+#   docker compose -f compose.release.yaml logs dropkeep
 services:
-  pricewatch:
-    image: ${PW_IMAGE:-ghcr.io/vtinev/pricewatch:latest}
+  dropkeep:
+    image: ${PW_IMAGE:-ghcr.io/vtinev/dropkeep:latest}
     restart: unless-stopped
     ports:
       - "${PW_BIND:-127.0.0.1}:${PW_HOST_PORT:-18010}:8000"
@@ -15,7 +15,6 @@ services:
     environment:
       PW_FRONTEND_DIST: /app/frontend/dist
       PW_DATA_DIR: /app/data
-      PW_DATABASE_URL: sqlite+aiosqlite:////app/data/pricewatch.db
       PW_API_HOST: 0.0.0.0
       PW_BIND: ${PW_BIND:-127.0.0.1}
       PW_HOST_PORT: ${PW_HOST_PORT:-18010}
@@ -23,7 +22,7 @@ services:
       PW_TELEGRAM_BOT_TOKEN: ${PW_TELEGRAM_BOT_TOKEN:-}
       TZ: ${PW_TIMEZONE:-UTC}
     volumes:
-      - pricewatch-data:/app/data
+      - dropkeep-data:/app/data
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/readyz')"]
       interval: 30s
@@ -32,4 +31,4 @@ services:
       start_period: 20s
 
 volumes:
-  pricewatch-data:
+  dropkeep-data:

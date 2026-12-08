@@ -11,15 +11,15 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from pricewatch.analytics.queries import real_estate_trend, score_listing_deal
-from pricewatch.api.app import app
-from pricewatch.config import settings
-from pricewatch.core.db import get_session
-from pricewatch.core.models import Base, Listing, Notification, Offer, PricePoint, Source
-from pricewatch.core.schemas import RawItem
-from pricewatch.scraping.pipeline import ingest_offer
-from pricewatch.tasks.runner import backup_database
-from pricewatch.watches.engine import evaluate_events
+from dropkeep.analytics.queries import real_estate_trend, score_listing_deal
+from dropkeep.api.app import app
+from dropkeep.config import settings
+from dropkeep.core.db import get_session
+from dropkeep.core.models import Base, Listing, Notification, Offer, PricePoint, Source
+from dropkeep.core.schemas import RawItem
+from dropkeep.scraping.pipeline import ingest_offer
+from dropkeep.tasks.runner import backup_database
+from dropkeep.watches.engine import evaluate_events
 
 
 @pytest.fixture
@@ -111,7 +111,7 @@ async def test_comparables_stay_in_city_and_property_type(database):
 
 
 async def test_backup_reads_committed_wal_and_can_be_restored(tmp_path, monkeypatch):
-    from pricewatch.core import db
+    from dropkeep.core import db
 
     path = tmp_path / "custom-name.db"
     source = sqlite3.connect(path)
@@ -139,8 +139,8 @@ async def test_backup_reads_committed_wal_and_can_be_restored(tmp_path, monkeypa
 
 
 async def test_search_track_price_drop_deliver_once_through_real_api(database, monkeypatch):
-    from pricewatch.adapters import base
-    from pricewatch.notify import telegram
+    from dropkeep.adapters import base
+    from dropkeep.notify import telegram
 
     session, source, _ = database
     item = RawItem(
@@ -197,7 +197,7 @@ async def test_search_track_price_drop_deliver_once_through_real_api(database, m
 
 
 async def test_backup_rejects_invalid_copy_without_pruning_good_backups(tmp_path, monkeypatch):
-    from pricewatch.core import db
+    from dropkeep.core import db
 
     path = tmp_path / "invalid.db"
     with sqlite3.connect(path) as connection:
@@ -206,7 +206,7 @@ async def test_backup_rejects_invalid_copy_without_pruning_good_backups(tmp_path
         )
     directory = tmp_path / "backups"
     directory.mkdir()
-    good = directory / "pricewatch-old.db"
+    good = directory / "dropkeep-old.db"
     good.write_bytes(b"preserve me")
     monkeypatch.setattr(settings, "data_dir", tmp_path)
     monkeypatch.setattr(settings, "database_url", f"sqlite+aiosqlite:///{path}")
@@ -220,12 +220,12 @@ async def test_backup_rejects_invalid_copy_without_pruning_good_backups(tmp_path
 
 
 async def test_portable_configuration_is_additive_idempotent_and_excludes_secrets(database):
-    from pricewatch.api.routers.transfer import (
+    from dropkeep.api.routers.transfer import (
         Configuration,
         export_configuration,
         import_configuration,
     )
-    from pricewatch.core.models import Product, Watch
+    from dropkeep.core.models import Product, Watch
 
     session, source, _ = database
     product = Product(title="ThinkPad T14", normalized_title="thinkpad t14")
@@ -268,8 +268,8 @@ async def test_portable_configuration_is_additive_idempotent_and_excludes_secret
 async def test_import_validates_entire_document_before_writing(database):
     from fastapi import HTTPException
 
-    from pricewatch.api.routers.transfer import Configuration, import_configuration
-    from pricewatch.core.models import Watch
+    from dropkeep.api.routers.transfer import Configuration, import_configuration
+    from dropkeep.core.models import Watch
 
     session, _, _ = database
     data = {
@@ -287,7 +287,7 @@ async def test_import_validates_entire_document_before_writing(database):
 async def test_failed_alert_can_be_requeued_but_sent_alert_cannot(database):
     from fastapi import HTTPException
 
-    from pricewatch.api.routers.watches import retry_notification
+    from dropkeep.api.routers.watches import retry_notification
 
     session, _, _ = database
     alert = Notification(
@@ -303,8 +303,8 @@ async def test_failed_alert_can_be_requeued_but_sent_alert_cannot(database):
 
 
 async def test_push_delivery_is_independent_of_telegram_and_honors_mute(database, monkeypatch):
-    from pricewatch.core.models import PushDelivery, PushSubscription, Watch
-    from pricewatch.notify import push
+    from dropkeep.core.models import PushDelivery, PushSubscription, Watch
+    from dropkeep.notify import push
 
     session, _, _ = database
     monkeypatch.setattr(push, "configured", lambda: True)
@@ -337,8 +337,8 @@ async def test_push_delivery_is_independent_of_telegram_and_honors_mute(database
 async def test_push_transient_failure_retries_and_expired_subscription_is_removed(
     database, monkeypatch
 ):
-    from pricewatch.core.models import PushDelivery, PushSubscription, Watch
-    from pricewatch.notify import push
+    from dropkeep.core.models import PushDelivery, PushSubscription, Watch
+    from dropkeep.notify import push
 
     session, _, _ = database
     monkeypatch.setattr(push, "configured", lambda: True)
@@ -373,7 +373,7 @@ async def test_push_transient_failure_retries_and_expired_subscription_is_remove
 
 
 async def test_csv_export_preserves_unknown_shipping_and_authentication(database):
-    from pricewatch.core.models import Product
+    from dropkeep.core.models import Product
 
     session, source, _ = database
     source.name = "=formula"
@@ -418,7 +418,7 @@ async def test_csv_export_preserves_unknown_shipping_and_authentication(database
 
 
 def test_upgrade_from_previous_schema_adds_area_and_push_without_inventing_history(tmp_path):
-    from pricewatch.core.db import _migrate
+    from dropkeep.core.db import _migrate
 
     engine = sa.create_engine(f"sqlite:///{tmp_path / 'old-schema.db'}")
     with engine.begin() as connection:
@@ -454,9 +454,9 @@ async def test_readiness_detects_database_failure_and_missing_scheduler(database
     import importlib
     import json
 
-    from pricewatch.core import db
+    from dropkeep.core import db
 
-    module = importlib.import_module("pricewatch.api.app")
+    module = importlib.import_module("dropkeep.api.app")
     _, _, engine = database
     monkeypatch.setattr(db, "get_engine", lambda: engine)
     monkeypatch.setattr(module, "RUN_SCHEDULER", False)

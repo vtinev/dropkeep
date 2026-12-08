@@ -1,5 +1,5 @@
 {
-  "name": "pricewatch-frontend",
+  "name": "dropkeep-frontend",
   "private": true,
   "version": "0.1.2",
   "type": "module",
@@ -10,7 +10,7 @@
     "test:e2e": "playwright test",
     "preview": "vite preview",
     "test:unit": "node --test tests/*.test.mjs",
-    "test:e2e:integration": "npm run build && playwright test --config=playwright.integration.config.ts && vite build --base=/test-pricewatch/ --outDir=dist-e2e-prefix && E2E_PREFIX=/test-pricewatch playwright test --config=playwright.integration.config.ts",
+    "test:e2e:integration": "npm run build && playwright test --config=playwright.integration.config.ts && vite build --base=/test-dropkeep/ --outDir=dist-e2e-prefix && E2E_PREFIX=/test-dropkeep playwright test --config=playwright.integration.config.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

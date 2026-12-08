@@ -37,7 +37,7 @@ type Sort = 'discount' | 'price' | 'ending' | 'newest'
 function usePersisted<T>(key: string, initial: T) {
   const [value, setValue] = useState<T>(() => {
     try {
-      const raw = localStorage.getItem(`pricewatch.promos.${key}`)
+      const raw = localStorage.getItem(`dropkeep.promos.${key}`)
       return raw ? (JSON.parse(raw) as T) : initial
     } catch {
       return initial
@@ -45,7 +45,7 @@ function usePersisted<T>(key: string, initial: T) {
   })
   useEffect(() => {
     try {
-      localStorage.setItem(`pricewatch.promos.${key}`, JSON.stringify(value))
+      localStorage.setItem(`dropkeep.promos.${key}`, JSON.stringify(value))
     } catch {
       /* storage unavailable */
     }
@@ -336,7 +336,7 @@ export function PromotionsPage() {
               <EmptyState
                 icon={<Tag size={24} />}
                 title="No promotions collected yet"
-                description="Collect this week's offers and brochures from the stores PriceWatch knows about. It takes a minute or two."
+                description="Collect this week's offers and brochures from the stores Dropkeep knows about. It takes a minute or two."
                 action={
                   <Button variant="primary" onClick={() => refresh.mutate()} loading={refresh.isPending}>
                     Collect offers

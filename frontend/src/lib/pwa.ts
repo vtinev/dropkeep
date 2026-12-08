@@ -1,10 +1,10 @@
 import { api } from '@/lib/api'
-import type { Notification as PriceWatchNotification } from '@/lib/api'
+import type { Notification as DropkeepNotification } from '@/lib/api'
 import { appUrl } from '@/lib/paths'
 import { money } from '@/lib/format'
 
-const ENABLED_KEY = 'pricewatch.browser-notifications'
-const LAST_NOTIFICATION_KEY = 'pricewatch.last-browser-notification'
+const ENABLED_KEY = 'dropkeep.browser-notifications'
+const LAST_NOTIFICATION_KEY = 'dropkeep.last-browser-notification'
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>
@@ -23,11 +23,11 @@ export function registerPwa() {
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault()
     installPrompt = event as InstallPromptEvent
-    window.dispatchEvent(new Event('pricewatch:installable'))
+    window.dispatchEvent(new Event('dropkeep:installable'))
   })
   window.addEventListener('appinstalled', () => {
     installPrompt = null
-    window.dispatchEvent(new Event('pricewatch:installable'))
+    window.dispatchEvent(new Event('dropkeep:installable'))
   })
 }
 
@@ -52,13 +52,13 @@ export async function enableBrowserNotifications(): Promise<boolean> {
   const permission = await Notification.requestPermission()
   const enabled = permission === 'granted'
   localStorage.setItem(ENABLED_KEY, String(enabled))
-  window.dispatchEvent(new Event('pricewatch:notification-setting'))
+  window.dispatchEvent(new Event('dropkeep:notification-setting'))
   return enabled
 }
 
 export function disableBrowserNotifications() {
   localStorage.setItem(ENABLED_KEY, 'false')
-  window.dispatchEvent(new Event('pricewatch:notification-setting'))
+  window.dispatchEvent(new Event('dropkeep:notification-setting'))
 }
 
 export async function showBrowserNotification(title: string, body: string, url = '/watches') {
@@ -68,12 +68,12 @@ export async function showBrowserNotification(title: string, body: string, url =
     body,
     icon: appUrl('/icons/icon-192.png'),
     badge: appUrl('/icons/badge-96.png'),
-    tag: `pricewatch-${Date.now()}`,
+    tag: `dropkeep-${Date.now()}`,
     data: { url: appUrl(url) },
   })
 }
 
-export async function deliverNewNotifications(notifications: PriceWatchNotification[]) {
+export async function deliverNewNotifications(notifications: DropkeepNotification[]) {
   if (!browserNotificationsEnabled() || !notifications.length) return
   const latestSeen = Number(localStorage.getItem(LAST_NOTIFICATION_KEY) || 0)
   const newestId = Math.max(...notifications.map((notification) => notification.id))
@@ -86,9 +86,7 @@ export async function deliverNewNotifications(notifications: PriceWatchNotificat
     .sort((a, b) => a.id - b.id)
   for (const notification of unseen.slice(-5)) {
     const payload = notification.payload
-    const title = String(
-      payload.title ?? payload.product_title ?? payload.listing_title ?? 'PriceWatch alert',
-    )
+    const title = String(payload.title ?? payload.product_title ?? payload.listing_title ?? 'Dropkeep alert')
     const price = payload.price_eur != null ? ` · ${money(Number(payload.price_eur))}` : ''
     const body = `${notification.event.replaceAll('_', ' ')}${price}`
     const url = typeof payload.app_url === 'string' ? payload.app_url : '/watches'
@@ -97,7 +95,7 @@ export async function deliverNewNotifications(notifications: PriceWatchNotificat
   localStorage.setItem(LAST_NOTIFICATION_KEY, String(newestId))
 }
 
-const PUSH_KEY = 'pricewatch.background-push'
+const PUSH_KEY = 'dropkeep.background-push'
 export const backgroundPushEnabled = () =>
   browserNotificationsSupported() && localStorage.getItem(PUSH_KEY) === 'true'
 export const backgroundPushSupported = () =>
@@ -131,7 +129,7 @@ export async function enableBackgroundPush() {
   await api.subscribePush(subscription.toJSON())
   localStorage.setItem(ENABLED_KEY, 'true')
   localStorage.setItem(PUSH_KEY, 'true')
-  window.dispatchEvent(new Event('pricewatch:notification-setting'))
+  window.dispatchEvent(new Event('dropkeep:notification-setting'))
 }
 
 export async function disableBackgroundPush() {
@@ -142,7 +140,7 @@ export async function disableBackgroundPush() {
     await subscription.unsubscribe()
   }
   localStorage.removeItem(PUSH_KEY)
-  window.dispatchEvent(new Event('pricewatch:notification-setting'))
+  window.dispatchEvent(new Event('dropkeep:notification-setting'))
 }
 
 export async function reconcileBackgroundPush() {
@@ -151,5 +149,5 @@ export async function reconcileBackgroundPush() {
   const subscription = await registration?.pushManager.getSubscription()
   if (subscription && (await api.pushSubscriptionStatus(subscription.endpoint)).active) return
   localStorage.removeItem(PUSH_KEY)
-  window.dispatchEvent(new Event('pricewatch:notification-setting'))
+  window.dispatchEvent(new Event('dropkeep:notification-setting'))
 }

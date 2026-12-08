@@ -115,7 +115,7 @@ export function SourceFields({
   if (source.adapter.type === 'builtin')
     return (
       <p className="text-sm muted">
-        This store uses a reviewed adapter bundled with PriceWatch. Its extraction code is maintained with the
+        This store uses a reviewed adapter bundled with Dropkeep. Its extraction code is maintained with the
         application.
       </p>
     )

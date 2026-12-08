@@ -1,10 +1,10 @@
-# Optional integration: docker network create pricewatch-mcp
+# Optional integration: docker network create dropkeep-mcp
 # docker compose -f compose.yaml -f compose.mcp.yaml up --build -d
 services:
-  pricewatch:
-    networks: [default, pricewatch-mcp]
+  dropkeep:
+    networks: [default, dropkeep-mcp]
 
 networks:
-  pricewatch-mcp:
+  dropkeep-mcp:
     external: true
-    name: pricewatch-mcp
+    name: dropkeep-mcp

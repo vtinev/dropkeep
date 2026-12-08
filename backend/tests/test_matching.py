@@ -7,11 +7,11 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from pricewatch.config import settings
-from pricewatch.core.db import MIGRATIONS_DIR
-from pricewatch.core.enums import MatchVerdict
-from pricewatch.core.models import Base, Offer, Product, Source
-from pricewatch.llm import matching
+from dropkeep.config import settings
+from dropkeep.core.db import MIGRATIONS_DIR
+from dropkeep.core.enums import MatchVerdict
+from dropkeep.core.models import Base, Offer, Product, Source
+from dropkeep.llm import matching
 
 
 async def _database(path):

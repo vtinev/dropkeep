@@ -5,15 +5,15 @@ from __future__ import annotations
 from datetime import date
 from urllib.parse import parse_qs, urlparse
 
-from pricewatch.adapters.promo_praktiker import (
+from dropkeep.adapters.promo_praktiker import (
     PraktikerPromoAdapter,
     campaign_from_url,
     parse_brochure,
     parse_search,
     search_url,
 )
-from pricewatch.core.enums import FetchTier, SourceKind
-from pricewatch.scraping.fetcher import FetchResult
+from dropkeep.core.enums import FetchTier, SourceKind
+from dropkeep.scraping.fetcher import FetchResult
 from tests.conftest import FIXTURES
 
 

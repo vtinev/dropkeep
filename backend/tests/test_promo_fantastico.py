@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from datetime import date
 
-from pricewatch.adapters.promo_fantastico import (
+from dropkeep.adapters.promo_fantastico import (
     FantasticoPromoAdapter,
     kzp_url,
     parse_brochures,
     parse_kzp_csv,
 )
-from pricewatch.core.enums import FetchTier
-from pricewatch.scraping.fetcher import FetchResult
+from dropkeep.core.enums import FetchTier
+from dropkeep.scraping.fetcher import FetchResult
 from tests.conftest import FIXTURES as FIX
 
 KZP = (FIX / "promo_fantastico_kzp.csv").read_text(encoding="utf-8")

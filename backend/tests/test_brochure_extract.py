@@ -11,10 +11,10 @@ import numpy as np
 import sqlalchemy as sa
 from PIL import Image
 
-import pricewatch.promos.brochure_extract as bx
-from pricewatch.core.models import Brochure, Promotion, Source
-from pricewatch.promos import service
-from pricewatch.promos.schemas import PromoItem
+import dropkeep.promos.brochure_extract as bx
+from dropkeep.core.models import Brochure, Promotion, Source
+from dropkeep.promos import service
+from dropkeep.promos.schemas import PromoItem
 from tests.test_regressions import _database
 
 TODAY = service.today()

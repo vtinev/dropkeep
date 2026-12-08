@@ -6,7 +6,7 @@ from datetime import date
 
 import pytest
 
-from pricewatch.adapters.promo_bauhaus import (
+from dropkeep.adapters.promo_bauhaus import (
     PUBLITAS_GROUP,
     BauhausPromoAdapter,
     brochure_dates,
@@ -15,8 +15,8 @@ from pricewatch.adapters.promo_bauhaus import (
     parse_publitas,
     parse_top_categories,
 )
-from pricewatch.core.enums import FetchTier
-from pricewatch.scraping.fetcher import FetchResult
+from dropkeep.core.enums import FetchTier
+from dropkeep.scraping.fetcher import FetchResult
 from tests.conftest import FIXTURES as FIX
 
 FROM, TO = date(2026, 10, 8), date(2026, 10, 21)

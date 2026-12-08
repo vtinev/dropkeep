@@ -1,4 +1,4 @@
-/** Response and request shapes of the PriceWatch API. */
+/** Response and request shapes of the Dropkeep API. */
 
 // ---------------------------------------------------------------- types
 export type ListingMapItem = {

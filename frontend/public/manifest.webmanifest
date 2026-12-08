@@ -1,6 +1,6 @@
 {
-  "name": "PriceWatch - Price & Property Tracker",
-  "short_name": "PriceWatch",
+  "name": "Dropkeep - Price & Property Tracker",
+  "short_name": "Dropkeep",
   "description": "Track product prices, marketplace listings, and property opportunities from one private dashboard.",
   "id": "./",
   "start_url": "./",

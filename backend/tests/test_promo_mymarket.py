@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from datetime import date
 
-from pricewatch.adapters.promo_mymarket import (
+from dropkeep.adapters.promo_mymarket import (
     MyMarketAdapter,
     parse_brochures,
     parse_pdf_url,
     parse_specials,
 )
-from pricewatch.scraping.fetcher import FetchResult, FetchTier
+from dropkeep.scraping.fetcher import FetchResult, FetchTier
 from tests.conftest import FIXTURES
 
 

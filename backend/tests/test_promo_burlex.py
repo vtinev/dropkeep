@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from pricewatch.adapters.promo_burlex import (
+from dropkeep.adapters.promo_burlex import (
     BurlexAdapter,
     parse_brochures_api,
     parse_offers,

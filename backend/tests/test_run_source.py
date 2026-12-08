@@ -6,13 +6,13 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-import pricewatch.notify.telegram as telegram
-import pricewatch.tasks.runner as runner
-from pricewatch.adapters.base import BaseAdapter, SourceSpec
-from pricewatch.config import settings
-from pricewatch.core.enums import SourceKind
-from pricewatch.core.models import Base, ScrapeRun, Source
-from pricewatch.core.schemas import RawItem
+import dropkeep.notify.telegram as telegram
+import dropkeep.tasks.runner as runner
+from dropkeep.adapters.base import BaseAdapter, SourceSpec
+from dropkeep.config import settings
+from dropkeep.core.enums import SourceKind
+from dropkeep.core.models import Base, ScrapeRun, Source
+from dropkeep.core.schemas import RawItem
 
 
 class FakeAdapter(BaseAdapter):

@@ -3,11 +3,11 @@
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from pricewatch.api.routers import regional
-from pricewatch.core import currency
-from pricewatch.core.models import Base
-from pricewatch.llm.extraction import parse_query_regex
-from pricewatch.notify import telegram
+from dropkeep.api.routers import regional
+from dropkeep.core import currency
+from dropkeep.core.models import Base
+from dropkeep.llm.extraction import parse_query_regex
+from dropkeep.notify import telegram
 
 
 @pytest.fixture

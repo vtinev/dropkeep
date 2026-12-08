@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from pricewatch.adapters.promo_cba import CbaPromoAdapter, parse_brochures
-from pricewatch.core.enums import FetchTier
-from pricewatch.scraping.fetcher import FetchResult
+from dropkeep.adapters.promo_cba import CbaPromoAdapter, parse_brochures
+from dropkeep.core.enums import FetchTier
+from dropkeep.scraping.fetcher import FetchResult
 from tests.conftest import FIXTURES as FIX
 
 HTML = (FIX / "promo_cba_brochures.html").read_text(encoding="utf-8")

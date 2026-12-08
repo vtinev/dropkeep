@@ -7,7 +7,7 @@ import type { RemovedSource, SourcePack } from '@/lib/packs'
 import { downloadFile } from '@/lib/download'
 
 /** File name used for every exported pack, so shared files are recognisable. */
-export const exportFileName = (packId: string) => `${packId}.pricewatch.json`
+export const exportFileName = (packId: string) => `${packId}.dropkeep.json`
 
 type PendingRemoval = { pack: SourcePack; sourceId?: string; name: string }
 

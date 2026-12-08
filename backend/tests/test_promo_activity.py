@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import pricewatch.promos.brochure_extract as bx
-from pricewatch.llm.client import llm, llm_purpose
-from pricewatch.promos.activity import Activity
+import dropkeep.promos.brochure_extract as bx
+from dropkeep.llm.client import llm, llm_purpose
+from dropkeep.promos.activity import Activity
 
 
 def test_refresh_tracks_each_store_from_queued_to_done() -> None:
@@ -105,8 +105,8 @@ async def test_a_second_sweep_does_not_start_while_one_runs(monkeypatch) -> None
 
 
 def test_chain_run_status_reflects_what_was_collected():
-    from pricewatch.core.enums import RunStatus
-    from pricewatch.promos.service import chain_run_status
+    from dropkeep.core.enums import RunStatus
+    from dropkeep.promos.service import chain_run_status
 
     assert chain_run_status(False, [], True) is RunStatus.OK
     assert chain_run_status(False, [], False) is RunStatus.DEGRADED

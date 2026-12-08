@@ -5,10 +5,10 @@ import pytest
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from pricewatch.core.models import Base, Source, Watch
-from pricewatch.promos import service
-from pricewatch.promos.schemas import PromoItem
-from pricewatch.promos.watch import (
+from dropkeep.core.models import Base, Source, Watch
+from dropkeep.promos import service
+from dropkeep.promos.schemas import PromoItem
+from dropkeep.promos.watch import (
     PromoCriteria,
     default_name,
     format_promotions,
