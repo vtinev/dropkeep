@@ -35,7 +35,30 @@ EDITABLE = {
     "deal_alerts_scope": lambda: settings.deal_alerts_scope,
     "deal_min_discount_pct": lambda: settings.deal_min_discount_pct,
     "public_url": lambda: settings.public_url,
+    # Connections and keys that used to need an .env edit and a restart.
+    "ebay_client_id": lambda: settings.ebay_client_id,
+    "ebay_client_secret": lambda: settings.ebay_client_secret,
+    "facebook_cookie": lambda: settings.facebook_cookie,
+    "facebook_cities": lambda: settings.facebook_cities,
+    "lm_studio_api_key": lambda: settings.lm_studio_api_key,
+    "ollama_url": lambda: settings.ollama_url,
+    "llm_vision_model": lambda: settings.llm_vision_model,
+    "brochure_extract_enabled": lambda: settings.brochure_extract_enabled,
+    "brochure_extract_max_pages": lambda: settings.brochure_extract_max_pages,
+    # Scraping limits.
+    "user_agent": lambda: settings.user_agent,
+    "default_rate_limit_rps": lambda: settings.default_rate_limit_rps,
+    "http_timeout_seconds": lambda: settings.http_timeout_seconds,
+    "max_retries": lambda: settings.max_retries,
+    "http_cache_ttl_seconds": lambda: settings.http_cache_ttl_seconds,
 }
+
+# Write-only: reads report only whether a value is set, never the value.
+SECRETS = {"telegram_bot_token", "ebay_client_secret", "facebook_cookie", "lm_studio_api_key"}
+
+# Copied from the database onto `settings` at startup. Telegram keys are read from
+# the database when used, so they stay out.
+RUNTIME_KEYS = tuple(k for k in EDITABLE if k not in {"telegram_bot_token", "telegram_chat_id"})
 
 
 class SettingsPatch(BaseModel):
@@ -110,6 +133,49 @@ def _service_url(key: str, value: Any) -> str:
     return str(value)[:500]
 
 
+def _secret(key: str, value: Any) -> str:
+    """Return a trimmed secret; an empty string clears it."""
+    value = str(value or "").strip()
+    if len(value) > 8000:
+        raise HTTPException(422, f"{key} is too long")
+    return value
+
+
+def _text(limit: int, *, required: bool = False) -> Callable[[str, Any], str]:
+    """Return a validator for a single-line string of at most `limit` characters."""
+
+    def validate(key: str, value: Any) -> str:
+        value = str(value or "").strip()
+        if "\n" in value or len(value) > limit or (required and not value):
+            raise HTTPException(
+                422, f"{key} must be one line of {'1-' if required else 'up to '}{limit} characters"
+            )
+        return value
+
+    return validate
+
+
+def _number(low: float, high: float, kind: type = float) -> Callable[[str, Any], Any]:
+    """Return a validator for a number from low to high, as int or float."""
+
+    def validate(key: str, value: Any) -> Any:
+        if (
+            not isinstance(value, (int, float))
+            or isinstance(value, bool)
+            or not low <= value <= high
+            or (kind is int and value != int(value))
+        ):
+            raise HTTPException(422, f"{key} must be from {low:g} to {high:g}")
+        return kind(value)
+
+    return validate
+
+
+def _optional_model_name(key: str, value: Any) -> str:
+    """Return a model name, or an empty string for none."""
+    return _model_name(key, value) if str(value or "").strip() else ""
+
+
 def _model_name(key: str, value: Any) -> str:
     """Return a trimmed model name of 1 to 200 characters."""
     value = str(value).strip()
@@ -134,6 +200,20 @@ SETTING_VALIDATORS: dict[str, Callable[[str, Any], Any]] = {
     "lm_studio_url": _service_url,
     "llm_model": _model_name,
     "embed_model": _model_name,
+    "ebay_client_id": _text(200),
+    "ebay_client_secret": _secret,
+    "facebook_cookie": _secret,
+    "lm_studio_api_key": _secret,
+    "facebook_cities": _text(500),
+    "ollama_url": _service_url,
+    "llm_vision_model": _optional_model_name,
+    "brochure_extract_enabled": _boolean,
+    "brochure_extract_max_pages": _number(1, 200, int),
+    "user_agent": _text(400, required=True),
+    "default_rate_limit_rps": _number(0.01, 5),
+    "http_timeout_seconds": _number(5, 180),
+    "max_retries": _number(0, 8, int),
+    "http_cache_ttl_seconds": _number(0, 86400, int),
 }
 
 
@@ -147,8 +227,8 @@ async def read_settings(session: Session) -> dict[str, Any]:
     out = {}
     for key, default in EDITABLE.items():
         value = await get_setting(session, key, default())
-        # Never echo the bot token back; the UI only needs to know it is set.
-        out[key] = bool(value) if key == "telegram_bot_token" else value
+        # Never echo a secret back; the UI only needs to know it is set.
+        out[key] = bool(value) if key in SECRETS else value
     return out
 
 
@@ -169,10 +249,20 @@ async def update_settings(session: Session, patch: SettingsPatch) -> dict[str, A
         "llm_enabled",
         "llm_provider",
         "lm_studio_url",
+        "lm_studio_api_key",
+        "ollama_url",
+        "llm_vision_model",
     }:
         from dropkeep.llm.client import llm
 
         llm.reset()
+    if set(patch.values) & {"ebay_client_id", "ebay_client_secret"}:
+        # Drop a token issued for the old keys.
+        from dropkeep.adapters.base import load_adapters
+
+        ebay = load_adapters().get("ebay")
+        if ebay is not None:
+            ebay._token = None
     await session.commit()
     if set(patch.values) & {"digest_hour", "digest_minute"}:
         from dropkeep.tasks.scheduler import reschedule_runtime_jobs, scheduler

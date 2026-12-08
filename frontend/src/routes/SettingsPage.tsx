@@ -2,7 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PageHeader } from '@/components/Layout'
 import { Button, ErrorNote, Skeleton, useToast } from '@/components/ui'
+import { Gauge, KeyRound, ServerCog } from 'lucide-react'
 import { ApiAccessSettings } from '@/components/settings/ApiAccessSettings'
+import { EnvSettings, type EnvField } from '@/components/settings/EnvSettings'
 import { LlmSettings } from '@/components/settings/LlmSettings'
 import { MaintenanceSettings } from '@/components/settings/MaintenanceSettings'
 import { NotificationSettings } from '@/components/settings/NotificationSettings'
@@ -25,6 +27,84 @@ const DEFAULT_FORM: SettingsForm = {
   llmModel: 'qwen3:8b',
   embedModel: 'bge-m3',
 }
+
+const STORE_FIELDS: EnvField[] = [
+  {
+    key: 'ebay_client_id',
+    label: 'eBay App ID (client ID)',
+    type: 'text',
+    hint: 'From a free eBay developer account. With both keys, eBay searches use the official Browse API.',
+  },
+  { key: 'ebay_client_secret', label: 'eBay Cert ID (client secret)', type: 'secret' },
+  {
+    key: 'facebook_cookie',
+    label: 'Facebook cookie',
+    type: 'secret',
+    multiline: true,
+    placeholder: 'c_user=…; xs=…',
+    hint: 'The Cookie header from your own logged-in browser. Facebook Marketplace stores need it.',
+  },
+  {
+    key: 'facebook_cities',
+    label: 'Facebook Marketplace cities',
+    type: 'text',
+    placeholder: 'sofia,plovdiv,varna,burgas',
+    hint: 'Comma-separated location names searched when a search names no city.',
+  },
+]
+
+const AI_FIELDS: EnvField[] = [
+  { key: 'ollama_url', label: 'Ollama server URL', type: 'url', placeholder: 'http://127.0.0.1:11434' },
+  {
+    key: 'lm_studio_api_key',
+    label: 'LM Studio API key',
+    type: 'secret',
+    hint: 'Only if your LM Studio server requires one.',
+  },
+  {
+    key: 'llm_vision_model',
+    label: 'Vision model',
+    type: 'text',
+    placeholder: 'qwen3-vl-8b',
+    hint: 'Reads image-only brochures. Leave empty to keep brochures as links.',
+  },
+  {
+    key: 'brochure_extract_max_pages',
+    label: 'Brochure pages to read',
+    type: 'number',
+    min: 1,
+    max: 200,
+  },
+  {
+    key: 'brochure_extract_enabled',
+    label: 'Read brochures with the vision model',
+    type: 'toggle',
+    hint: 'Turns brochure pages into searchable offers.',
+  },
+]
+
+const SCRAPING_FIELDS: EnvField[] = [
+  {
+    key: 'default_rate_limit_rps',
+    label: 'Requests per second, per site',
+    type: 'number',
+    min: 0.01,
+    max: 5,
+    step: 0.05,
+    hint: 'The default for stores without their own limit. 0.2 is one request every 5 seconds.',
+  },
+  { key: 'http_timeout_seconds', label: 'Request timeout (seconds)', type: 'number', min: 5, max: 180 },
+  { key: 'max_retries', label: 'Retries after a failed request', type: 'number', min: 0, max: 8 },
+  {
+    key: 'http_cache_ttl_seconds',
+    label: 'Page cache (seconds)',
+    type: 'number',
+    min: 0,
+    max: 86400,
+    hint: 'How long a fetched page is reused. 0 turns the cache off.',
+  },
+  { key: 'user_agent', label: 'User agent', type: 'text' },
+]
 
 export function SettingsPage() {
   const client = useQueryClient()
@@ -101,6 +181,29 @@ export function SettingsPage() {
         </SettingsGroup>
         <SettingsGroup title="Local AI">
           <LlmSettings form={form} update={update} />
+          <EnvSettings
+            title="AI connections"
+            icon={<ServerCog size={17} />}
+            description="Model server addresses, keys and brochure reading."
+            fields={AI_FIELDS}
+            values={settings.data}
+          />
+        </SettingsGroup>
+        <SettingsGroup title="Connections and limits">
+          <EnvSettings
+            title="Store keys"
+            icon={<KeyRound size={17} />}
+            description="Keys and cookies some stores need. Saved here, they replace the values from the .env file and apply at once. Saved secrets are never shown again."
+            fields={STORE_FIELDS}
+            values={settings.data}
+          />
+          <EnvSettings
+            title="Scraping limits"
+            icon={<Gauge size={17} />}
+            description="How politely and patiently Dropkeep fetches pages."
+            fields={SCRAPING_FIELDS}
+            values={settings.data}
+          />
         </SettingsGroup>
         <SettingsGroup title="Your data">
           <MaintenanceSettings />
