@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { BellPlus, RefreshCw, Search, Tag, X } from 'lucide-react'
+import { AddToListButton } from '@/components/AddToList'
 import { PageHeader } from '@/components/Layout'
 import { PromoWatchModal } from '@/components/PromoWatchModal'
 import {
@@ -69,6 +70,11 @@ export function PromotionsPage() {
   const [draft, setDraft] = useState('')
   const [alertOpen, setAlertOpen] = useState(false)
   const q = useDebounced(draft.trim(), 300)
+  // The search words without "-word" exclusions: what to write on a list when nothing matches.
+  const plainQuery = q
+    .split(/\s+/)
+    .filter((word) => word && !word.startsWith('-'))
+    .join(' ')
 
   // "/" jumps to search, like most catalogue sites.
   useEffect(() => {
@@ -354,11 +360,26 @@ export function PromotionsPage() {
                 icon={<Search size={24} />}
                 title="No offers match"
                 description={
-                  when === 'upcoming'
-                    ? 'No upcoming offers have been announced for this selection yet.'
-                    : 'Try another category or store, or clear the filters.'
+                  plainQuery
+                    ? `No ${when === 'upcoming' ? 'upcoming ' : ''}offer matches “${plainQuery}”${hasFilters ? ' with these filters' : ''}. You can still put it on a shopping list as a plain line.`
+                    : when === 'upcoming'
+                      ? 'No upcoming offers have been announced for this selection yet.'
+                      : 'Try another category or store, or clear the filters.'
                 }
-                action={hasFilters ? <Button onClick={clearFilters}>Clear filters</Button> : undefined}
+                action={
+                  plainQuery || hasFilters ? (
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {plainQuery && (
+                        <AddToListButton
+                          variant="button"
+                          target={{ kind: 'custom', title: plainQuery }}
+                          label={`Add “${plainQuery}” to a list`}
+                        />
+                      )}
+                      {hasFilters && <Button onClick={clearFilters}>Clear filters</Button>}
+                    </div>
+                  ) : undefined
+                }
               />
             ))}
           {!!items.length && (

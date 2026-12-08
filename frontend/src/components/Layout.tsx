@@ -139,7 +139,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <Search size={14} />
             <span className="flex-1">Jump to…</span>
             <kbd className="rounded border border-[var(--border)] px-1.5 py-0.5 text-[10px] faint">
-              {isMac ? '⌘' : 'Ctrl'} K
+              {isMac ? '⌘' : 'Ctrl'} P
             </kbd>
           </button>
         </div>

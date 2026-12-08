@@ -302,7 +302,7 @@ export function TrendChart({
       />
     )
   }
-  const color = 'var(--cool)'
+  const color = 'var(--accent)'
   return (
     <div style={{ height }} className="w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -351,7 +351,7 @@ export function DistrictBars({
   if (!data.length) {
     return <EmptyState title="No district data yet" description="Collect some property listings first." />
   }
-  const color = 'var(--cool)'
+  const color = 'var(--accent)'
   return (
     <div style={{ height }} className="w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -367,6 +367,7 @@ export function DistrictBars({
           <YAxis
             type="category"
             dataKey="district"
+            interval={0}
             tick={axisStyle}
             tickLine={false}
             axisLine={false}

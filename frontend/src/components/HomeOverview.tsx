@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Bell, Flame, Inbox } from 'lucide-react'
 import { api } from '@/lib/api'
 import type { Deal, Notification, Watch } from '@/lib/api'
-import { ago, money, num } from '@/lib/format'
+import { describeAlert } from '@/lib/alerts'
+import { ago, cn, money, num } from '@/lib/format'
 import { Link } from '@/lib/router'
 import { Skeleton } from '@/components/ui'
 
@@ -104,20 +105,35 @@ export function HomeOverview() {
         >
           {(rows: Notification[]) => (
             <ol>
-              {rows.map((alert) => (
-                <li key={alert.id} className="border-t border-[var(--border)] px-4 py-2.5 first:border-t-0">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="min-w-0 truncate text-sm">{alertTitle(alert)}</p>
-                    <time className="tnum shrink-0 text-xs text-[var(--cool)]" dateTime={alert.created_at}>
-                      {ago(alert.created_at)}
-                    </time>
-                  </div>
-                  <p className="mt-0.5 text-xs muted">
-                    {alertDetail(alert)}
-                    {alert.status === 'failed' && <span className="text-[var(--bad)]"> Not delivered</span>}
-                  </p>
-                </li>
-              ))}
+              {rows.map((alert) => {
+                const { title, detail, tone } = describeAlert(alert)
+                return (
+                  <li key={alert.id} className="border-t border-[var(--border)] px-4 py-2.5 first:border-t-0">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p
+                        className={cn(
+                          'min-w-0 truncate text-sm',
+                          tone === 'bad' && 'text-[var(--bad)]',
+                          tone === 'ok' && alert.event === 'source_health' && 'text-[var(--ok)]',
+                        )}
+                      >
+                        {title}
+                      </p>
+                      <time className="tnum shrink-0 text-xs text-[var(--cool)]" dateTime={alert.created_at}>
+                        {ago(alert.created_at)}
+                      </time>
+                    </div>
+                    {(detail || alert.status === 'failed') && (
+                      <p className="mt-0.5 line-clamp-2 text-xs muted">
+                        {detail}
+                        {alert.status === 'failed' && (
+                          <span className="text-[var(--bad)]"> Not delivered.</span>
+                        )}
+                      </p>
+                    )}
+                  </li>
+                )
+              })}
             </ol>
           )}
         </Block>
@@ -186,21 +202,6 @@ const WATCH_TYPES: Record<string, string> = {
   search: 'Search',
   real_estate: 'Property',
   promotion: 'Promotion',
-}
-
-function alertTitle(alert: Notification): string {
-  const p = alert.payload
-  return String(p.title ?? p.watch_name ?? p.source ?? 'Source health update')
-}
-
-function alertDetail(alert: Notification): string {
-  const p = alert.payload
-  const parts: string[] = []
-  if (p.price_eur != null) parts.push(money(Number(p.price_eur)))
-  if (p.drop_pct != null) parts.push(`${Number(p.drop_pct)}% drop`)
-  else if (alert.event === 'new_listing') parts.push('New listing')
-  if (typeof p.source === 'string' && p.title) parts.push(p.source)
-  return parts.join(', ')
 }
 
 function Figure({ label, value, children }: { label: string; value?: number; children?: ReactNode }) {
