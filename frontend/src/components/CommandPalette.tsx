@@ -70,7 +70,13 @@ export function CommandPalette({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) {
+      if (
+        event.key.toLowerCase() === 'p' &&
+        (event.metaKey || event.ctrlKey) &&
+        !event.shiftKey &&
+        !event.altKey
+      ) {
+        // Also stops the browser's print dialog, which Ctrl+P opens by default.
         event.preventDefault()
         onOpenChange(!open)
       } else if (event.key === 'Escape' && open) {

@@ -4,6 +4,7 @@ import { Inbox, RotateCcw } from 'lucide-react'
 import { PageHeader } from '@/components/Layout'
 import { Badge, Button, EmptyState, ErrorNote, Select, Skeleton, useToast } from '@/components/ui'
 import { api } from '@/lib/api'
+import { describeAlert } from '@/lib/alerts'
 import { ago, cn, money } from '@/lib/format'
 import { Link } from '@/lib/router'
 
@@ -73,6 +74,7 @@ export function NotificationsPage() {
         {notifications.data?.map((notification) => {
           const payload = notification.payload
           const reason = payload.reason as Record<string, unknown> | undefined
+          const described = describeAlert(notification)
           return (
             <article
               key={notification.id}
@@ -102,9 +104,16 @@ export function NotificationsPage() {
                 </span>
               </div>
               <div className="min-w-0">
-                <h2 className="text-[15px] font-medium tracking-normal">
-                  {String(payload.title ?? payload.watch_name ?? payload.source ?? 'Source health update')}
+                <h2
+                  className={cn(
+                    'text-[15px] font-medium tracking-normal',
+                    described.tone === 'bad' && 'text-[var(--bad)]',
+                  )}
+                >
+                  {described.title}
                 </h2>
+                {(notification.event === 'source_health' || notification.event === 'promotions') &&
+                  described.detail && <p className="mt-0.5 text-sm muted">{described.detail}</p>}
                 {payload.watch_name != null && (
                   <p className="mt-1 text-sm muted">Watch: {String(payload.watch_name)}</p>
                 )}

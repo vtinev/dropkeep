@@ -23,10 +23,11 @@ export type ListTarget =
       title: string
     }
   | {
-      /** A live search result with no stored row yet: saved as a snapshot, matched by link. */
+      /** A live search result with no stored row yet, saved as a snapshot and matched by
+       * link; or, without a link, a plain line of text such as "olive oil". */
       kind: 'custom'
       title: string
-      url: string
+      url?: string | null
       store?: string | null
       price_eur?: number | null
       image_url?: string | null
@@ -42,7 +43,7 @@ export function useShoppingIndex() {
 function entriesFor(index: ShoppingIndexEntry[] | undefined, target: ListTarget) {
   return (index ?? []).filter((e) =>
     target.kind === 'custom'
-      ? e.kind === 'custom' && e.url === target.url
+      ? !!target.url && e.kind === 'custom' && e.url === target.url
       : e.kind === target.kind && e.ref_id === target.ref_id,
   )
 }
@@ -53,7 +54,7 @@ function itemBody(target: ListTarget): ShoppingItemInput {
   return {
     kind: 'custom',
     title: target.title,
-    url: target.url,
+    url: target.url ?? null,
     store: target.store ?? null,
     price_eur: target.price_eur ?? null,
     image_url: image,
@@ -63,9 +64,12 @@ function itemBody(target: ListTarget): ShoppingItemInput {
 export function AddToListButton({
   target,
   variant = 'icon',
+  label: buttonLabel,
   className,
 }: {
   target: ListTarget
+  /** Text for the button variant, in place of "Add to list". */
+  label?: string
   /** icon: a round overlay button for cards; button: a labelled button for headers and rows. */
   variant?: 'icon' | 'button'
   className?: string
@@ -117,7 +121,7 @@ export function AddToListButton({
           className={className}
         >
           {added ? <ListChecks size={15} className="text-[var(--accent)]" /> : <ShoppingCart size={15} />}
-          {added ? 'On list' : 'Add to list'}
+          {added ? 'On list' : (buttonLabel ?? 'Add to list')}
         </Button>
       )}
       {open && <ListMenu target={target} anchor={anchor} onClose={() => setOpen(false)} />}
