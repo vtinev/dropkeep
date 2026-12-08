@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.1](https://github.com/vtinev/dropkeep/compare/v0.4.0...v0.4.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **ui:** keep shopping lists, search and property inside a phone screen ([9521649](https://github.com/vtinev/dropkeep/commit/95216496cc2fa2332e5b3df1b4c3512e0ef9190d))
+* **ui:** tighten the digit groups in large numbers ([5d9bf1c](https://github.com/vtinev/dropkeep/commit/5d9bf1cf8933c704cb88cef66c3e8f74068b2a91))
+
 ## [0.4.0](https://github.com/vtinev/dropkeep/compare/v0.3.0...v0.4.0) (2026-12-08)
 
 
