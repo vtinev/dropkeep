@@ -7,7 +7,8 @@ const SHELL = ['', 'manifest.webmanifest', 'favicon.svg', 'logo.svg', 'icons/ico
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE)
-    await cache.addAll(SHELL)
+    // cache: 'reload' skips the browser's HTTP cache, which may still hold the old logo.
+    await cache.addAll(SHELL.map((path) => new Request(path, { cache: 'reload' })))
     const response = await fetch(at())
     if (response.ok) {
       await cache.put(at(), response.clone())

@@ -254,9 +254,13 @@ if FRONTEND_DIST.exists():
     async def spa(full_path: str):
         root = FRONTEND_DIST.resolve()
         candidate = (root / full_path).resolve()
+        # These names (logo, icons, manifest, sw.js, index.html) stay the same between
+        # releases, so caches must ask again each time; otherwise a CDN such as Cloudflare
+        # and the browser keep serving the old file for hours. Hashed /assets/ are unaffected.
+        revalidate = {"Cache-Control": "no-cache"}
         if full_path and candidate.is_relative_to(root) and candidate.is_file():
-            return FileResponse(candidate)
+            return FileResponse(candidate, headers=revalidate)
         if full_path == "api" or full_path.startswith("api/"):
             # An unknown API path is an error, not a page of the web app.
             raise HTTPException(404, "Not found")
-        return FileResponse(FRONTEND_DIST / "index.html")
+        return FileResponse(FRONTEND_DIST / "index.html", headers=revalidate)
