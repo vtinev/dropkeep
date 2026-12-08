@@ -17,11 +17,11 @@
   "dependencies": {
     "@fontsource/atkinson-hyperlegible-mono": "^5.3.1",
     "@fontsource/host-grotesk": "^5.3.1",
-    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-query": "^5.108.5",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "leaflet": "^1.9.4",
-    "lucide-react": "^1.87.0",
+    "lucide-react": "^1.88.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-leaflet": "^5.0.0",
