@@ -190,3 +190,28 @@ export function buildColorMap(allSlugs: string[], dark: boolean): Record<string,
   })
   return map
 }
+
+/** "Published today", "Published 3 days ago", "Published 12 Nov": classifieds often print only a day. */
+export function publishedLabel(iso: string | null | undefined): string | null {
+  if (!iso) return null
+  const then = parseApiDate(iso)
+  if (Number.isNaN(then.getTime())) return null
+  const startOf = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+  const days = Math.round((startOf(new Date()) - startOf(then)) / 86_400_000)
+  if (days <= 0) return 'Published today'
+  if (days === 1) return 'Published yesterday'
+  if (days < 7) return `Published ${days} days ago`
+  const sameYear = then.getFullYear() === new Date().getFullYear()
+  return `Published ${then.toLocaleDateString(regional.locale, {
+    day: 'numeric',
+    month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  })}`
+}
+
+/** Days since an ISO date, or Infinity when it is missing. */
+export function daysSince(iso: string | null | undefined): number {
+  if (!iso) return Infinity
+  const then = parseApiDate(iso).getTime()
+  return Number.isNaN(then) ? Infinity : (Date.now() - then) / 86_400_000
+}

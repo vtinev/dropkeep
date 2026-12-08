@@ -29,6 +29,7 @@ list:                                          # verified against a live "thinkp
   price: "span.price"
   image: {selector: "img", attr: "data-src||src"}
   location: "span.location"
+  posted: "span.date"                          # "днес", "вчера", "06 декември"
 
 detail:                                        # verified against a live ad page
   # title deliberately omitted: h1.classifiedTitle's text also contains a

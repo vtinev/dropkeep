@@ -44,6 +44,7 @@ from loguru import logger
 from selectolax.lexbor import LexborHTMLParser as HTMLParser
 from selectolax.lexbor import LexborNode as Node
 
+from dropkeep.adapters._dates import posted_date
 from dropkeep.adapters.base import BaseAdapter, SourceSpec
 from dropkeep.core.enums import Condition, FetchTier, ListingKind, SourceKind
 from dropkeep.core.schemas import Filters, RawItem
@@ -225,6 +226,7 @@ class DeclarativeAdapter(BaseAdapter):
             condition=self._condition(raw.get("condition")),
             in_stock=self._in_stock(raw.get("availability"), fallback),
             location=raw.get("location"),
+            posted_at=posted_date(raw.get("posted")),
             city=raw.get("city"),
             district=raw.get("district"),
             property_type=raw.get("property_type"),
@@ -234,7 +236,7 @@ class DeclarativeAdapter(BaseAdapter):
             attrs={
                 k: v
                 for k, v in raw.items()
-                if k not in RawItem.model_fields and v not in (None, "", [])
+                if k not in RawItem.model_fields and k != "posted" and v not in (None, "", [])
             },
         )
         for name in _INT_FIELDS:

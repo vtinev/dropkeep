@@ -12,6 +12,7 @@ from urllib.parse import quote_plus, urljoin, urlsplit
 
 import httpx
 
+from dropkeep.adapters._dates import posted_date
 from dropkeep.adapters.base import BaseAdapter, SourceSpec
 from dropkeep.adapters.declarative_engine import FieldResolver
 from dropkeep.core.enums import Condition, FetchTier, ListingKind, SourceKind
@@ -206,6 +207,7 @@ class PackAdapter(BaseAdapter):
             ),
             city=values.get("city"),
             district=values.get("district"),
+            posted_at=posted_date(values.get("posted")),
             area_m2=P.to_float(values.get("area_m2")),
             rooms=P.to_int(values.get("rooms")),
             property_type=values.get("property_type"),
