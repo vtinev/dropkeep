@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/vtinev/dropkeep/actions/workflows/ci.yml/badge.svg)](https://github.com/vtinev/dropkeep/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/vtinev/dropkeep?include_prereleases)](https://github.com/vtinev/dropkeep/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 
 **Self-hosted price, deal, and property tracker.** Search multiple stores at once, record price history, and get instant Telegram or browser alerts when prices drop or new listings appear.
 
@@ -186,4 +186,8 @@ Database schema changes use Alembic from `backend/` (`uv run alembic upgrade hea
 
 Dropkeep fetches public pages at low request rates for personal use. Follow each site's terms and applicable local law. Store names belong to their respective owners.
 
-Licensed under the [MIT License](LICENSE).
+Licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). You may use, change and share Dropkeep. If you distribute a changed version, or let other people use one over a network, you must publish its source under the same license. Releases up to and including 0.3.0 were published under the MIT License.
+
+Source packs are separate: each declares its own license, and packs default to MIT so store rules can be shared freely.
+
+"Dropkeep" and the Dropkeep logo identify this project. Forks are welcome, but must use a different name and logo so people can tell them apart from the original. Contributions are best sent here as pull requests.

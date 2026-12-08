@@ -2,7 +2,7 @@
 name = "dropkeep"
 version = "0.3.0"
 description = "Self-hosted product & real-estate price tracker with federated scraping, local LLM and Telegram alerts"
-license = "MIT"
+license = "AGPL-3.0-only"
 authors = [{ name = "vtinev" }]
 keywords = ["price-tracking", "self-hosted", "price-alerts"]
 classifiers = [

@@ -15,6 +15,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Every pull request commit carries a Developer Certificate of Origin sign-off.
+  dco:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check Signed-off-by lines
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          missing=0
+          for sha in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            author=$(git log -1 --format='%an' "$sha")
+            case "$author" in *"[bot]") continue ;; esac
+            if ! git log -1 --format='%B' "$sha" | grep -q '^Signed-off-by: '; then
+              echo "::error::Commit $(git log -1 --format='%h %s' "$sha") has no Signed-off-by line. Run: git rebase --signoff $BASE && git push --force-with-lease"
+              missing=1
+            fi
+          done
+          exit $missing
+
   backend:
     runs-on: ubuntu-latest
     steps:
