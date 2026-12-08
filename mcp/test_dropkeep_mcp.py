@@ -258,3 +258,70 @@ def test_shopping_tool_annotations():
     assert tools["add_to_shopping_list"].annotations.readOnlyHint is False
     for name in ("remove_from_shopping_list", "clear_bought_items", "delete_shopping_list"):
         assert tools[name].annotations.destructiveHint is True
+
+
+SOURCES = [
+    {"id": 7, "slug": "pack_abc", "name": "Keyed shop", "kind": "retailer", "country": "BG",
+     "enabled": True, "last_status": None, "config": {"pack_id": "local.stores", "definition_id": "keyed_shop"}},
+    {"id": 8, "slug": "ebay", "name": "eBay", "kind": "marketplace", "country": "US",
+     "enabled": True, "last_status": "ok", "config": {"pack_id": "dropkeep.international", "definition_id": "ebay"}},
+]
+DEFINITION = {"id": "keyed_shop", "name": "Keyed shop", "country": "BG", "base_url": "https://shop.example",
+              "adapter": {"type": "json", "search": {"url": "https://shop.example/s?q={query}"},
+                          "fields": {"title": "/n", "url": "/u"}}}
+SETTINGS = {"source_id": 7, "group": "pack_abc", "shared_with": [], "needs_setup": [],
+            "fields": [{"id": "api_key", "label": "API key", "type": "secret", "set": True}]}
+
+
+def test_source_tools_registered_without_a_delete():
+    tools = {t.name: t for t in run(pw.mcp.list_tools())}
+    for name in ("get_source", "source_definition_schema", "test_source", "create_source", "update_source", "run_source"):
+        assert name in tools
+    assert tools["get_source"].annotations.readOnlyHint is True
+    assert tools["test_source"].annotations.readOnlyHint is True
+    assert tools["create_source"].annotations.readOnlyHint is False
+    assert tools["update_source"].annotations.destructiveHint is False
+    assert not any("delete" in name and "source" in name for name in tools)
+
+
+def test_get_source_by_name_shows_rules_and_settings(api):
+    api({
+        ("GET", "/sources"): (200, SOURCES),
+        ("GET", "/sources/7/settings"): (200, SETTINGS),
+        ("GET", "/source-packs"): (200, [{"document": {"id": "local.stores", "sources": [DEFINITION]}}]),
+    })
+    out = json.loads(run(pw.get_source("keyed shop")))
+    assert out["id"] == 7 and out["editable_rules"] is True
+    assert out["definition"]["id"] == "keyed_shop"
+    assert out["settings"][0] == {"id": "api_key", "label": "API key", "type": "secret", "set": True}
+
+
+def test_create_source_posts_definition_and_values(api):
+    fake = api({("POST", "/source-packs/local/sources"): (200, {"source_id": 9, "slug": "pack_x", "needs_setup": []})})
+    out = json.loads(run(pw.create_source(DEFINITION, values={"api_key": "k"}, enabled=False)))
+    body = json.loads(fake.last("POST", "/source-packs/local/sources").content)
+    assert body == {"source": DEFINITION, "values": {"api_key": "k"}, "activate": False}
+    assert out["source_id"] == 9
+
+
+def test_update_source_sets_settings_and_switches(api):
+    fake = api({
+        ("GET", "/sources"): (200, SOURCES),
+        ("PUT", "/sources/8/settings"): (200, {**SETTINGS, "needs_setup": []}),
+        ("PATCH", "/sources/8"): (200, {**SOURCES[1], "enabled": False, "schedule_minutes": 240}),
+    })
+    out = json.loads(run(pw.update_source("ebay", enabled=False, schedule_minutes=240, settings={"client_secret": "s"})))
+    assert json.loads(fake.last("PUT", "/sources/8/settings").content) == {"values": {"client_secret": "s"}}
+    assert json.loads(fake.last("PATCH", "/sources/8").content) == {"enabled": False, "schedule_minutes": 240}
+    assert out["enabled"] is False and out["settings"] == ["client_secret"]
+    assert "s" not in out.get("needs_setup", [])
+
+
+def test_update_source_refuses_rules_outside_my_stores_and_empty_calls(api):
+    api({("GET", "/sources"): (200, SOURCES)})
+    with pytest.raises(pw.DropkeepError, match="Only sources in My stores"):
+        run(pw.update_source("ebay", definition={"id": "ebay"}))
+    with pytest.raises(pw.DropkeepError, match="Nothing to change"):
+        run(pw.update_source("7"))
+    with pytest.raises(pw.DropkeepError, match="No source matches"):
+        run(pw.update_source("nope", enabled=True))

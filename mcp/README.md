@@ -19,11 +19,16 @@ Tools:
 | Search | `search_stored` (offers, listings and top promotions), `search_live`, `list_sources` | |
 | Products and listings | `list_products`, `get_product`, `product_history`, `list_listings`, `get_listing`, `deals` | `track_url` |
 | Analytics | `overview`, `real_estate_trend`, `real_estate_districts` | |
+| Sources | `get_source`, `source_definition_schema`, `test_source` | `create_source` (adds to or replaces in "My stores"), `update_source` (on/off, schedule, rate limit, fetch tier, rules, settings), `run_source` |
 | Watches | `list_watches`, `test_watch` | `create_watch`, `update_watch`, `mute_watch`, `run_watch`, `delete_watch` (destructive) |
 | Shopping lists | `list_shopping_lists`, `get_shopping_list` (also as plain text) | `create_shopping_list`, `add_to_shopping_list`, `update_shopping_item`, `remove_from_shopping_list`, `clear_bought_items`, `delete_shopping_list` (the last three destructive) |
 
 Tools carry `readOnlyHint` / `destructiveHint` annotations so clients with a
 plan or read-only mode can tell them apart.
+
+Source tools never return a secret setting's value, only whether it is set,
+and they can switch a source off but not delete it; removing a store stays in
+the Sources page.
 
 ## Running in Docker next to Dropkeep
 

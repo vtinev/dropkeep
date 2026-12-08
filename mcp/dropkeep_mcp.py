@@ -56,9 +56,13 @@ MAX_CHARS = int(_env("DROPKEEP_MCP_MAX_CHARS", "30000"))
 
 READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
-DESTRUCTIVE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False)
+DESTRUCTIVE = ToolAnnotations(
+    readOnlyHint=False, destructiveHint=True, openWorldHint=False
+)
 
-Segment = Literal["supermarket", "cash_carry", "diy", "home", "drugstore", "electronics"]
+Segment = Literal[
+    "supermarket", "cash_carry", "diy", "home", "drugstore", "electronics"
+]
 Category = Literal[
     "groceries",
     "drinks",
@@ -100,7 +104,13 @@ mcp = FastMCP(
         "- shopping lists: add_to_shopping_list with the id of a promotion, offer, "
         "listing or product from another tool's result (or a plain title), "
         "get_shopping_list to read one back.\n"
-        "Write tools change alerts; confirm with the user before calling them."
+        "- adding or changing a store: source_definition_schema for the format, "
+        "test_source to try a definition on the live site, create_source to "
+        "install it, get_source and update_source to inspect and change one "
+        "(on/off, schedule, rate limit, fetch tier, and the keys or options it "
+        "needs). Secret values can be set but are never returned.\n"
+        "Write tools change alerts or sources; confirm with the user before "
+        "calling them."
     ),
 )
 
@@ -227,14 +237,20 @@ async def real_estate_trend(
 @mcp.tool(annotations=READ)
 async def real_estate_districts(city: str | None = None) -> str:
     """Per-district property price summary (listing counts, median EUR/m²) for a city."""
-    return await _request("GET", "/analytics/real-estate/districts", params=_params(city=city))
+    return await _request(
+        "GET", "/analytics/real-estate/districts", params=_params(city=city)
+    )
 
 
 # ── Store promotions and brochures ──────────────────────────────────────────
 
 
 def _promotion(item: dict[str, Any]) -> dict[str, Any]:
-    out = {k: v for k, v in item.items() if k not in ("image_url", "first_seen_at", "chain")}
+    out = {
+        k: v
+        for k, v in item.items()
+        if k not in ("image_url", "first_seen_at", "chain")
+    }
     out["image_url"] = _image(item.get("image_url"))
     return out
 
@@ -282,10 +298,16 @@ async def search_promotions(
     items = [_promotion(i) for i in data.get("items", [])]
     if max_price_eur is not None:
         items = [
-            i for i in items if i.get("price_eur") is not None and i["price_eur"] <= max_price_eur
+            i
+            for i in items
+            if i.get("price_eur") is not None and i["price_eur"] <= max_price_eur
         ]
     return _render(
-        {"total": data.get("total"), "returned": len(items[:want]), "items": items[:want]}
+        {
+            "total": data.get("total"),
+            "returned": len(items[:want]),
+            "items": items[:want],
+        }
     )
 
 
@@ -300,7 +322,9 @@ async def promotion_facets(
     Use it to learn the store slugs for search_promotions, and when the
     promotions were last refreshed.
     """
-    data = await _call("GET", "/promotions/facets", params=_params(q=q, segment=segment, when=when))
+    data = await _call(
+        "GET", "/promotions/facets", params=_params(q=q, segment=segment, when=when)
+    )
     return _render(
         {
             "stores": [
@@ -360,20 +384,28 @@ async def search_stored(
         "GET",
         "/search/stored",
         params=_params(
-            q=q, kind=kind, min_price=min_price, max_price=max_price, limit=min(limit, 100)
+            q=q,
+            kind=kind,
+            min_price=min_price,
+            max_price=max_price,
+            limit=min(limit, 100),
         ),
     )
     for r in results or []:
         r.pop("image_url", None)
     out: dict[str, Any] = {"results": results or []}
     if kind is None:
-        promos = await _call("GET", "/promotions", params=_params(q=q, sort="price", limit=8))
+        promos = await _call(
+            "GET", "/promotions", params=_params(q=q, sort="price", limit=8)
+        )
         items = [_promotion(i) for i in promos.get("items", [])]
         if min_price is not None:
             items = [i for i in items if (i.get("price_eur") or 0) >= min_price]
         if max_price is not None:
             items = [
-                i for i in items if i.get("price_eur") is not None and i["price_eur"] <= max_price
+                i
+                for i in items
+                if i.get("price_eur") is not None and i["price_eur"] <= max_price
             ]
         out["promotions"] = {
             "total": promos.get("total", 0),
@@ -421,7 +453,9 @@ async def search_live(
             async with client.stream("GET", "/search/stream", params=params) as resp:
                 if resp.status_code >= 400:
                     await resp.aread()
-                    raise DropkeepError(f"Dropkeep returned {resp.status_code}: {resp.text}")
+                    raise DropkeepError(
+                        f"Dropkeep returned {resp.status_code}: {resp.text}"
+                    )
                 async for line in resp.aiter_lines():
                     if line.startswith("event:"):
                         event = line[6:].strip()
@@ -448,7 +482,9 @@ async def search_live(
         {
             "complete": finished,
             "sources_answered": sorted(per_source),
-            "errors": {k: v["error"] for k, v in per_source.items() if isinstance(v, dict)},
+            "errors": {
+                k: v["error"] for k, v in per_source.items() if isinstance(v, dict)
+            },
             "results": results[: max(1, limit)],
         }
     )
@@ -468,6 +504,196 @@ async def list_sources(details: bool = False) -> str:
     if not details:
         data = [{k: s.get(k) for k in _SOURCE_FIELDS} for s in data]
     return _render(data)
+
+
+FetchTierName = Literal["feed", "http", "stealth_http", "browser", "hardened_browser"]
+
+
+async def _find_source(source: str | int) -> dict[str, Any]:
+    """A source row by id, slug or exact name."""
+    rows = await _call("GET", "/sources")
+    text = str(source).strip()
+    for row in rows:
+        if (
+            text in (str(row["id"]), row["slug"])
+            or text.casefold() == row["name"].casefold()
+        ):
+            return row
+    raise DropkeepError(
+        f"No source matches {source!r}; call list_sources for ids and slugs"
+    )
+
+
+async def _definition(row: dict[str, Any]) -> dict[str, Any] | None:
+    """The pack definition behind a source, when it came from a pack."""
+    config = row.get("config") or {}
+    if not config.get("pack_id"):
+        return None
+    for pack in await _call("GET", "/source-packs"):
+        document = pack["document"]
+        if document["id"] == config["pack_id"]:
+            for definition in document["sources"]:
+                if definition["id"] == config.get("definition_id"):
+                    return definition
+    return None
+
+
+@mcp.tool(annotations=READ)
+async def get_source(source: str) -> str:
+    """One source in full: status, schedule, rate limit, fetch tier, its pack
+    definition (rules), and the settings it needs.
+
+    `source` is an id, slug or name from list_sources. Settings show their
+    value, except secrets, which only say whether they are set. needs_setup
+    lists required settings that are still empty; such a source does not run.
+    """
+    row = await _find_source(source)
+    settings = await _call("GET", f"/sources/{row['id']}/settings")
+    definition = await _definition(row)
+    config = row.get("config") or {}
+    return _render(
+        {
+            **{k: v for k, v in row.items() if k != "config"},
+            "pack_id": config.get("pack_id"),
+            "editable_rules": config.get("pack_id") == "local.stores",
+            "definition": definition,
+            "settings": settings["fields"],
+            "settings_shared_with": settings["shared_with"],
+            "needs_setup": settings["needs_setup"],
+        }
+    )
+
+
+@mcp.tool(annotations=READ)
+async def source_definition_schema() -> str:
+    """JSON Schema of a source pack; a source definition is one item of `sources`.
+
+    A definition names the site (id, name, country, base_url, kind), how to
+    search it (adapter: html with CSS selectors, or json with JSON Pointers;
+    search.url uses {query} and {page}), and optional `settings` it needs
+    from whoever installs it (an API key, a cookie, a region). Rules use a
+    setting as {settings.<id>} in search.url or in search.headers.
+    """
+    return _render(await _call("GET", "/source-packs/schema"))
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
+async def test_source(
+    definition: dict[str, Any],
+    query: str = "",
+    url: str | None = None,
+    values: dict[str, str] | None = None,
+) -> str:
+    """Try a source definition on the live site without installing anything.
+
+    Give a search `query`, or a product `url` to test the detail rules.
+    `values` fills the definition's settings for this test only. An empty
+    result comes with diagnostics (HTTP status, cards matched, empty fields)
+    that say which selector to fix.
+    """
+    body = {"source": definition, "query": query, "url": url, "values": values or {}}
+    data = await _call(
+        "POST",
+        "/source-packs/test",
+        body={k: v for k, v in body.items() if v is not None},
+    )
+    data["items"] = [
+        {
+            k: item.get(k)
+            for k in ("title", "url", "price", "currency", "in_stock", "posted_at")
+        }
+        for item in data.get("items", [])
+    ]
+    return _render(data)
+
+
+@mcp.tool(annotations=WRITE)
+async def create_source(
+    definition: dict[str, Any],
+    values: dict[str, str] | None = None,
+    enabled: bool = True,
+) -> str:
+    """Install a source from a definition into the user's own pack, "My stores".
+
+    A definition with the id of a source already in "My stores" replaces it,
+    so this also edits those rules. Test it with test_source first. `values`
+    sets the settings the definition declares (secrets are stored write-only).
+    Returns the new source's id and slug, and needs_setup if a required
+    setting is still empty.
+    """
+    body = {"source": definition, "values": values or {}, "activate": enabled}
+    return _render(await _call("POST", "/source-packs/local/sources", body=body))
+
+
+@mcp.tool(annotations=WRITE)
+async def update_source(
+    source: str,
+    enabled: bool | None = None,
+    schedule_minutes: int | None = None,
+    rate_limit_rps: float | None = None,
+    fetch_tier: FetchTierName | None = None,
+    settings: dict[str, str] | None = None,
+    definition: dict[str, Any] | None = None,
+) -> str:
+    """Change one source. Pass only what should change.
+
+    - enabled: switch it on or off (sources are never deleted here).
+    - schedule_minutes (10-10080), rate_limit_rps (requests per second), fetch_tier.
+    - settings: values for the settings it declares, by id; "" clears one.
+      Secrets are accepted but never returned.
+    - definition: new rules, only for sources in "My stores" (see get_source's
+      editable_rules); other packs are edited in the Sources page.
+    """
+    row = await _find_source(source)
+    changes = {
+        "enabled": enabled,
+        "schedule_minutes": schedule_minutes,
+        "rate_limit_rps": rate_limit_rps,
+        "default_tier": fetch_tier,
+    }
+    changes = {k: v for k, v in changes.items() if v is not None}
+    done: dict[str, Any] = {"source": row["slug"]}
+    if definition is not None:
+        config = row.get("config") or {}
+        if config.get("pack_id") != "local.stores":
+            raise DropkeepError(
+                "Only sources in My stores can have their rules changed here"
+            )
+        if definition.get("id") != config.get("definition_id"):
+            raise DropkeepError(
+                f"The definition id must stay {config.get('definition_id')!r}"
+            )
+        saved = await _call(
+            "POST",
+            "/source-packs/local/sources",
+            body={"source": definition, "activate": bool(row["enabled"])},
+        )
+        done["rules"] = "saved"
+        done["needs_setup"] = saved["needs_setup"]
+    if settings:
+        state = await _call(
+            "PUT", f"/sources/{row['id']}/settings", body={"values": settings}
+        )
+        done["settings"] = sorted(settings)
+        done["needs_setup"] = state["needs_setup"]
+    if changes:
+        updated = await _call("PATCH", f"/sources/{row['id']}", body=changes)
+        done.update({k: updated.get(k) for k in changes})
+    if len(done) == 1:
+        raise DropkeepError("Nothing to change: pass at least one field")
+    return _render(done)
+
+
+@mcp.tool(
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, openWorldHint=True
+    )
+)
+async def run_source(source: str, query: str | None = None) -> str:
+    """Collect from one source now, in the background (an optional search query)."""
+    row = await _find_source(source)
+    params = {"query": query} if query else None
+    return await _request("POST", f"/sources/{row['id']}/run", params=params)
 
 
 # ── Products and listings ───────────────────────────────────────────────────
@@ -496,7 +722,9 @@ async def product_history(
     product_id: int, range: Literal["1w", "1m", "3m", "6m", "1y", "all"] = "3m"
 ) -> str:
     """Recorded price history of one product, per retailer."""
-    return await _request("GET", f"/products/{product_id}/history", params={"range": range})
+    return await _request(
+        "GET", f"/products/{product_id}/history", params={"range": range}
+    )
 
 
 @mcp.tool(annotations=READ)
@@ -628,7 +856,9 @@ async def create_watch(
         "criteria": criteria or {},
         "check_interval_minutes": check_interval_minutes,
     }
-    return await _request("POST", "/watches", body={k: v for k, v in body.items() if v is not None})
+    return await _request(
+        "POST", "/watches", body={k: v for k, v in body.items() if v is not None}
+    )
 
 
 def _promo_criteria(
@@ -736,7 +966,9 @@ async def create_promotion_watch(
         "criteria": criteria,
         "check_interval_minutes": max(60, min(int(interval_hours * 60), 10080)),
     }
-    return await _request("POST", "/watches", body={k: v for k, v in body.items() if v is not None})
+    return await _request(
+        "POST", "/watches", body={k: v for k, v in body.items() if v is not None}
+    )
 
 
 @mcp.tool(annotations=WRITE)
@@ -778,7 +1010,9 @@ async def update_watch(
 @mcp.tool(annotations=WRITE)
 async def mute_watch(watch_id: int, hours: int = 24) -> str:
     """Silence a watch's alerts for `hours` (0 unmutes). It keeps checking prices."""
-    return await _request("POST", f"/watches/{watch_id}/mute", params={"hours": max(0, hours)})
+    return await _request(
+        "POST", f"/watches/{watch_id}/mute", params={"hours": max(0, hours)}
+    )
 
 
 @mcp.tool(annotations=DESTRUCTIVE)
@@ -789,7 +1023,9 @@ async def delete_watch(watch_id: int) -> str:
 
 
 @mcp.tool(
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True)
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, openWorldHint=True
+    )
 )
 async def run_watch(watch_id: int) -> str:
     """Re-check one watch now (runs in the background; read results afterwards)."""
@@ -803,7 +1039,9 @@ ItemKind = Literal["promotion", "offer", "product", "listing", "custom"]
 
 def _list_item(item: dict[str, Any]) -> dict[str, Any]:
     out = {
-        k: v for k, v in item.items() if k not in ("image_url", "created_at", "position", "list_id")
+        k: v
+        for k, v in item.items()
+        if k not in ("image_url", "created_at", "position", "list_id")
     }
     out["image_url"] = _image(item.get("image_url"))
     return out
@@ -830,12 +1068,16 @@ async def _resolve_list(
     lists = await _call("GET", "/shopping-lists")
     if list_name:
         wanted = list_name.strip().casefold()
-        match = next((lst for lst in lists if lst["name"].strip().casefold() == wanted), None)
+        match = next(
+            (lst for lst in lists if lst["name"].strip().casefold() == wanted), None
+        )
         if match:
             return match["id"], match["name"], False
         if not create:
             names = ", ".join(lst["name"] for lst in lists) or "none"
-            raise DropkeepError(f"No shopping list named {list_name!r} (lists: {names})")
+            raise DropkeepError(
+                f"No shopping list named {list_name!r} (lists: {names})"
+            )
         made = await _call("POST", "/shopping-lists", body={"name": list_name.strip()})
         return made["id"], made["name"], True
     if len(lists) == 1:
@@ -846,7 +1088,9 @@ async def _resolve_list(
     if not lists:
         raise DropkeepError("There are no shopping lists yet")
     names = ", ".join(f"{lst['name']} (id {lst['id']})" for lst in lists)
-    raise DropkeepError(f"Several shopping lists exist; pass list_id or list_name: {names}")
+    raise DropkeepError(
+        f"Several shopping lists exist; pass list_id or list_name: {names}"
+    )
 
 
 @mcp.tool(annotations=READ)
@@ -876,7 +1120,9 @@ async def get_shopping_list(
 @mcp.tool(annotations=WRITE)
 async def create_shopping_list(name: str) -> str:
     """Create an empty shopping list."""
-    return _render(_list_detail(await _call("POST", "/shopping-lists", body={"name": name})))
+    return _render(
+        _list_detail(await _call("POST", "/shopping-lists", body={"name": name}))
+    )
 
 
 @mcp.tool(annotations=WRITE)
@@ -940,7 +1186,11 @@ async def update_shopping_item(
     if not body:
         raise DropkeepError("Nothing to change: pass quantity, checked or note")
     return _render(
-        _list_item(await _call("PATCH", f"/shopping-lists/{list_id}/items/{item_id}", body=body))
+        _list_item(
+            await _call(
+                "PATCH", f"/shopping-lists/{list_id}/items/{item_id}", body=body
+            )
+        )
     )
 
 
@@ -954,7 +1204,9 @@ async def remove_from_shopping_list(list_id: int, item_id: int) -> str:
 @mcp.tool(annotations=DESTRUCTIVE)
 async def clear_bought_items(list_id: int) -> str:
     """Remove every ticked (bought) item from a list; returns the remaining list."""
-    return _render(_list_detail(await _call("POST", f"/shopping-lists/{list_id}/clear-checked")))
+    return _render(
+        _list_detail(await _call("POST", f"/shopping-lists/{list_id}/clear-checked"))
+    )
 
 
 @mcp.tool(annotations=DESTRUCTIVE)
@@ -967,7 +1219,10 @@ async def delete_shopping_list(list_id: int) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Dropkeep MCP server")
     parser.add_argument(
-        "--http", type=int, metavar="PORT", help="serve streamable HTTP on 127.0.0.1:PORT"
+        "--http",
+        type=int,
+        metavar="PORT",
+        help="serve streamable HTTP on 127.0.0.1:PORT",
     )
     args = parser.parse_args()
     if args.http:
