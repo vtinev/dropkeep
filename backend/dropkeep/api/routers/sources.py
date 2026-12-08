@@ -7,6 +7,7 @@ from typing import Any
 
 import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
 
 from dropkeep.api.deps import Auth, Session
 from dropkeep.core.models import ScrapeRun, Source
@@ -56,9 +57,102 @@ async def sources_health(session: Session) -> list[dict[str, Any]]:
             ),
             "run_counts": counts.get(source.id, {}),
             "in_cooldown": source.in_cooldown,
+            **_setup_state(source.slug),
+            "config": _current_config(source),
         }
         for source in sources
     ]
+
+
+def _current_config(source: Source) -> dict[str, Any]:
+    """The stored config, with a built-in adapter's notes as the code has them now.
+
+    Notes are copied when a store is installed, so older rows can carry outdated advice.
+    """
+    from dropkeep.adapters.base import load_adapters
+
+    config = dict(source.config or {})
+    builtin = load_adapters().get(source.slug)
+    if builtin is not None and builtin.spec.notes:
+        config["notes"] = builtin.spec.notes
+    return config
+
+
+def _setup_state(slug: str) -> dict[str, Any]:
+    """Whether a source declares settings, and which required ones are empty."""
+    from dropkeep.adapters.base import get_adapter
+
+    adapter = get_adapter(slug)
+    if adapter is None:
+        return {"has_settings": False, "needs_setup": []}
+    return {"has_settings": bool(adapter.spec.settings), "needs_setup": adapter.missing_settings()}
+
+
+class SourceSettingsUpdate(BaseModel):
+    values: dict[str, Any]
+
+
+async def _adapter_for(session: Session, source_id: int):
+    from dropkeep.adapters.base import get_adapter
+
+    source = await session.get(Source, source_id)
+    if source is None:
+        raise HTTPException(404, "Source not found")
+    adapter = get_adapter(source.slug)
+    if adapter is None:
+        raise HTTPException(409, "This source has no adapter loaded")
+    return source, adapter
+
+
+def _settings_out(source: Source, adapter) -> dict[str, Any]:
+    from dropkeep.core import source_settings
+
+    shared = sorted(
+        other.spec.name
+        for other in _adapters_in_group(adapter.settings_group)
+        if other.slug != source.slug
+    )
+    return {
+        "source_id": source.id,
+        "group": adapter.settings_group,
+        "shared_with": shared,
+        "fields": source_settings.describe(adapter.settings_group, adapter.spec.settings),
+        "needs_setup": adapter.missing_settings(),
+    }
+
+
+def _adapters_in_group(group: str):
+    from dropkeep.adapters.base import all_adapters
+
+    return [a for a in all_adapters().values() if a.spec.settings and a.settings_group == group]
+
+
+@router.get("/{source_id}/settings")
+async def read_source_settings(session: Session, source_id: int) -> dict[str, Any]:
+    """The values this source declared it needs; secrets only say whether they are set."""
+    source, adapter = await _adapter_for(session, source_id)
+    return _settings_out(source, adapter)
+
+
+@router.put("/{source_id}/settings")
+async def update_source_settings(
+    session: Session, source_id: int, payload: SourceSettingsUpdate
+) -> dict[str, Any]:
+    """Save values for the source's declared settings; an empty value clears one."""
+    from dropkeep.core import source_settings
+
+    source, adapter = await _adapter_for(session, source_id)
+    try:
+        values = source_settings.validate(adapter.spec.settings, payload.values)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    await source_settings.save(session, adapter.settings_group, values)
+    await session.commit()
+    for other in _adapters_in_group(adapter.settings_group):
+        # Credentials changed: drop any token issued for the old ones.
+        if hasattr(other, "_token"):
+            other._token = None
+    return _settings_out(source, adapter)
 
 
 @router.patch("/{source_id}", response_model=SourceOut)

@@ -23,6 +23,7 @@ from loguru import logger
 
 from dropkeep.core.enums import FetchTier, ListingKind, SourceKind
 from dropkeep.core.schemas import Filters, RawItem
+from dropkeep.packs.schema import SettingField
 from dropkeep.scraping.fetcher import FetchResult, fetcher
 
 
@@ -45,6 +46,10 @@ class SourceSpec:
     opt_in: bool = False
     notes: str = ""
     config: dict[str, Any] = field(default_factory=dict)
+    # Values the person installing the source supplies (keys, cookies, options).
+    settings: list[SettingField] = field(default_factory=list)
+    # Sources sharing a group share their values (both Facebook sources use one cookie).
+    settings_group: str | None = None
 
 
 class BaseAdapter:
@@ -68,6 +73,25 @@ class BaseAdapter:
     @property
     def slug(self) -> str:
         return self.spec.slug
+
+    @property
+    def settings_group(self) -> str:
+        return self.spec.settings_group or self.spec.slug
+
+    def setting(self, field_id: str) -> str:
+        """A value this source declared in `spec.settings`, or '' when unset."""
+        from dropkeep.core import source_settings
+
+        for declared in self.spec.settings:
+            if declared.id == field_id:
+                return source_settings.value(self.settings_group, declared)
+        raise KeyError(f"{self.slug} declares no setting {field_id!r}")
+
+    def missing_settings(self) -> list[str]:
+        """Labels of required settings still empty; such a source cannot run."""
+        from dropkeep.core import source_settings
+
+        return source_settings.missing(self.settings_group, self.spec.settings)
 
     @property
     def produces_listings(self) -> bool:

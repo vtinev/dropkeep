@@ -2,8 +2,8 @@
 
 Two independent paths, chosen automatically:
 
-  1. **Browse API** (used when `PW_EBAY_CLIENT_ID` / `PW_EBAY_CLIENT_SECRET`
-     are set): a `client_credentials` OAuth token is exchanged against
+  1. **Browse API** (used when the source's App ID and Cert ID settings are
+     set, or `PW_EBAY_CLIENT_ID` / `PW_EBAY_CLIENT_SECRET` as a fallback): a `client_credentials` OAuth token is exchanged against
      `https://api.ebay.com/identity/v1/oauth2/token` and cached in memory
      until it expires, then `GET /buy/browse/v1/item_summary/search` and
      `GET /buy/browse/v1/item/get_item_by_legacy_id` are used. This is
@@ -75,9 +75,9 @@ from selectolax.lexbor import LexborNode as Node
 
 from dropkeep.adapters._dates import posted_date
 from dropkeep.adapters.base import BaseAdapter, SourceSpec
-from dropkeep.config import settings
 from dropkeep.core.enums import Condition, FetchTier, ListingKind, SourceKind
 from dropkeep.core.schemas import Filters, RawItem
+from dropkeep.packs.schema import SettingField
 from dropkeep.scraping import parse as P
 
 TOKEN_URL = "https://api.ebay.com/identity/v1/oauth2/token"  # noqa: S105 - token endpoint URL
@@ -165,8 +165,17 @@ class EbayAdapter(BaseAdapter):
         rate_limit_rps=0.2,  # 1 request / 5s
         schedule_minutes=120,
         cache_ttl_seconds=1800,
+        settings=[
+            SettingField(
+                id="client_id",
+                label="App ID (client ID)",
+                hint="From a free eBay developer account. With both keys, searches use the "
+                "official Browse API instead of the public search page.",
+            ),
+            SettingField(id="client_secret", label="Cert ID (client secret)", type="secret"),
+        ],
         notes=(
-            "Uses the Browse API when PW_EBAY_CLIENT_ID/SECRET are set, otherwise "
+            "Uses the Browse API when its App ID and Cert ID are set, otherwise "
             "scrapes /sch/i.html. HTML search selectors verified live; the HTML "
             "fetch_item fallback (JSON-LD based) was not - eBay 403'd both item-page "
             "probes during recon."
@@ -182,7 +191,7 @@ class EbayAdapter(BaseAdapter):
 
     @property
     def _has_credentials(self) -> bool:
-        return bool(settings.ebay_client_id and settings.ebay_client_secret)
+        return bool(self.setting("client_id") and self.setting("client_secret"))
 
     # -- OAuth ------------------------------------------------------------
     async def _get_token(self) -> str | None:
@@ -192,7 +201,7 @@ class EbayAdapter(BaseAdapter):
             return self._token
 
         basic = base64.b64encode(
-            f"{settings.ebay_client_id}:{settings.ebay_client_secret}".encode()
+            f"{self.setting('client_id')}:{self.setting('client_secret')}".encode()
         ).decode()
         result = await self.fetch(
             TOKEN_URL,

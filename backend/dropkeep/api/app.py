@@ -94,6 +94,10 @@ async def lifespan(app: FastAPI):
 
         for key in ("locale", "timezone", *RUNTIME_KEYS):
             setattr(settings, key, await get_setting(session, key, getattr(settings, key)))
+        from dropkeep.core import source_settings
+
+        await source_settings.load(session)
+        await source_settings.adopt_global_settings(session)
         await sync_display_currency(session)
         created = await sync_sources(session)
         normalized_offers = await normalize_offer_conditions(session)

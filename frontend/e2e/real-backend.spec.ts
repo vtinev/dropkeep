@@ -421,24 +421,51 @@ test('settings cards render and the shared save keeps the schedule', async ({ pa
   await expect(page.getByLabel('Digest hour')).toHaveValue('6')
 })
 
-test('store keys save write-only and can be cleared', async ({ page, request }) => {
-  await page.goto(`${prefix}/settings`)
+test('a source declares the key it needs and keeps it write-only', async ({ page, request }) => {
+  const created = await request.post(`${prefix}/api/v1/source-packs/local/sources`, {
+    headers: token,
+    data: {
+      activate: true,
+      source: {
+        id: 'keyed_shop',
+        name: 'Keyed shop',
+        country: 'DE',
+        base_url: 'https://fixture.example',
+        settings: [{ id: 'api_key', label: 'API key', type: 'secret', required: true }],
+        adapter: {
+          type: 'json',
+          search: {
+            url: 'https://fixture.example/api?q={query}',
+            headers: { Authorization: 'Bearer {settings.api_key}' },
+          },
+          items: '/items',
+          fields: { title: '/name', url: '/url' },
+        },
+      },
+    },
+  })
+  expect(created.ok()).toBeTruthy()
+  const { source_id: sourceId, needs_setup: needsSetup } = await created.json()
+  expect(needsSetup).toEqual(['API key'])
+
+  await page.goto(`${prefix}/sources`)
   await page.getByLabel('API token').fill('e2e-token')
   await page.getByRole('button', { name: 'Connect', exact: true }).click()
-  const keys = page.getByRole('region', { name: 'Connections and limits' })
-  await keys.getByLabel('eBay Cert ID (client secret)').fill('e2e-secret-value')
-  await keys.getByRole('button', { name: 'Save store keys' }).click()
-  await expect(page.getByText('Store keys saved')).toBeVisible()
-  const stored = await (await request.get(`${prefix}/api/v1/settings`, { headers: token })).json()
-  expect(stored.ebay_client_secret).toBe(true)
+  const row = page.getByRole('article').filter({ hasText: 'Keyed shop' })
+  await expect(row.getByText('needs setup')).toBeVisible()
+  await expect(row.getByRole('button', { name: 'Run' })).toBeDisabled()
+  await row.getByLabel('API key *').fill('e2e-secret-value')
+  await row.getByRole('button', { name: 'Save settings' }).click()
+  await expect(page.getByText('Keyed shop settings saved')).toBeVisible()
+  await expect(row.getByText('needs setup')).toHaveCount(0)
+
+  const state = await (
+    await request.get(`${prefix}/api/v1/sources/${sourceId}/settings`, { headers: token })
+  ).json()
+  expect(state.fields[0].set).toBe(true)
+  expect(JSON.stringify(state)).not.toContain('e2e-secret-value')
   await page.reload()
   await expect(page.getByText('e2e-secret-value')).toHaveCount(0)
-  await expect(keys.getByRole('button', { name: 'Replace' }).first()).toBeVisible()
-  await keys.getByRole('button', { name: 'Clear' }).first().click()
-  await keys.getByRole('button', { name: 'Save store keys' }).click()
-  await expect(page.getByText('Store keys saved')).toBeVisible()
-  const cleared = await (await request.get(`${prefix}/api/v1/settings`, { headers: token })).json()
-  expect(cleared.ebay_client_secret).toBe(false)
 })
 
 test('search narrows to chosen stores', async ({ page }) => {

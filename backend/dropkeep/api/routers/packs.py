@@ -1,7 +1,7 @@
 """Source-pack import/export and side-effect-free extraction previews."""
 
 import asyncio
-from typing import Literal
+from typing import Any, Literal
 
 import httpx
 import sqlalchemy as sa
@@ -181,13 +181,30 @@ class TestRequest(BaseModel):
     source: SourceDefinition
     query: str = Field(default="", max_length=200)
     url: str | None = Field(default=None, max_length=2048)
+    # The pack the source belongs to, so values saved for an installed source are used.
+    pack_id: str | None = Field(default=None, max_length=48)
+    # Values for the source's declared settings, used for this test only.
+    values: dict[str, str] = Field(default_factory=dict, max_length=10)
+
+
+LOCAL_PACK_ID = "local.stores"
+
+
+class LocalSourceRequest(BaseModel):
+    source: SourceDefinition
+    activate: bool = True
+    # Values for the source's declared settings; saved with the source, never in the pack.
+    values: dict[str, Any] = Field(default_factory=dict, max_length=10)
 
 
 @router.post("/test")
 async def test_source(payload: TestRequest):
     if payload.source.adapter.type == "builtin":
         raise HTTPException(422, "Use the installed source Run action for bundled Python adapters")
-    adapter = PackAdapter("preview", payload.source)
+    slug = service.source_slug(payload.pack_id, payload.source) if payload.pack_id else "preview"
+    adapter = PackAdapter(slug, payload.source, payload.values)
+    if missing := adapter.missing_settings():
+        raise HTTPException(422, f"Fill in {', '.join(missing)} to test this source")
     try:
         async with asyncio.timeout(30):
             if payload.url:
@@ -207,6 +224,51 @@ async def test_source(payload: TestRequest):
         "items": [item.model_dump(mode="json") for item in items],
         "degraded": adapter.degraded,
         "diagnostics": adapter.diagnostics,
+    }
+
+
+@router.post("/local/sources")
+async def save_local_source(session: Session, payload: LocalSourceRequest):
+    """Add a source to "My stores", or replace the one with the same id.
+
+    Used by agents: one definition in, one installed source out, without
+    handling the rest of the pack.
+    """
+    from dropkeep.core import source_settings
+
+    definition = payload.source
+    if definition.adapter.type == "builtin":
+        raise HTTPException(422, "Built-in adapters come with Dropkeep's own packs")
+    try:
+        values = source_settings.validate(definition.settings, payload.values)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    row = await session.get(InstalledPack, LOCAL_PACK_ID)
+    if row is not None:
+        current = SourcePack.model_validate(row.document)
+        others = [source for source in current.sources if source.id != definition.id]
+        pack = current.model_copy(update={"sources": [*others, definition]})
+    else:
+        pack = SourcePack(id=LOCAL_PACK_ID, name="My stores", sources=[definition])
+    try:
+        pack = SourcePack.model_validate(pack.model_dump(mode="json"))
+        await service.install(session, pack, replace=True, activate=payload.activate)
+    except (ValueError, ValidationError) as exc:
+        await session.rollback()
+        raise HTTPException(422, str(exc)) from exc
+    slug = service.source_slug(LOCAL_PACK_ID, definition)
+    if values:
+        await source_settings.save(session, slug, values)
+    await session.commit()
+    await refresh(session)
+    source = await session.scalar(sa.select(Source).where(Source.slug == slug))
+    adapter = PackAdapter(slug, definition)
+    return {
+        "source_id": source.id if source else None,
+        "slug": slug,
+        "pack_id": LOCAL_PACK_ID,
+        "enabled": bool(source and source.enabled),
+        "needs_setup": adapter.missing_settings(),
     }
 
 

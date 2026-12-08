@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Play, Radio, RefreshCw } from 'lucide-react'
 import { SourcePacks } from '@/components/SourcePacks'
+import { SourceSettingsPanel } from '@/components/SourceSettingsPanel'
 import { RegionalSettings } from '@/components/RegionalSettings'
 import { PageHeader } from '@/components/Layout'
 import {
@@ -108,6 +109,7 @@ function SourceRow({
   const [schedule, setSchedule] = useState(String(source.schedule_minutes))
   const [rate, setRate] = useState(String(source.rate_limit_rps))
   const [tier, setTier] = useState(source.default_tier)
+  const needsSetup = source.needs_setup ?? []
   return (
     <article className="px-4 py-3.5">
       <div className="grid items-center gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
@@ -116,6 +118,7 @@ function SourceRow({
             <h2 className="text-[15px] font-medium tracking-normal">{source.name}</h2>
             <Badge>{source.kind.replace('_', ' ')}</Badge>
             {source.config.opt_in && <Badge tone="warn">opt-in</Badge>}
+            {!!needsSetup.length && <Badge tone="warn">needs setup</Badge>}
           </div>
           <p className="tnum mt-0.5 text-xs faint">{source.slug}</p>
           {source.config.notes && <p className="mt-1 max-w-2xl text-xs muted">{source.config.notes}</p>}
@@ -135,10 +138,27 @@ function SourceRow({
           onChange={(enabled) => onUpdate({ enabled })}
           label={`Enable ${source.name}`}
         />
-        <Button size="sm" loading={running} onClick={onRun} disabled={!source.enabled}>
+        <Button
+          size="sm"
+          loading={running}
+          onClick={onRun}
+          disabled={!source.enabled || !!needsSetup.length}
+          title={needsSetup.length ? `Add ${needsSetup.join(', ')} in Source settings first` : undefined}
+        >
           <Play size={13} /> Run
         </Button>
       </div>
+      {source.has_settings && (
+        <details className="group mt-2" open={!!needsSetup.length && source.enabled}>
+          <summary className="inline-flex cursor-pointer items-center gap-2 text-xs muted hover:text-[var(--text)]">
+            Source settings
+            <span className="faint">
+              {needsSetup.length ? `missing ${needsSetup.join(', ')}` : 'keys and options this store uses'}
+            </span>
+          </summary>
+          <SourceSettingsPanel sourceId={source.id} name={source.name} />
+        </details>
+      )}
       <details className="group mt-2">
         <summary className="inline-flex cursor-pointer items-center gap-2 text-xs muted hover:text-[var(--text)]">
           Schedule and limits

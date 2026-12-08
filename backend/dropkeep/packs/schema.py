@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from string import Formatter
 from typing import Annotated, Literal
 from urllib.parse import parse_qsl, urlsplit
@@ -79,19 +80,104 @@ class FieldRule(StrictModel):
     _selector = field_validator("selector")(validate_selector)
 
 
+SettingId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,39}$")]
+
+
+class SettingField(StrictModel):
+    """A value a source needs from whoever installs it: an API key, a cookie, a city list.
+
+    Values live on the instance, never in the pack file. Rules use them as
+    `{settings.<id>}` in the search URL and in search headers.
+    """
+
+    id: SettingId
+    label: str = Field(min_length=1, max_length=80)
+    type: Literal["text", "secret", "number", "choice"] = "text"
+    required: bool = False
+    hint: str = Field(default="", max_length=300)
+    placeholder: str = Field(default="", max_length=200)
+    default: str = Field(default="", max_length=500)
+    options: list[Annotated[str, Field(min_length=1, max_length=80)]] = Field(
+        default_factory=list, max_length=30
+    )
+
+    @model_validator(mode="after")
+    def choices(self):
+        if self.type == "choice" and not self.options:
+            raise ValueError("A choice setting needs options")
+        if self.type == "secret" and self.default:
+            raise ValueError("A secret setting cannot ship a default")
+        return self
+
+
+_FORBIDDEN_HEADERS = {
+    "host",
+    "content-length",
+    "transfer-encoding",
+    "connection",
+    "upgrade",
+    "proxy-authorization",
+    "te",
+    "trailer",
+}
+
+
+def template_names(value: str) -> set[str]:
+    """Placeholder names in a template; rejects format specs and conversions."""
+    names = set()
+    for _, name, spec, conversion in Formatter().parse(value):
+        if name is None:
+            continue
+        if spec or conversion:
+            raise ValueError("Placeholders cannot carry format specs")
+        names.add(name)
+    return names
+
+
+def _check_placeholders(names: set[str], allowed: set[str], where: str) -> None:
+    for name in names:
+        if name in allowed or re.fullmatch(r"settings\.[a-z][a-z0-9_]{0,39}", name):
+            continue
+        raise ValueError(
+            f"{where} supports {', '.join(sorted('{' + a + '}' for a in allowed))}"
+            " and {settings.<id>} placeholders"
+        )
+
+
 class SearchRule(StrictModel):
     url: str = Field(max_length=2048)
     max_pages: int = Field(default=2, ge=1, le=5)
     page_start: int = Field(default=1, ge=0, le=1)
+    # Sent with every request to the source's allowed hosts; values may use {settings.<id>}.
+    headers: dict[str, Annotated[str, Field(max_length=2000)]] = Field(
+        default_factory=dict, max_length=10
+    )
 
     @field_validator("url")
     @classmethod
     def template(cls, value: str) -> str:
         public_url(value)
-        for _, name, spec, conversion in Formatter().parse(value):
-            if name is not None and (name not in {"query", "page"} or spec or conversion):
-                raise ValueError("Only {query} and {page} placeholders are supported")
+        _check_placeholders(template_names(value), {"query", "page"}, "The search URL")
         return value
+
+    @field_validator("headers")
+    @classmethod
+    def header_names(cls, value: dict[str, str]) -> dict[str, str]:
+        for name, text in value.items():
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,63}", name):
+                raise ValueError(f"Invalid header name: {name!r}")
+            if name.casefold() in _FORBIDDEN_HEADERS:
+                raise ValueError(f"The {name} header cannot be set")
+            if "\n" in text or "\r" in text:
+                raise ValueError("Header values must be one line")
+            _check_placeholders(template_names(text), set(), "Headers")
+        return value
+
+    def setting_ids(self) -> set[str]:
+        names = template_names(self.url)
+        for text in self.headers.values():
+            names |= template_names(text)
+        return {name.split(".", 1)[1] for name in names if name.startswith("settings.")}
 
 
 class HtmlRules(StrictModel):
@@ -152,6 +238,7 @@ class SourceDefinition(StrictModel):
         default_factory=lambda: ["out of stock", "unavailable"], max_length=30
     )
     adapter: Annotated[HtmlRules | JsonRules | BuiltinRules, Field(discriminator="type")]
+    settings: list[SettingField] = Field(default_factory=list, max_length=10)
 
     _url = field_validator("base_url")(public_url)
 
@@ -178,7 +265,16 @@ class SourceDefinition(StrictModel):
                 raise ValueError("allowed_hosts must contain exact, lowercase hostnames")
         if host not in self.allowed_hosts:
             raise ValueError("base_url must belong to allowed_hosts")
+        ids = [setting.id for setting in self.settings]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Setting ids must be unique")
+        if self.adapter.type == "builtin" and self.settings:
+            raise ValueError("Built-in adapters declare their own settings")
         if self.adapter.type != "builtin":
+            if unknown := self.adapter.search.setting_ids() - set(ids):
+                raise ValueError(
+                    f"Undeclared settings used in the rules: {', '.join(sorted(unknown))}"
+                )
             if self.kind == "chain":
                 raise ValueError("Promotion chains currently require a bundled adapter")
             if urlsplit(self.adapter.search.url).hostname not in self.allowed_hosts:
@@ -199,6 +295,7 @@ class SourceDefinition(StrictModel):
                 "area_m2",
                 "rooms",
                 "property_type",
+                "posted",
             }
             if (self.adapter.fields.keys() | self.adapter.detail.keys()) - supported:
                 raise ValueError(f"Supported extraction fields: {', '.join(sorted(supported))}")

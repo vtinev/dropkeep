@@ -151,6 +151,12 @@ this guide).
   don't fan out dozens of detail-page fetches inside one `search()` call.
 - **Currency**: pass whatever the page shows and let the pipeline convert. Never
   convert to EUR yourself.
+- **Keys and cookies are source settings, not `.env` values.** Declare them in
+  `SourceSpec(settings=[SettingField(id="api_key", label="API key",
+  type="secret", required=True)])` and read them with `self.setting("api_key")`.
+  They appear under the store on the Sources page, the MCP server can set them,
+  and a store with an empty required setting shows "needs setup" instead of
+  running. Stores that share one login set the same `settings_group`.
 
 ## Testing an adapter
 

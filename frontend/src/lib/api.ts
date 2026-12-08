@@ -17,6 +17,7 @@ import type {
   WatchTestResult,
   Source,
   SourceHealth,
+  SourceSettings,
   PricePoint,
   ProductHistory,
   Overview,
@@ -193,6 +194,9 @@ export const api = {
 
   sources: (params: Record<string, unknown> = {}) => request<Source[]>(`/sources${qs(params)}`),
   sourcesHealth: () => request<SourceHealth[]>('/sources/health'),
+  sourceSettings: (id: number) => request<SourceSettings>(`/sources/${id}/settings`),
+  updateSourceSettings: (id: number, values: Record<string, string>) =>
+    request<SourceSettings>(`/sources/${id}/settings`, { method: 'PUT', body: JSON.stringify({ values }) }),
   updateSource: (id: number, body: Record<string, unknown>) =>
     request<Source>(`/sources/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   runSource: (id: number, query?: string) =>

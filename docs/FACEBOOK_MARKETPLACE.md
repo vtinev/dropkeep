@@ -12,13 +12,8 @@ browsers, so using either source is an explicit opt-in.
 1. Sign in to `facebook.com` in a browser using the account you intend to use.
 2. Open Developer Tools → Network, reload Marketplace, and inspect a request to
    `facebook.com`.
-3. Copy the complete `Cookie` request header into the backend environment:
-
-   ```dotenv
-   PW_FACEBOOK_COOKIE=c_user=...; xs=...; datr=...
-   ```
-
-4. Restart Dropkeep, then add one or both sources by importing a
+3. Copy the complete `Cookie` request header (`c_user=...; xs=...; datr=...`).
+4. Add one or both sources by importing a
    [source pack](SOURCE_PACKS.md) under **Sources** whose stores use the
    built-in adapters. Save this as `facebook.dropkeep.json` and import it:
 
@@ -52,13 +47,19 @@ browsers, so using either source is an explicit opt-in.
    real-estate watches, add a second store with `"id"` and adapter `"name"`
    set to `facebook_real_estate`, `"kind": "real_estate"` and
    `"listing_kind": "real_estate"`.
-5. Facebook has no country-wide search. Set `PW_FACEBOOK_CITIES` to the
-   comma-separated Marketplace location slugs to search when a search names no
-   city. The default is four Bulgarian cities (`sofia,plovdiv,varna,burgas`),
-   and city names typed in searches are resolved against Bulgarian places.
+5. On the **Sources** page, open **Source settings** under either Facebook
+   source and paste the cookie. Both Facebook sources share it. Until it is
+   set they show "needs setup" and do not run.
+6. Facebook has no country-wide search. **Cities to search**, in the same
+   panel, lists the comma-separated Marketplace location slugs to search when a
+   search names no city. The default is four Bulgarian cities
+   (`sofia,plovdiv,varna,burgas`), and city names typed in searches are
+   resolved against Bulgarian places.
 
-The cookie is read only from the environment and is never written to the
-database. Treat it like a password, never commit it, and replace it when the
+`PW_FACEBOOK_COOKIE` and `PW_FACEBOOK_CITIES` in `.env` still work as a
+fallback until a value is saved on the source. The saved cookie is write-only:
+Dropkeep never shows it again, and it is not part of any pack or configuration
+export. Treat it like a password, never commit it, and replace it when the
 Facebook sources start failing or return no results, which usually means the
 session has expired. Keep the conservative
 default rate limit; increasing it makes account checks more likely.

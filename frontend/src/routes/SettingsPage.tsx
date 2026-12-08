@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PageHeader } from '@/components/Layout'
 import { Button, ErrorNote, Skeleton, useToast } from '@/components/ui'
-import { Gauge, KeyRound, ServerCog } from 'lucide-react'
+import { Gauge, ServerCog } from 'lucide-react'
 import { ApiAccessSettings } from '@/components/settings/ApiAccessSettings'
 import { EnvSettings, type EnvField } from '@/components/settings/EnvSettings'
 import { LlmSettings } from '@/components/settings/LlmSettings'
@@ -27,31 +27,6 @@ const DEFAULT_FORM: SettingsForm = {
   llmModel: 'qwen3:8b',
   embedModel: 'bge-m3',
 }
-
-const STORE_FIELDS: EnvField[] = [
-  {
-    key: 'ebay_client_id',
-    label: 'eBay App ID (client ID)',
-    type: 'text',
-    hint: 'From a free eBay developer account. With both keys, eBay searches use the official Browse API.',
-  },
-  { key: 'ebay_client_secret', label: 'eBay Cert ID (client secret)', type: 'secret' },
-  {
-    key: 'facebook_cookie',
-    label: 'Facebook cookie',
-    type: 'secret',
-    multiline: true,
-    placeholder: 'c_user=…; xs=…',
-    hint: 'The Cookie header from your own logged-in browser. Facebook Marketplace stores need it.',
-  },
-  {
-    key: 'facebook_cities',
-    label: 'Facebook Marketplace cities',
-    type: 'text',
-    placeholder: 'sofia,plovdiv,varna,burgas',
-    hint: 'Comma-separated location names searched when a search names no city.',
-  },
-]
 
 const AI_FIELDS: EnvField[] = [
   { key: 'ollama_url', label: 'Ollama server URL', type: 'url', placeholder: 'http://127.0.0.1:11434' },
@@ -189,14 +164,7 @@ export function SettingsPage() {
             values={settings.data}
           />
         </SettingsGroup>
-        <SettingsGroup title="Connections and limits">
-          <EnvSettings
-            title="Store keys"
-            icon={<KeyRound size={17} />}
-            description="Keys and cookies some stores need. Saved here, they replace the values from the .env file and apply at once. Saved secrets are never shown again."
-            fields={STORE_FIELDS}
-            values={settings.data}
-          />
+        <SettingsGroup title="Scraping">
           <EnvSettings
             title="Scraping limits"
             icon={<Gauge size={17} />}

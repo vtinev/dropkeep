@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, Plus } from 'lucide-react'
 import { Button, ErrorNote, Input, Select, useToast } from './ui'
+import { api } from '@/lib/api'
 import { packsApi } from '@/lib/packs'
 import { cn, currencyCode } from '@/lib/format'
 import type { PackPreview, PackSource, PreviewDiagnostics, SourcePack } from '@/lib/packs'
@@ -61,6 +62,8 @@ export function SourcePacks() {
   const [sourceIndex, setSourceIndex] = useState(0)
   const [query, setQuery] = useState('')
   const [url, setUrl] = useState('')
+  // Values typed for the stores' declared settings, by store id; used to test, saved on install.
+  const [testValues, setTestValues] = useState<Record<string, Record<string, string>>>({})
   const [dragging, setDragging] = useState(false)
   const [adding, setAdding] = useState(false)
   const [dropped, setDropped] = useState<DroppedFile | null>(null)
@@ -138,6 +141,20 @@ export function SourcePacks() {
     updatePack({ sources: [...draft.sources, copy] })
     setSourceIndex(draft.sources.length)
     setItems(null)
+  }
+  const saveTestValues = async (packId: string) => {
+    const pending = Object.entries(testValues)
+      .map(([id, values]) => [id, Object.fromEntries(Object.entries(values).filter(([, v]) => v))] as const)
+      .filter(([, values]) => Object.keys(values).length)
+    if (!pending.length) return
+    const rows = await api.sources()
+    for (const [definitionId, values] of pending) {
+      const row = rows.find(
+        (value) => value.config.pack_id === packId && value.config.definition_id === definitionId,
+      )
+      if (row) await api.updateSourceSettings(row.id, values)
+    }
+    setTestValues({})
   }
   const updateSource = (next: PackSource) => {
     if (draft)
@@ -283,6 +300,33 @@ export function SourcePacks() {
           {source && source.adapter.type !== 'builtin' && (
             <div className="space-y-3 rounded-lg border border-[var(--border)] p-3">
               <p className="text-sm font-medium">Test extraction before saving</p>
+              {(source.settings ?? []).filter((field) => field.id).length > 0 && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(source.settings ?? [])
+                    .filter((field) => field.id)
+                    .map((field) => (
+                      <label key={field.id} className="text-xs muted">
+                        {field.label || field.id}
+                        {field.required ? ' *' : ''}
+                        <Input
+                          type={field.type === 'secret' ? 'password' : 'text'}
+                          autoComplete="off"
+                          value={testValues[source.id]?.[field.id] ?? ''}
+                          onChange={(e) =>
+                            setTestValues((current) => ({
+                              ...current,
+                              [source.id]: { ...current[source.id], [field.id]: e.target.value },
+                            }))
+                          }
+                        />
+                      </label>
+                    ))}
+                  <p className="text-xs muted sm:col-span-2">
+                    Used for this test and saved with the store when you install it. Values you leave empty
+                    keep what the store already has.
+                  </p>
+                </div>
+              )}
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-xs muted">
                   Search query
@@ -299,7 +343,7 @@ export function SourcePacks() {
                 disabled={missingRequired(source).length > 0}
                 onClick={() =>
                   action(async () => {
-                    const result = await packsApi.test(source, query, url)
+                    const result = await packsApi.test(source, query, url, testValues[source.id], draft?.id)
                     setItems(result.items)
                     setDiagnostics(result.diagnostics ?? null)
                   })
@@ -395,6 +439,7 @@ export function SourcePacks() {
                         ? { url: origin, known: preview.pack.sources.map((value) => value.id) }
                         : undefined,
                     )
+                    await saveTestValues(preview.pack.id)
                     refresh()
                     setDocument(null)
                     setPreview(null)

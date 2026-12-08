@@ -166,6 +166,51 @@ JSON sources without detail rules can search but cannot refresh a product URL.
 Current pagination supports `{page}` and `{query}` only. Cursor APIs, logins,
 browser-only pages, and complex promotion PDFs require reviewed Python adapters.
 
+### Settings a store needs
+
+A store can ask whoever installs it for values it needs to work, such as an API
+key, a cookie or a region. Declare them in `settings`, then use each one as
+`{settings.<id>}` in `search.url` or in `search.headers`:
+
+```json
+{
+  "id": "keyed_shop",
+  "name": "Keyed shop",
+  "country": "DE",
+  "base_url": "https://api.shop.example",
+  "settings": [
+    {"id": "api_key", "label": "API key", "type": "secret", "required": true,
+     "hint": "Create one under Account, API access."},
+    {"id": "region", "label": "Region", "type": "choice", "options": ["eu", "us"], "default": "eu"}
+  ],
+  "adapter": {
+    "type": "json",
+    "search": {
+      "url": "https://api.shop.example/{settings.region}/products?q={query}",
+      "headers": {"Authorization": "Bearer {settings.api_key}"}
+    },
+    "items": "/products",
+    "fields": {"title": "/name", "url": "/url", "price": "/price"}
+  }
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Lowercase letters, digits and `_`, used in `{settings.<id>}`. |
+| `label`, `hint`, `placeholder` | What the Sources page shows next to the field. |
+| `type` | `text`, `secret`, `number` or `choice` (with `options`). |
+| `required` | A store with an empty required setting shows "needs setup" and does not run. |
+| `default` | Used until a value is saved. Secrets cannot have one. |
+
+Values are entered under the store on the **Sources** page, by the MCP server's
+`update_source`, or while testing in the editor. They stay in that Dropkeep's
+database and never go into the pack file or an export. Secrets are write-only:
+after saving, Dropkeep only reports whether one is set. Headers go only to the
+store's `allowed_hosts`; `Host`, `Content-Length` and other connection headers
+cannot be set. A rule that uses a setting the store does not declare is
+rejected on import.
+
 ## Regional behavior and limits
 
 Sources declare the market country, parsing currency, decimal separator, availability
