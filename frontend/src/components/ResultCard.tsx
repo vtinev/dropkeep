@@ -1,7 +1,7 @@
 import { ExternalLink, EyeOff, ImageOff, MapPin, Plus } from 'lucide-react'
 import { useState } from 'react'
 import type { SearchResult } from '@/lib/api'
-import { ago, CONDITION_LABELS, currencyCode, money, num } from '@/lib/format'
+import { ago, CONDITION_LABELS, currencyCode, money, num, publishedLabel } from '@/lib/format'
 import { Badge, Button } from '@/components/ui'
 import { Link } from '@/lib/router'
 import { AddToListButton } from '@/components/AddToList'
@@ -44,6 +44,9 @@ function Thumb({ src, alt }: { src: string | null; alt: string }) {
   )
 }
 
+const sentence = (text: string, first: boolean) =>
+  first ? text.charAt(0).toUpperCase() + text.slice(1) : text
+
 export function ResultCard({
   result,
   onTrack,
@@ -58,6 +61,7 @@ export function ResultCard({
   onHideSeller?: (seller: string) => void
 }) {
   const condition = CONDITION_LABELS[result.condition]
+  const published = publishedLabel(result.posted_at)
   return (
     <article className="surface comparison-row group transition-colors hover:border-[var(--border-strong)]">
       <div className="relative min-w-0">
@@ -109,7 +113,15 @@ export function ResultCard({
         )}
 
         <p className="text-xs faint">
-          {result.last_seen_at ? `Checked ${ago(result.last_seen_at)}` : 'Check time unavailable'}
+          {published && (
+            <time dateTime={result.posted_at!} className="text-[var(--text-muted)]">
+              {published},{' '}
+            </time>
+          )}
+          {sentence(
+            result.last_seen_at ? `checked ${ago(result.last_seen_at)}` : 'check time unavailable',
+            !published,
+          )}
           {result.kind === 'offer' && result.shipping_eur == null ? ', shipping unknown' : ''}
           {result.source_attention ? ', source needs attention' : ''}
         </p>

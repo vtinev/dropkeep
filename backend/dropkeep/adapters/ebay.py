@@ -73,6 +73,7 @@ from urllib.parse import quote
 from loguru import logger
 from selectolax.lexbor import LexborNode as Node
 
+from dropkeep.adapters._dates import posted_date
 from dropkeep.adapters.base import BaseAdapter, SourceSpec
 from dropkeep.config import settings
 from dropkeep.core.enums import Condition, FetchTier, ListingKind, SourceKind
@@ -372,6 +373,7 @@ def _raw_item_from_api(data: dict[str, Any]) -> RawItem | None:
 
     return RawItem(
         external_id=str(item_id),
+        posted_at=posted_date(data.get("itemCreationDate") or data.get("itemOriginDate")),
         url=P.canonical_url(item_url),
         title=title,
         price=price,
