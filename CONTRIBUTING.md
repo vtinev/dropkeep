@@ -59,4 +59,16 @@ Keep new functions under 50 lines and below cyclomatic complexity 10. The limits
 existing code, not targets: they only go down. A few older functions are marked
 `# noqa: PLR0915 - legacy`; when you change one, split it rather than extending it.
 
-The project uses the MIT license. Contributions are made under that license.
+## License and sign-off
+
+Dropkeep is licensed under the [AGPL-3.0](LICENSE). Contributions are accepted under that license.
+
+Sign off every commit to certify the [Developer Certificate of Origin](https://developercertificate.org/): that you wrote the change, or otherwise have the right to submit it under the project's license. Add the sign-off with `git commit -s`, which appends:
+
+```
+Signed-off-by: Your Name <you@example.com>
+```
+
+Use your real name or a consistent public handle and an email you can be reached at. Pull requests with unsigned commits are asked to add the sign-off (`git rebase --signoff main`) before merging.
+
+Source packs and store rules are separate from the application code: each pack declares its own license, MIT by default.
