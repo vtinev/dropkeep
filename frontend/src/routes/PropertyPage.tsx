@@ -4,6 +4,7 @@ import {
   BellPlus,
   BrainCircuit,
   Building2,
+  ChevronDown,
   ExternalLink,
   MapPin,
   RefreshCw,
@@ -31,7 +32,19 @@ import {
 } from '@/components/ui'
 import { api, streamPropertyCollection } from '@/lib/api'
 import type { Listing, ListingMapGroup, Source } from '@/lib/api'
-import { ago, cn, currencySymbol, dateLabel, money, num, PROPERTY_LABELS, typedToBase } from '@/lib/format'
+import {
+  ago,
+  cn,
+  currencySymbol,
+  dateLabel,
+  money,
+  num,
+  PROPERTY_LABELS,
+  publishedLabel,
+  typedToBase,
+} from '@/lib/format'
+import { ChoiceChips, SourcePicker, toggled } from '@/components/SourcePicker'
+import type { PickerSource } from '@/components/SourcePicker'
 import { useDebounced } from '@/lib/hooks'
 
 type Form = {
@@ -46,7 +59,15 @@ type Form = {
   minRooms: string
   maxRooms: string
   maxPpm: string
-  sourceId: string
+  sourceIds: string[]
+  minFloor: string
+  maxFloor: string
+  notGround: boolean
+  notTop: boolean
+  minYear: string
+  maxYear: string
+  postedWithin: string
+  reducedWithin: string
   sort: string
   hasWater: boolean
   hasElectricity: boolean
@@ -64,11 +85,22 @@ const EMPTY: Form = {
   minRooms: '',
   maxRooms: '',
   maxPpm: '',
-  sourceId: '',
+  sourceIds: [],
+  minFloor: '',
+  maxFloor: '',
+  notGround: false,
+  notTop: false,
+  minYear: '',
+  maxYear: '',
+  postedWithin: '',
+  reducedWithin: '',
   sort: 'newest',
   hasWater: false,
   hasElectricity: false,
 }
+
+// Filters behind the "Building and floor" toggle, counted on its badge.
+const MORE_KEYS = ['minFloor', 'maxFloor', 'notGround', 'notTop', 'minYear', 'maxYear'] as const
 
 const optionalNumber = (value: string) => (value ? Number(value) : undefined)
 // Water and electricity only mean something for land.
@@ -103,6 +135,7 @@ export function PropertyPage() {
   const [collection, setCollection] = useState<CollectionProgress | null>(null)
   const [selected, setSelected] = useState<number | null>(null)
   const [tracking, setTracking] = useState(false)
+  const [showMore, setShowMore] = useState(false)
   const collectionCleanup = useRef<(() => void) | null>(null)
   const client = useQueryClient()
   const toast = useToast()
@@ -123,7 +156,15 @@ export function PropertyPage() {
       min_rooms: query.minRooms || undefined,
       max_rooms: query.maxRooms || undefined,
       max_price_per_m2: typedToBase(query.maxPpm),
-      source_id: query.sourceId || undefined,
+      source_ids: query.sourceIds,
+      min_floor: query.minFloor || undefined,
+      max_floor: query.maxFloor || undefined,
+      not_ground_floor: query.notGround || undefined,
+      not_top_floor: query.notTop || undefined,
+      min_year: query.minYear || undefined,
+      max_year: query.maxYear || undefined,
+      posted_within_days: query.postedWithin || undefined,
+      reduced_within_days: query.reducedWithin || undefined,
       has_water: query.hasWater || undefined,
       has_electricity: query.hasElectricity || undefined,
       sort: query.sort,
@@ -200,88 +241,84 @@ export function PropertyPage() {
       sources: {},
       done: false,
     })
-    collectionCleanup.current = streamPropertyCollection(
-      criteria,
-      form.sourceId ? Number(form.sourceId) : undefined,
-      (event) => {
-        if (event.type === 'progress') {
-          setCollection((current) => current && { ...current, label: event.label, detail: event.detail })
-        } else if (event.type === 'ai') {
-          setCollection(
-            (current) =>
-              current && {
-                ...current,
-                label: event.label,
-                detail: event.detail,
-                ai: { available: event.available, provider: event.provider },
-              },
-          )
-        } else if (event.type === 'start') {
-          setCollection(
-            (current) =>
-              current && {
-                ...current,
-                label: 'Collecting properties from portals',
-                sources: Object.fromEntries(
-                  event.sources.map((source) => [
-                    source.slug,
-                    { name: source.name, status: 'searching', found: 0, new: 0, changed: 0 },
-                  ]),
-                ),
-              },
-          )
-        } else if (event.type === 'source') {
-          setCollection(
-            (current) =>
-              current && {
-                ...current,
-                sources: {
-                  ...current.sources,
-                  [event.source]: {
-                    name: current.sources[event.source]?.name ?? event.source,
-                    status:
-                      event.status === 'error' || event.status === 'blocked' || event.error
-                        ? 'error'
-                        : event.status === 'degraded'
-                          ? 'degraded'
-                          : 'done',
-                    found: event.found,
-                    new: event.new,
-                    changed: event.changed,
-                    ...(event.error ? { error: event.error } : {}),
-                  },
+    collectionCleanup.current = streamPropertyCollection(criteria, form.sourceIds.map(Number), (event) => {
+      if (event.type === 'progress') {
+        setCollection((current) => current && { ...current, label: event.label, detail: event.detail })
+      } else if (event.type === 'ai') {
+        setCollection(
+          (current) =>
+            current && {
+              ...current,
+              label: event.label,
+              detail: event.detail,
+              ai: { available: event.available, provider: event.provider },
+            },
+        )
+      } else if (event.type === 'start') {
+        setCollection(
+          (current) =>
+            current && {
+              ...current,
+              label: 'Collecting properties from portals',
+              sources: Object.fromEntries(
+                event.sources.map((source) => [
+                  source.slug,
+                  { name: source.name, status: 'searching', found: 0, new: 0, changed: 0 },
+                ]),
+              ),
+            },
+        )
+      } else if (event.type === 'source') {
+        setCollection(
+          (current) =>
+            current && {
+              ...current,
+              sources: {
+                ...current.sources,
+                [event.source]: {
+                  name: current.sources[event.source]?.name ?? event.source,
+                  status:
+                    event.status === 'error' || event.status === 'blocked' || event.error
+                      ? 'error'
+                      : event.status === 'degraded'
+                        ? 'degraded'
+                        : 'done',
+                  found: event.found,
+                  new: event.new,
+                  changed: event.changed,
+                  ...(event.error ? { error: event.error } : {}),
                 },
               },
-          )
-          client.invalidateQueries({ queryKey: ['property'] })
-          client.invalidateQueries({ queryKey: ['property-map'] })
-          client.invalidateQueries({ queryKey: ['property-facets'] })
-        } else if (event.type === 'done') {
-          setRefreshing(false)
-          setCollection(
-            (current) =>
-              current && {
-                ...current,
-                label: 'Property refresh complete',
-                detail: `${event.found} listings checked · ${event.new} new · ${event.changed} changed`,
-                done: true,
-                totals: event,
-              },
-          )
-          client.invalidateQueries({ queryKey: ['property'] })
-          client.invalidateQueries({ queryKey: ['property-map'] })
-          client.invalidateQueries({ queryKey: ['property-facets'] })
-          toast(`Property refresh complete: ${event.new} new listings`)
-        } else if (event.type === 'error') {
-          setRefreshing(false)
-          setCollection(
-            (current) =>
-              current && { ...current, label: 'Property refresh stopped', detail: event.error, done: true },
-          )
-          toast(event.error, 'error')
-        }
-      },
-    )
+            },
+        )
+        client.invalidateQueries({ queryKey: ['property'] })
+        client.invalidateQueries({ queryKey: ['property-map'] })
+        client.invalidateQueries({ queryKey: ['property-facets'] })
+      } else if (event.type === 'done') {
+        setRefreshing(false)
+        setCollection(
+          (current) =>
+            current && {
+              ...current,
+              label: 'Property refresh complete',
+              detail: `${event.found} listings checked · ${event.new} new · ${event.changed} changed`,
+              done: true,
+              totals: event,
+            },
+        )
+        client.invalidateQueries({ queryKey: ['property'] })
+        client.invalidateQueries({ queryKey: ['property-map'] })
+        client.invalidateQueries({ queryKey: ['property-facets'] })
+        toast(`Property refresh complete: ${event.new} new listings`)
+      } else if (event.type === 'error') {
+        setRefreshing(false)
+        setCollection(
+          (current) =>
+            current && { ...current, label: 'Property refresh stopped', detail: event.error, done: true },
+        )
+        toast(event.error, 'error')
+      }
+    })
   }
   const sourceMap = useMemo(
     () => new Map((sources.data ?? []).map((source) => [source.id, source])),
@@ -290,6 +327,26 @@ export function PropertyPage() {
   const activeFilters = Object.entries(form).filter(
     ([key, value]) => (Array.isArray(value) ? value.length > 0 : Boolean(value)) && key !== 'sort',
   ).length
+  const moreActive = MORE_KEYS.filter((key) => Boolean(form[key])).length
+  const pickerSources: PickerSource[] = (sources.data ?? [])
+    .filter((source) => source.enabled || form.sourceIds.includes(String(source.id)))
+    .map((source) => {
+      const run = collection?.sources[source.slug]
+      return {
+        key: String(source.id),
+        name: source.name,
+        count: run && run.status !== 'searching' ? run.found : null,
+        warn:
+          run?.status === 'error'
+            ? `Last refresh failed: ${run.error ?? 'unknown error'}`
+            : source.needs_attention
+              ? 'This portal needs attention on the Sources page'
+              : !source.enabled
+                ? 'Switched off on the Sources page'
+                : undefined,
+        title: run ? `${run.found} found, ${run.new} new in the last refresh` : undefined,
+      }
+    })
 
   return (
     <>
@@ -360,19 +417,6 @@ export function PropertyPage() {
               }))
             }
           />
-          <Select
-            value={form.sourceId}
-            onChange={(event) => set('sourceId', event.target.value)}
-            aria-label="Source"
-          >
-            <option value="">All property sources</option>
-            {sources.data?.map((source) => (
-              <option key={source.id} value={source.id}>
-                {source.name}
-                {source.enabled ? '' : ' (disabled)'}
-              </option>
-            ))}
-          </Select>
           <Input
             type="number"
             min="0"
@@ -440,7 +484,8 @@ export function PropertyPage() {
             aria-label="Maximum price per square metre"
           />
           <Select value={form.sort} onChange={(event) => set('sort', event.target.value)} aria-label="Sort">
-            <option value="newest">Newest</option>
+            <option value="newest">Newest on Dropkeep</option>
+            <option value="posted">Newest published</option>
             <option value="price_asc">Lowest price</option>
             <option value="price_desc">Highest price</option>
             <option value="ppm_asc">Lowest {currencySymbol()}/m²</option>
@@ -457,6 +502,107 @@ export function PropertyPage() {
                 onChange={(hasElectricity) => setForm((current) => ({ ...current, hasElectricity }))}
                 label="Electricity available"
               />
+            </div>
+          )}
+        </div>
+        <div className="mt-3 space-y-3 border-t border-[var(--border)] pt-3">
+          <SourcePicker
+            label="Property portals"
+            allLabel="All portals"
+            loading={sources.isPending}
+            sources={pickerSources}
+            selected={form.sourceIds}
+            onToggle={(id) =>
+              setForm((current) => ({ ...current, sourceIds: toggled(current.sourceIds, id) }))
+            }
+            onClear={() => setForm((current) => ({ ...current, sourceIds: [] }))}
+          />
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <ChoiceChips
+              label="Published"
+              value={form.postedWithin}
+              onChange={(postedWithin) => set('postedWithin', postedWithin)}
+              options={[
+                { value: '', label: 'Any time' },
+                { value: '1', label: 'Today' },
+                { value: '7', label: '7 days' },
+                { value: '30', label: '30 days' },
+              ]}
+            />
+            <Checkbox
+              checked={form.reducedWithin === '30'}
+              onChange={(on) => set('reducedWithin', on ? '30' : '')}
+              label="Price cut in the last 30 days"
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-expanded={showMore}
+              aria-controls="property-more-filters"
+              onClick={() => setShowMore((open) => !open)}
+            >
+              <ChevronDown
+                size={14}
+                className={cn('transition-transform motion-reduce:transition-none', showMore && 'rotate-180')}
+              />
+              Building and floor
+              {moreActive > 0 && <Badge tone="accent">{moreActive}</Badge>}
+            </Button>
+          </div>
+          {showMore && (
+            <div
+              id="property-more-filters"
+              className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6"
+            >
+              <Input
+                type="number"
+                min="0"
+                value={form.minFloor}
+                onChange={(event) => set('minFloor', event.target.value)}
+                placeholder="Min floor"
+                aria-label="Minimum floor"
+              />
+              <Input
+                type="number"
+                min="0"
+                value={form.maxFloor}
+                onChange={(event) => set('maxFloor', event.target.value)}
+                placeholder="Max floor"
+                aria-label="Maximum floor"
+              />
+              <Input
+                type="number"
+                min="1800"
+                max="2100"
+                value={form.minYear}
+                onChange={(event) => set('minYear', event.target.value)}
+                placeholder="Built from (year)"
+                aria-label="Built from year"
+              />
+              <Input
+                type="number"
+                min="1800"
+                max="2100"
+                value={form.maxYear}
+                onChange={(event) => set('maxYear', event.target.value)}
+                placeholder="Built until (year)"
+                aria-label="Built until year"
+              />
+              <div className="flex min-h-9.5 items-center gap-4 rounded-[var(--radius-control)] border border-[var(--border)] px-3 sm:col-span-2">
+                <Checkbox
+                  checked={form.notGround}
+                  onChange={(notGround) => setForm((current) => ({ ...current, notGround }))}
+                  label="Not ground floor"
+                />
+                <Checkbox
+                  checked={form.notTop}
+                  onChange={(notTop) => setForm((current) => ({ ...current, notTop }))}
+                  label="Not top floor"
+                />
+              </div>
+              <p className="text-xs faint sm:col-span-2 lg:col-span-4 xl:col-span-6">
+                Floor and year filters hide listings whose portal does not give them.
+              </p>
             </div>
           )}
         </div>
@@ -544,7 +690,7 @@ export function PropertyPage() {
       <WatchModal
         open={tracking}
         onClose={() => setTracking(false)}
-        initial={{ type: 'real_estate', criteria, source_ids: form.sourceId ? [Number(form.sourceId)] : [] }}
+        initial={{ type: 'real_estate', criteria, source_ids: form.sourceIds.map(Number) }}
       />
     </>
   )
@@ -754,10 +900,16 @@ const PropertyCard = memo(function PropertyCard({
                 `floor ${listing.floor}${listing.total_floors ? `/${listing.total_floors}` : ''}`,
               listing.attrs.has_water === true && 'water',
               listing.attrs.has_electricity === true && 'electricity',
+              listing.year_built && `built ${listing.year_built}`,
             ]
               .filter(Boolean)
               .join(', ')}
           </span>
+          {publishedLabel(listing.posted_at) && (
+            <time dateTime={listing.posted_at!} className="text-xs faint">
+              {publishedLabel(listing.posted_at)}
+            </time>
+          )}
         </div>
       </div>
     </article>
@@ -843,6 +995,7 @@ function ListingDetails({ listingId, onClose }: { listingId: number | null; onCl
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm muted">
             <p>
+              {publishedLabel(listing.posted_at) ? `${publishedLabel(listing.posted_at)} · ` : ''}
               Checked {ago(listing.last_seen_at)} ·{' '}
               {detail.data?.area
                 ? detail.data.area.area

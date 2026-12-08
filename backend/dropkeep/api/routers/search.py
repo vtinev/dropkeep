@@ -304,6 +304,7 @@ async def search_stored(
                     last_seen_at=offer.last_seen_at,
                     shipping_eur=offer.shipping_eur,
                     source_attention=slug in attention,
+                    in_stock=offer.in_stock,
                 )
             )
 

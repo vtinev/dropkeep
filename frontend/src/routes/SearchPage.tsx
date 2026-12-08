@@ -1,16 +1,28 @@
 import { appUrl } from '@/lib/paths'
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { BellPlus, BrainCircuit, Link2, Radio, Search } from 'lucide-react'
+import { BellPlus, BrainCircuit, Link2, Radio, RotateCcw, Search, X } from 'lucide-react'
 import { GettingStarted, SEARCH_INPUT_ID } from '@/components/GettingStarted'
 import { HomeOverview } from '@/components/HomeOverview'
 import { CardSkeleton, ResultCard } from '@/components/ResultCard'
 import { PageHeader } from '@/components/Layout'
 import { WatchModal } from '@/components/WatchModal'
-import { Button, EmptyState, ErrorNote, Input, Modal, Select, SourceChip, useToast } from '@/components/ui'
+import { ChoiceChips, SourcePicker, toggled } from '@/components/SourcePicker'
+import type { PickerSource } from '@/components/SourcePicker'
+import {
+  Button,
+  Checkbox,
+  EmptyState,
+  ErrorNote,
+  Input,
+  Modal,
+  Select,
+  SourceChip,
+  useToast,
+} from '@/components/ui'
 import { api, streamSearch } from '@/lib/api'
-import type { SearchResult } from '@/lib/api'
-import { currencySymbol, typedToBase } from '@/lib/format'
+import type { SearchResult, SourceHealth } from '@/lib/api'
+import { currencySymbol, daysSince, typedToBase } from '@/lib/format'
 import { useRouter } from '@/lib/router'
 
 type QueryProgress = {
@@ -20,6 +32,51 @@ type QueryProgress = {
   method?: 'ai' | 'rules'
 }
 
+type Kind = '' | 'offer' | 'secondhand'
+type Sort = 'match' | 'price_asc' | 'price_desc' | 'posted'
+type Submitted = {
+  query: string
+  kind: Kind
+  condition: string
+  minPrice: string
+  maxPrice: string
+  stores: string[]
+}
+
+const KIND_OPTIONS: { value: Kind; label: string }[] = [
+  { value: '', label: 'All' },
+  { value: 'offer', label: 'New' },
+  { value: 'secondhand', label: 'Second-hand' },
+]
+const SOURCE_GROUPS: Record<string, string> = {
+  retailer: 'Shops',
+  aggregator: 'Price comparison',
+  marketplace: 'Second-hand',
+}
+const GROUP_ORDER = Object.keys(SOURCE_GROUPS)
+
+/** Enabled stores live search can reach, narrowed to the chosen result type. */
+function searchableSources(sources: SourceHealth[] | undefined, kind: Kind): SourceHealth[] {
+  return (sources ?? [])
+    .filter((source) => source.enabled && source.kind in SOURCE_GROUPS)
+    .filter((source) =>
+      kind === 'secondhand'
+        ? source.kind === 'marketplace'
+        : kind === 'offer'
+          ? source.kind !== 'marketplace'
+          : true,
+    )
+    .sort((a, b) => GROUP_ORDER.indexOf(a.kind) - GROUP_ORDER.indexOf(b.kind) || a.name.localeCompare(b.name))
+}
+
+const byPrice = (a: SearchResult, b: SearchResult) => (a.price_eur ?? Infinity) - (b.price_eur ?? Infinity)
+const SORTERS: Record<Sort, (a: SearchResult, b: SearchResult) => number> = {
+  match: (a, b) => b.relevance_score - a.relevance_score || byPrice(a, b),
+  price_asc: byPrice,
+  price_desc: (a, b) => (b.price_eur ?? -Infinity) - (a.price_eur ?? -Infinity),
+  posted: (a, b) => daysSince(a.posted_at) - daysSince(b.posted_at) || byPrice(a, b),
+}
+
 type SourceProgress = Record<
   string,
   { status: 'searching' | 'done' | 'error'; count: number; error?: string }
@@ -27,11 +84,16 @@ type SourceProgress = Record<
 
 export function SearchPage() {
   const [draft, setDraft] = useState(() => new URLSearchParams(location.search).get('q') ?? '')
-  const [kind, setKind] = useState('')
+  const [kind, setKind] = useState<Kind>('')
+  const [condition, setCondition] = useState('')
   const [maxPrice, setMaxPrice] = useState('')
   const [minPrice, setMinPrice] = useState('')
-  const [submitted, setSubmitted] = useState(() =>
-    draft ? { query: draft, kind: '', minPrice: '', maxPrice: '' } : null,
+  const [stores, setStores] = useState<string[]>([])
+  const [sort, setSort] = useState<Sort>('match')
+  const [inStock, setInStock] = useState(false)
+  const [postedWithin, setPostedWithin] = useState('')
+  const [submitted, setSubmitted] = useState<Submitted | null>(() =>
+    draft ? { query: draft, kind: '', condition: '', minPrice: '', maxPrice: '', stores: [] } : null,
   )
   const [results, setResults] = useState<SearchResult[]>([])
   const [pending, setPending] = useState(false)
@@ -49,6 +111,13 @@ export function SearchPage() {
   const { navigate } = useRouter()
   const sources = useQuery({ queryKey: ['sources-health'], queryFn: api.sourcesHealth })
   const hasNoStores = sources.data?.length === 0
+  const searchable = useMemo(() => searchableSources(sources.data, kind), [sources.data, kind])
+  const chosen = useMemo(
+    () => stores.filter((slug) => searchable.some((source) => source.slug === slug)),
+    [stores, searchable],
+  )
+  const submit = () =>
+    setSubmitted({ query: draft.trim(), kind, condition, minPrice, maxPrice, stores: chosen })
 
   useEffect(() => {
     if (!submitted) return
@@ -63,6 +132,8 @@ export function SearchPage() {
       {
         q: submitted.query,
         kind: submitted.kind || undefined,
+        condition: submitted.condition || undefined,
+        sources: submitted.stores.length ? submitted.stores.join(',') : undefined,
         min_price: typedToBase(submitted.minPrice),
         max_price: typedToBase(submitted.maxPrice),
       },
@@ -97,16 +168,48 @@ export function SearchPage() {
     )
   }, [submitted])
 
+  // Store chips, stock and freshness narrow the results already found, without searching again.
   const sorted = useMemo(
     () =>
       results
         .filter((result) => !result.seller || !hiddenSellers.includes(result.seller))
-        .sort(
-          (a, b) =>
-            b.relevance_score - a.relevance_score || (a.price_eur ?? Infinity) - (b.price_eur ?? Infinity),
-        ),
-    [results, hiddenSellers],
+        .filter((result) => !chosen.length || chosen.includes(result.source_slug))
+        .filter((result) => !inStock || result.in_stock !== false)
+        .filter((result) => !postedWithin || daysSince(result.posted_at) <= Number(postedWithin))
+        .sort(SORTERS[sort]),
+    [results, hiddenSellers, chosen, inStock, postedWithin, sort],
   )
+  const searchedStores = new Set(Object.keys(sourceProgress))
+  const notSearched =
+    searched && !pending ? chosen.filter((slug) => searchedStores.size && !searchedStores.has(slug)) : []
+  const counts = useMemo(() => {
+    const out: Record<string, number> = {}
+    for (const result of results) out[result.source_slug] = (out[result.source_slug] ?? 0) + 1
+    return out
+  }, [results])
+  const pickerSources: PickerSource[] = searchable.map((source) => {
+    const progress = sourceProgress[source.slug]
+    return {
+      key: source.slug,
+      name: source.name,
+      group: SOURCE_GROUPS[source.kind],
+      count: progress && progress.status !== 'searching' ? (counts[source.slug] ?? 0) : null,
+      warn:
+        progress?.status === 'error'
+          ? `Search failed: ${progress.error ?? 'unknown error'}`
+          : source.needs_attention
+            ? 'This store needs attention on the Sources page'
+            : undefined,
+    }
+  })
+  const hasPosted = results.some((result) => result.posted_at)
+  const narrowed = !!(chosen.length || inStock || postedWithin || hiddenSellers.length)
+  const clearNarrowing = () => {
+    setStores([])
+    setInStock(false)
+    setPostedWithin('')
+    setHiddenSellers([])
+  }
 
   return (
     <>
@@ -141,52 +244,79 @@ export function SearchPage() {
       )}
       {!hasNoStores && (
         <form
-          className="surface mb-6 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 p-3"
+          className="surface mb-6 space-y-3 p-3"
           onSubmit={(event) => {
             event.preventDefault()
-            setSubmitted({ query: draft.trim(), kind, minPrice, maxPrice })
+            submit()
           }}
         >
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 faint" size={17} />
-            <Input
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              id={SEARCH_INPUT_ID}
-              aria-label="Search products"
-              placeholder="iPhone 15 Pro, ThinkPad T14…"
-              className="pl-10"
-              autoFocus
-            />
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 faint" size={17} />
+              <Input
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                id={SEARCH_INPUT_ID}
+                aria-label="Search products"
+                placeholder="iPhone 15 Pro, ThinkPad T14…"
+                className="pl-10"
+                autoFocus
+              />
+            </div>
+            <Button type="submit" variant="primary" disabled={!draft.trim()}>
+              <Search size={15} /> Search
+            </Button>
           </div>
-          <Button type="submit" variant="primary" disabled={!draft.trim()}>
-            <Search size={15} /> Search
-          </Button>
-          <div className="col-span-2 grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,12rem)_minmax(0,8rem)_minmax(0,8rem)] [&>div:first-child]:col-span-2 sm:[&>div:first-child]:col-span-1">
-            <Select value={kind} onChange={(event) => setKind(event.target.value)} aria-label="Result type">
-              <option value="">Products & used</option>
-              <option value="offer">New products</option>
-              <option value="secondhand">Secondhand</option>
-            </Select>
-            <Input
-              value={minPrice}
-              onChange={(event) => setMinPrice(event.target.value)}
-              type="number"
-              min="0"
-              placeholder={`Min ${currencySymbol()}`}
-              className="min-w-0"
-              aria-label="Minimum price"
-            />
-            <Input
-              value={maxPrice}
-              onChange={(event) => setMaxPrice(event.target.value)}
-              type="number"
-              min="0"
-              placeholder={`Max ${currencySymbol()}`}
-              className="min-w-0"
-              aria-label="Maximum price"
-            />
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <ChoiceChips label="Type" options={KIND_OPTIONS} value={kind} onChange={setKind} />
+            <div className="grid grid-cols-[minmax(0,9rem)_minmax(0,6.5rem)_minmax(0,6.5rem)] gap-2">
+              <Select
+                value={condition}
+                onChange={(event) => setCondition(event.target.value)}
+                aria-label="Condition"
+              >
+                <option value="">Any condition</option>
+                <option value="new">New</option>
+                <option value="used">Used</option>
+                <option value="refurbished">Refurbished</option>
+              </Select>
+              <Input
+                value={minPrice}
+                onChange={(event) => setMinPrice(event.target.value)}
+                type="number"
+                min="0"
+                placeholder={`Min ${currencySymbol()}`}
+                className="min-w-0"
+                aria-label="Minimum price"
+              />
+              <Input
+                value={maxPrice}
+                onChange={(event) => setMaxPrice(event.target.value)}
+                type="number"
+                min="0"
+                placeholder={`Max ${currencySymbol()}`}
+                className="min-w-0"
+                aria-label="Maximum price"
+              />
+            </div>
           </div>
+          <SourcePicker
+            label="Stores to search"
+            loading={sources.isPending}
+            sources={pickerSources}
+            selected={chosen}
+            onToggle={(slug) => setStores((current) => toggled(current, slug))}
+            onClear={() => setStores([])}
+          />
+          {notSearched.length > 0 && (
+            <p className="flex flex-wrap items-center gap-2 text-xs muted">
+              {notSearched.length === 1 ? 'One chosen store was' : `${notSearched.length} chosen stores were`}{' '}
+              not part of the last search.
+              <Button type="submit" size="sm" variant="secondary">
+                <RotateCcw size={13} /> Search again
+              </Button>
+            </p>
+          )}
         </form>
       )}
 
@@ -200,10 +330,66 @@ export function SearchPage() {
       )}
       {!searched && !hasNoStores && <HomeOverview />}
       {searchError && <ErrorNote error={searchError} />}
+      {searched && results.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2" aria-label="Result filters">
+          <p className="text-sm font-medium tnum" aria-live="polite">
+            {sorted.length} of {results.length} {results.length === 1 ? 'result' : 'results'}
+          </p>
+          <Select
+            value={sort}
+            onChange={(event) => setSort(event.target.value as Sort)}
+            aria-label="Sort results"
+            className="h-8 w-auto text-[13px]"
+          >
+            <option value="match">Best match</option>
+            <option value="price_asc">Price, low to high</option>
+            <option value="price_desc">Price, high to low</option>
+            {hasPosted && <option value="posted">Newest published</option>}
+          </Select>
+          {hasPosted && (
+            <Select
+              value={postedWithin}
+              onChange={(event) => setPostedWithin(event.target.value)}
+              aria-label="Published within"
+              className="h-8 w-auto text-[13px]"
+            >
+              <option value="">Published any time</option>
+              <option value="1">Published today</option>
+              <option value="3">Last 3 days</option>
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
+            </Select>
+          )}
+          <Checkbox checked={inStock} onChange={setInStock} label="In stock only" />
+          {hiddenSellers.map((seller) => (
+            <button
+              key={seller}
+              type="button"
+              className="inline-flex h-7 items-center gap-1 rounded-full border border-[var(--border)] px-2.5 text-xs muted hover:border-[var(--border-strong)] hover:text-[var(--text)]"
+              onClick={() => setHiddenSellers((current) => current.filter((name) => name !== seller))}
+              aria-label={`Show results from ${seller} again`}
+            >
+              Hidden: {seller} <X size={12} />
+            </button>
+          ))}
+          {narrowed && (
+            <Button size="sm" variant="ghost" onClick={clearNarrowing}>
+              Clear filters
+            </Button>
+          )}
+        </div>
+      )}
       {searched && !pending && !searchError && !sorted.length && (
         <EmptyState
           title="No matches found"
-          description="Try a shorter product name or loosen the price filter."
+          description={
+            results.length
+              ? 'The filters above hide every result. Clear them to see all.'
+              : 'Try a shorter product name or loosen the price filter.'
+          }
+          action={
+            results.length && narrowed ? <Button onClick={clearNarrowing}>Clear filters</Button> : undefined
+          }
         />
       )}
       <div className="grid gap-2">
@@ -229,8 +415,12 @@ export function SearchPage() {
           criteria: {
             ...(submitted?.minPrice ? { min_price_eur: typedToBase(submitted.minPrice) } : {}),
             ...(submitted?.maxPrice ? { max_price_eur: typedToBase(submitted.maxPrice) } : {}),
+            ...(submitted?.condition ? { condition: submitted.condition } : {}),
             exclude_sellers: hiddenSellers,
           },
+          source_ids: sources.data
+            ?.filter((source) => chosen.includes(source.slug))
+            .map((source) => source.id),
         }}
       />
       <TrackUrlModal

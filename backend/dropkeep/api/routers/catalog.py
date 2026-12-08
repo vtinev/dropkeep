@@ -6,6 +6,7 @@ import asyncio
 import json
 import operator
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Annotated, Any
 
 import sqlalchemy as sa
@@ -352,9 +353,18 @@ class ListingFilters:
     min_rooms: int | None = None
     max_rooms: int | None = None
     max_price_per_m2: float | None = None
+    min_floor: int | None = None
+    max_floor: int | None = None
+    not_ground_floor: bool = False
+    not_top_floor: bool = False
+    min_year: int | None = None
+    max_year: int | None = None
+    posted_within_days: Annotated[int | None, Query(ge=1, le=365)] = None
+    reduced_within_days: Annotated[int | None, Query(ge=1, le=365)] = None
     has_water: bool = False
     has_electricity: bool = False
     source_id: int | None = None
+    source_ids: Annotated[str | None, Query(description="Comma-separated source ids")] = None
     include_duplicates: bool = False
 
     def apply(self, stmt):
@@ -399,6 +409,10 @@ class ListingFilters:
             (self.min_rooms, Listing.rooms, operator.ge),
             (self.max_rooms, Listing.rooms, operator.le),
             (self.max_price_per_m2, Listing.price_per_m2_eur, operator.le),
+            (self.min_floor, Listing.floor, operator.ge),
+            (self.max_floor, Listing.floor, operator.le),
+            (self.min_year, Listing.year_built, operator.ge),
+            (self.max_year, Listing.year_built, operator.le),
         ]
         for value, column, compare in bounds:
             if value is not None:
@@ -406,14 +420,45 @@ class ListingFilters:
         return stmt
 
     def _apply_flags(self, stmt):
-        """Apply utility requirements and the single-source filter."""
+        """Apply floor position, freshness, utilities and the source filters."""
+        if self.not_ground_floor:
+            # Ground floor is 0 or 1 depending on the portal; both count.
+            stmt = stmt.where(Listing.floor > 1)
+        if self.not_top_floor:
+            stmt = stmt.where(
+                Listing.floor.is_not(None),
+                Listing.total_floors.is_not(None),
+                Listing.floor < Listing.total_floors,
+            )
+        if self.posted_within_days:
+            cutoff = _days_ago(self.posted_within_days)
+            # Sources that print no date fall back to when Dropkeep first saw the ad.
+            stmt = stmt.where(sa.func.coalesce(Listing.posted_at, Listing.first_seen_at) >= cutoff)
+        if self.reduced_within_days:
+            cutoff = _days_ago(self.reduced_within_days)
+            higher_before = (
+                sa.select(PricePoint.id)
+                .where(
+                    PricePoint.listing_id == Listing.id,
+                    PricePoint.observed_at >= cutoff,
+                    PricePoint.price_eur > Listing.price_eur,
+                )
+                .exists()
+            )
+            stmt = stmt.where(Listing.last_price_change_at >= cutoff, higher_before)
         if self.has_water:
             stmt = stmt.where(Listing.attrs["has_water"].as_boolean().is_(True))
         if self.has_electricity:
             stmt = stmt.where(Listing.attrs["has_electricity"].as_boolean().is_(True))
         if self.source_id:
             stmt = stmt.where(Listing.source_id == self.source_id)
+        if ids := [int(v) for v in csv_list(self.source_ids) if v.isdigit()]:
+            stmt = stmt.where(Listing.source_id.in_(ids))
         return stmt
+
+
+def _days_ago(days: int) -> datetime:
+    return datetime.now(UTC) - timedelta(days=days)
 
 
 def _region_condition(region: str):
@@ -452,12 +497,13 @@ def _city_condition(city_name: str):
 ListingQuery = Annotated[ListingFilters, Depends()]
 _LISTING_ORDER = {
     "newest": Listing.first_seen_at.desc(),
+    "posted": sa.func.coalesce(Listing.posted_at, Listing.first_seen_at).desc(),
     "price_asc": Listing.price_eur.asc().nulls_last(),
     "price_desc": Listing.price_eur.desc().nulls_last(),
     # Listings without an area have no €/m²; SQLite would sort them first.
     "ppm_asc": Listing.price_per_m2_eur.asc().nulls_last(),
 }
-SortParam = Annotated[str, Query(pattern="^(newest|price_asc|price_desc|ppm_asc)$")]
+SortParam = Annotated[str, Query(pattern="^(newest|posted|price_asc|price_desc|ppm_asc)$")]
 
 
 @router.get("/listings", response_model=list[ListingOut])
@@ -610,6 +656,7 @@ async def stream_listing_collection(
     session: Session,
     criteria: str,
     source_id: int | None = None,
+    source_ids: str | None = None,
 ):
     """Collect properties with observable AI and per-source progress."""
     try:
@@ -641,6 +688,8 @@ async def stream_listing_collection(
         )
         if source_id is not None:
             source_stmt = source_stmt.where(Source.id == source_id)
+        if ids := [int(v) for v in csv_list(source_ids) if v.isdigit()]:
+            source_stmt = source_stmt.where(Source.id.in_(ids))
         targets = [
             {"slug": slug, "name": name}
             for slug, name in (await session.execute(source_stmt)).all()

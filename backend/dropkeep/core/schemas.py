@@ -252,6 +252,7 @@ class SearchResult(BaseModel):
     last_seen_at: datetime | None = None
     shipping_eur: float | None = None
     source_attention: bool = False
+    in_stock: bool = True
 
 
 class WatchCreate(BaseModel):
