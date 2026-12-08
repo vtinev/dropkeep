@@ -324,3 +324,16 @@ async def test_title_at_several_prices_is_not_recorded(session) -> None:
     await session.flush()
     keys = (await session.execute(sa.select(PromoPriceHistory.product_key))).scalars().all()
     assert keys == ["kafe"]
+
+
+async def test_degraded_empty_run_does_not_count_as_recovery(session) -> None:
+    # An anti-bot page served with HTTP 200 leaves a run "degraded" with nothing found.
+    # That is the same failure as a 403, not a sign the source works again.
+    source = await _source(session, slug="comparison", kind="aggregator")
+    await _run(session, source, status="blocked", found=0)
+    await _run(session, source, status="blocked", found=0)
+    assert await check_source_health(session, source) == "broken"
+    await _run(session, source, status="degraded", found=0)
+    assert await check_source_health(session, source) is None
+    await _run(session, source, status="degraded", found=7)  # partly parsed, but found items
+    assert await check_source_health(session, source) == "recovered"

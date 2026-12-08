@@ -27,6 +27,10 @@ def _problem(source: Source, run: ScrapeRun, usual: float | None) -> str | None:
     if run.status in FAILING:
         reason = (run.errors or ["unknown error"])[0]
         return str(reason)[:200]
+    # A degraded run that found nothing got a page without the expected markup, such
+    # as an anti-bot page served with HTTP 200: a failure, whatever kind of source.
+    if run.status == RunStatus.DEGRADED.value and run.items_found == 0:
+        return "returned a page without its product list"
     # Store chains always have offers; zero or a collapse means the scraper broke.
     # Other sources legitimately find nothing for some searches.
     if source.kind != SourceKind.CHAIN.value:
