@@ -1,6 +1,6 @@
 /* Hallmark · v2.0.0 · theme: console (dealt 2/3, seed self-hosted-price-tracker-app-d101·034487aa·2026-12-08·r0) · console: graphite (dark), paper (light) · shape: app screen · genre: modern-minimal · redesign: full · scope: app · signature: the price ledger, old price struck beside the new one in the measured face */
 /* critique: a stock blue-and-Inter dashboard where every screen weighed the same; now a graphite and paper instrument, amber for what you act on, cool blue for what was measured, mono for every price */
-/* answered: brand logo kept as found (violet mark); fonts bundled locally, no Cyrillic in either face, Cyrillic falls back to the system sans */
+/* answered: brand logo redrawn in graphite and amber; fonts bundled locally, no Cyrillic in either face, Cyrillic falls back to the system sans */
 @import 'tailwindcss';
 
 /*
@@ -19,14 +19,6 @@
 
   --radius-card: 10px;
   --radius-control: 6px;
-
-  --color-accent-50: var(--accent-soft);
-  --color-accent-100: var(--accent-soft);
-  --color-accent-200: var(--accent-soft);
-  --color-accent-400: var(--accent);
-  --color-accent-500: var(--accent);
-  --color-accent-600: var(--accent);
-  --color-accent-700: var(--accent-fill);
 
   --color-up: var(--bad);
   --color-down: var(--ok);
