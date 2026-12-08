@@ -186,23 +186,27 @@ export function AnalyticsPage() {
           {deals.isPending ? (
             <Skeleton className="h-80" />
           ) : deals.data?.length ? (
-            <div className="space-y-3">
-              {deals.data.map((deal) => (
-                <a
-                  key={deal.listing_id}
-                  href={deal.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block rounded-lg border border-[var(--border)] p-3 transition-colors hover:bg-[var(--surface-hover)]"
-                >
-                  <div className="mb-1 flex items-center justify-between gap-3">
-                    <Badge tone="down">{Math.round(deal.discount_pct)}% below median</Badge>
-                    <strong className="text-sm tnum">{money(deal.price_eur)}</strong>
-                  </div>
-                  <p className="line-clamp-2 text-sm">{deal.title}</p>
-                </a>
+            <ol className="-mx-4 -mb-4 divide-y divide-[var(--border)] border-t border-[var(--border)]">
+              {deals.data.map((deal, index) => (
+                <li key={deal.listing_id}>
+                  <a
+                    href={deal.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-baseline gap-x-3 px-4 py-2.5 transition-colors hover:bg-[var(--surface-hover)]"
+                  >
+                    <span className="tnum text-xs faint">{index + 1}</span>
+                    <span className="line-clamp-2 text-sm">{deal.title}</span>
+                    <span className="text-right">
+                      <span className="tnum block text-sm font-medium">{money(deal.price_eur)}</span>
+                      <span className="tnum block text-xs text-[var(--ok)]">
+                        −{Math.round(deal.discount_pct)}% vs median
+                      </span>
+                    </span>
+                  </a>
+                </li>
               ))}
-            </div>
+            </ol>
           ) : (
             <EmptyState
               icon={<BarChart3 size={22} />}

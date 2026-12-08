@@ -31,7 +31,7 @@ import {
 } from '@/components/ui'
 import { api, streamPropertyCollection } from '@/lib/api'
 import type { Listing, ListingMapGroup, Source } from '@/lib/api'
-import { ago, currencySymbol, dateLabel, money, num, PROPERTY_LABELS, typedToBase } from '@/lib/format'
+import { ago, cn, currencySymbol, dateLabel, money, num, PROPERTY_LABELS, typedToBase } from '@/lib/format'
 import { useDebounced } from '@/lib/hooks'
 
 type Form = {
@@ -505,7 +505,12 @@ export function PropertyPage() {
       )}
       {!!listings.data?.length && (
         <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(380px,0.85fr)]">
-          <div className={`space-y-3 transition-opacity ${listings.isPlaceholderData ? 'opacity-60' : ''}`}>
+          <div
+            className={cn(
+              'surface divide-y divide-[var(--border)] overflow-hidden transition-opacity',
+              listings.isPlaceholderData && 'opacity-60',
+            )}
+          >
             {listings.data.map((listing) => (
               <PropertyCard
                 key={listing.id}
@@ -693,10 +698,10 @@ const PropertyCard = memo(function PropertyCard({
   const image = listing.images[0]
   return (
     <article
-      className="surface flex cursor-pointer gap-3 overflow-hidden p-3 transition-colors hover:border-[var(--border-strong)]"
+      className="flex cursor-pointer gap-3 px-4 py-3 transition-colors hover:bg-[var(--surface-hover)]"
       onClick={() => onOpen(listing.id)}
     >
-      <div className="h-28 w-32 shrink-0 overflow-hidden rounded-lg bg-[var(--bg-subtle)]">
+      <div className="h-20 w-24 shrink-0 overflow-hidden rounded-[var(--radius-control)] bg-[var(--bg-subtle)] sm:h-24 sm:w-32">
         {image ? (
           <img src={image} alt="" className="h-full w-full object-cover" loading="lazy" />
         ) : (
@@ -733,22 +738,26 @@ const PropertyCard = memo(function PropertyCard({
             <ExternalLink size={15} className="faint" />
           </a>
         </div>
-        <div className="mt-3 flex flex-wrap items-end gap-2">
-          <strong className="mr-auto text-lg tnum">
+        <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <strong className="tnum text-base font-medium">
             {money(listing.price_eur)}
             {auctionOf(listing) && <span className="ml-1.5 text-xs font-normal faint">starting bid</span>}
           </strong>
-          {listing.area_m2 && <Badge>{num(listing.area_m2)} m²</Badge>}
-          {listing.rooms && <Badge>{listing.rooms} rooms</Badge>}
-          {listing.floor != null && (
-            <Badge>
-              floor {listing.floor}
-              {listing.total_floors ? `/${listing.total_floors}` : ''}
-            </Badge>
+          {listing.price_per_m2_eur && (
+            <span className="tnum text-xs muted">{money(listing.price_per_m2_eur)}/m²</span>
           )}
-          {listing.attrs.has_water === true && <Badge tone="down">Water</Badge>}
-          {listing.attrs.has_electricity === true && <Badge tone="down">Electricity</Badge>}
-          {listing.price_per_m2_eur && <Badge tone="accent">{money(listing.price_per_m2_eur)}/m²</Badge>}
+          <span className="text-xs muted">
+            {[
+              listing.area_m2 && `${num(listing.area_m2)} m²`,
+              listing.rooms && `${listing.rooms} rooms`,
+              listing.floor != null &&
+                `floor ${listing.floor}${listing.total_floors ? `/${listing.total_floors}` : ''}`,
+              listing.attrs.has_water === true && 'water',
+              listing.attrs.has_electricity === true && 'electricity',
+            ]
+              .filter(Boolean)
+              .join(', ')}
+          </span>
         </div>
       </div>
     </article>

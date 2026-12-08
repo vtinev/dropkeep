@@ -11,10 +11,10 @@ export function ApiAccessSettings({
   setApiToken: (value: string) => void
 }) {
   return (
-    <section className="surface p-5">
-      <h2 className="mb-1 flex items-center gap-2 font-semibold">
+    <section className="p-5">
+      <h3 className="mb-1 flex items-center gap-2 text-base font-medium">
         <KeyRound size={17} /> API access
-      </h2>
+      </h3>
       <p className="mb-4 text-sm muted">Stored only in this browser and sent as a bearer token.</p>
       <div className="flex gap-2">
         <Input
