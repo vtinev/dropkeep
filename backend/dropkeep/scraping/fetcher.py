@@ -156,14 +156,20 @@ async def _fetch_curl_cffi(url: str, **kw) -> tuple[int, str, dict[str, str]]:
     except ImportError as exc:
         raise TierUnavailableError("curl_cffi not installed (uv sync)") from exc
 
+    # An adapter may ask for another browser profile. Our default headers describe
+    # Chrome, so with any other profile curl_cffi sends that browser's own headers.
+    impersonate = kw.get("impersonate") or "chrome131"
+    headers = kw.get("headers") or (
+        default_headers(kw.get("referer")) if impersonate.startswith("chrome") else None
+    )
     async with AsyncSession() as session:
         resp = await session.request(
             kw.get("method", "GET"),
             url,
-            headers=kw.get("headers") or default_headers(kw.get("referer")),
+            headers=headers,
             json=kw.get("json_body"),
             data=kw.get("data"),
-            impersonate="chrome131",
+            impersonate=impersonate,
             timeout=settings.http_timeout_seconds,
             allow_redirects=True,
         )

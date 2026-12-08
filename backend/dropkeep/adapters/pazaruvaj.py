@@ -104,6 +104,12 @@ class PazaruvajAdapter(BaseAdapter):
     )
     listing_kind = None
 
+    async def fetch(self, url: str, **kw):
+        # Cloudflare in front of Pazaruvaj answers the Chrome and Firefox TLS profiles
+        # with a challenge page but serves the Safari one (checked 2026-12-08).
+        kw.setdefault("impersonate", "safari")
+        return await super().fetch(url, **kw)
+
     def _search_url(self, query: str) -> str:
         return f"{self.spec.base_url}/CategorySearch.php?st={quote_plus(query)}"
 
