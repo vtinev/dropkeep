@@ -642,3 +642,7 @@ class InstalledPack(Base, TimestampMixin):
     id: Mapped[str] = mapped_column(sa.String(48), primary_key=True)
     document: Mapped[dict[str, Any]] = mapped_column(JSONType)
     previous: Mapped[dict[str, Any] | None] = mapped_column(JSONType, nullable=True)
+    # Where a pack added from a link came from, for refresh and the daily update check:
+    # {"url", "known": [source ids at the last fetch], "dropped": [...],
+    #  "update": {"version", "checked_at"} | None, "check_error": str | None}
+    origin: Mapped[dict[str, Any] | None] = mapped_column(JSONType, nullable=True)

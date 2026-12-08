@@ -54,7 +54,7 @@ def test_fresh_database_is_created_and_stamped(tmp_path) -> None:
         tables = set(sa.inspect(conn).get_table_names())
         version = conn.execute(sa.text("select version_num from alembic_version")).scalar_one()
     assert {"sources", "promotions", "promo_price_history"} <= tables
-    assert version == "0008_drop_match_candidates"
+    assert version == "0009_pack_origin"
 
 
 def test_unversioned_database_is_upgraded_and_history_seeded(tmp_path) -> None:
@@ -87,7 +87,7 @@ def test_unversioned_database_is_upgraded_and_history_seeded(tmp_path) -> None:
                 "select chain, product_key, price_eur, first_seen, last_seen from promo_price_history"
             )
         ).all()
-    assert version == "0008_drop_match_candidates"
+    assert version == "0009_pack_origin"
     assert seeded == [("lidl", "kafe", 4.99, "2026-10-10", "2026-10-12")]
     # Running again is a no-op.
     with engine.begin() as conn:

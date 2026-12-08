@@ -453,3 +453,84 @@ test('the setup wizard sets the currency that prices and price fields then use',
     })
   }
 })
+
+test('add a pack from a repository link, then refresh it from that link', async ({ page }) => {
+  const store = (id: string, name: string, price = '.price') => ({
+    id,
+    name,
+    country: 'DE',
+    currency: 'EUR',
+    base_url: `https://${id.replace('_', '-')}.example`,
+    adapter: {
+      type: 'html',
+      search: { url: `https://${id.replace('_', '-')}.example/search?q={query}` },
+      item: 'article',
+      fields: {
+        title: { selector: 'h2' },
+        url: { selector: 'a', attr: 'href' },
+        price: { selector: price },
+      },
+    },
+  })
+  const pack = (version: string, sources: object[]) => ({
+    schema_version: 1,
+    id: 'e2e.linked',
+    name: 'Linked fixture stores',
+    version,
+    sources,
+  })
+  const repo = 'https://github.com/someone/packs'
+  const fileUrl = 'https://raw.githubusercontent.com/someone/packs/main/packs/linked.dropkeep.json'
+  const first = JSON.stringify(pack('1.0.0', [store('lamp_store', 'Lamp store')]))
+  const second = JSON.stringify(
+    pack('1.1.0', [store('lamp_store', 'Lamp store', '.sale'), store('rug_store', 'Rug store')]),
+  )
+  // Only the calls that would reach GitHub are stubbed; installing and applying run for real.
+  await page.route('**/api/v1/source-packs/link', async (route) => {
+    const { url } = route.request().postDataJSON()
+    await route.fulfill({
+      json:
+        url === repo
+          ? { kind: 'repo', repo: 'someone/packs', packs: [{ name: 'linked.dropkeep.json', url: fileUrl }] }
+          : { kind: 'pack', url: fileUrl, document: first },
+    })
+  })
+  await page.route('**/api/v1/source-packs/e2e.linked/refresh/preview', (route) =>
+    route.fulfill({
+      json: {
+        document: second,
+        plan: {
+          pack_id: 'e2e.linked',
+          name: 'Linked fixture stores',
+          from_version: '1.0.0',
+          to_version: '1.1.0',
+          updated: [{ id: 'lamp_store', name: 'Lamp store' }],
+          added: [{ id: 'rug_store', name: 'Rug store' }],
+          dropped: [],
+          changed: true,
+        },
+      },
+    }),
+  )
+
+  await page.goto(`${prefix}/sources`)
+  await page.getByLabel('API token').fill('e2e-token')
+  await page.getByRole('button', { name: 'Connect', exact: true }).click()
+  await page.getByRole('button', { name: 'Add from link' }).click()
+  await page.getByLabel('Pack file or GitHub repository').fill(repo)
+  await page.getByRole('button', { name: 'Fetch pack' }).click()
+  const listing = page.getByLabel('Packs in someone/packs')
+  await listing.getByRole('button', { name: 'Review' }).click()
+  await page.getByRole('button', { name: 'Validate and review import' }).click()
+  await page.getByRole('button', { name: 'Install selected sources' }).click()
+
+  const installed = page.getByRole('article', { name: 'Installed pack Linked fixture stores' })
+  await expect(installed.getByRole('link', { name: /From github\.com\/someone\/packs/ })).toBeVisible()
+  await installed.getByRole('button', { name: 'Refresh' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('Version 1.0.0 to 1.1.0.')).toBeVisible()
+  await expect(dialog.getByText('Rug store')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Apply update' }).click()
+  await expect(page.getByText('Linked fixture stores updated to 1.1.0')).toBeVisible()
+  await expect(installed.getByText('e2e.linked · 1.1.0 · 2 sources')).toBeVisible()
+})
