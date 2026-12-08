@@ -104,6 +104,16 @@ class _RetailerAdapter(BaseAdapter):
             url = self._url(query, page)
             result = await self.fetch(url)
             if not result.ok:
+                if page == 1:
+                    # A failed first page is an error, not a search with no results.
+                    what = (
+                        "blocked by the site's anti-bot check"
+                        if result.blocked
+                        else "search failed"
+                    )
+                    raise RuntimeError(
+                        f"{self.spec.slug}: {what} (HTTP {result.status}: {result.error})"
+                    )
                 break
             items = self.parse_search(result.text, url)
             if not items:

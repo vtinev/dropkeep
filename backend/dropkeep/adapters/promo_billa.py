@@ -268,6 +268,7 @@ class BillaPromoAdapter(ChainAdapter):
         weekly = f"{SSB_BASE}/catalog/sedmichna-broshura"
         links = parse_catalog_links(root.text) or [weekly]
         seen: set[str] = set()
+        weekly_empty = False
         for link in links[:MAX_CATALOGS]:
             slug = link.rstrip("/").rsplit("/", 1)[-1]
             # The root page is the weekly catalogue; don't fetch it twice.
@@ -277,11 +278,16 @@ class BillaPromoAdapter(ChainAdapter):
                 continue
             items = parse_ssb_catalog(res.text, slug)
             if slug == "sedmichna-broshura" and not items:
-                self.degraded = True
+                weekly_empty = True
             for item in items:
                 if item.external_id not in seen:
                     seen.add(item.external_id)
                     yield item
+        # BILLA sometimes leaves the weekly tab empty while a seasonal catalogue runs
+        # (December 2026). Only an empty weekly tab with no offers anywhere means the
+        # page markup changed.
+        if weekly_empty and not seen:
+            self.degraded = True
 
     async def brochures(self) -> AsyncIterator[BrochureItem]:
         page = await self.fetch(BROCHURE_PAGE)
