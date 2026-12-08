@@ -7,8 +7,8 @@
   "scope": "./",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone"],
-  "background_color": "#f7f8fb",
-  "theme_color": "#6254e8",
+  "background_color": "#1c1f24",
+  "theme_color": "#1c1f24",
   "orientation": "any",
   "categories": ["shopping", "finance", "utilities"],
   "icons": [
