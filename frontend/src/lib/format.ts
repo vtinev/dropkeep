@@ -74,29 +74,39 @@ export function baseToTyped(value: unknown): string {
   return Number.isFinite(amount) ? String(fromBase(amount)) : ''
 }
 
+/**
+ * Many locales group digits with a no-break space, which a monospace font draws a full digit
+ * wide ("65  880"). Its narrow no-break space is half as wide and still never breaks a line.
+ */
+function tight(text: string): string {
+  return text.replace(/(\d)\u00a0(?=\d)/g, '$1\u202f')
+}
+
 /** "$265K", "$1.2M": short enough for a map label. */
 export function compactMoney(value: number | null | undefined): string {
   if (value === null || value === undefined || regional.rate === null) return '-'
   try {
-    return new Intl.NumberFormat(regional.locale, {
-      style: 'currency',
-      currency: regional.currency,
-      notation: 'compact',
-      maximumFractionDigits: 1,
-    }).format(value * regional.rate)
+    return tight(
+      new Intl.NumberFormat(regional.locale, {
+        style: 'currency',
+        currency: regional.currency,
+        notation: 'compact',
+        maximumFractionDigits: 1,
+      }).format(value * regional.rate),
+    )
   } catch {
-    return compactFormatter.format(value * regional.rate)
+    return tight(compactFormatter.format(value * regional.rate))
   }
 }
 
 export function money(value: number | null | undefined, compact = false): string {
   if (value === null || value === undefined || regional.rate === null) return '-'
-  return (compact ? compactFormatter : formatter).format(value * regional.rate)
+  return tight((compact ? compactFormatter : formatter).format(value * regional.rate))
 }
 
 export function num(value: number | null | undefined, digits = 0): string {
   if (value === null || value === undefined) return '-'
-  return value.toLocaleString(regional.locale, { maximumFractionDigits: digits })
+  return tight(value.toLocaleString(regional.locale, { maximumFractionDigits: digits }))
 }
 
 /** A "YYYY-MM-DD" day as local midnight; `new Date(iso)` would read it as UTC. */
