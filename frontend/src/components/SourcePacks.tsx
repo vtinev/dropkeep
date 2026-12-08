@@ -1,18 +1,14 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, Link2, Plus, Upload } from 'lucide-react'
-import { Badge, Button, ErrorNote, Input, Select, useToast } from './ui'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Copy, Plus } from 'lucide-react'
+import { Button, ErrorNote, Input, Select, useToast } from './ui'
 import { packsApi } from '@/lib/packs'
 import { cn, currencyCode } from '@/lib/format'
-import type { LinkResult, PackPreview, PackSource, PreviewDiagnostics, SourcePack } from '@/lib/packs'
+import type { PackPreview, PackSource, PreviewDiagnostics, SourcePack } from '@/lib/packs'
+import { AddPackModal, DEMO_PACK_ID, packCountries, ProblemList } from './AddPackModal'
+import type { DroppedFile } from './AddPackModal'
 import { InstalledPacks } from './InstalledPacks'
 import { missingRequired, SourceFields } from './SourceFields'
-import { readableProblems } from './watchParts'
-
-const DEMO_PACK_ID = 'demo.books'
-
-const packCountries = (pack: SourcePack) =>
-  [...new Set(pack.sources.map((source) => source.country).filter(Boolean))].sort().join(', ')
 
 const newPack = (): SourcePack => ({
   schema_version: 1,
@@ -66,9 +62,8 @@ export function SourcePacks() {
   const [query, setQuery] = useState('')
   const [url, setUrl] = useState('')
   const [dragging, setDragging] = useState(false)
-  const [linkOpen, setLinkOpen] = useState(false)
-  const [link, setLink] = useState('')
-  const [repo, setRepo] = useState<Extract<LinkResult, { kind: 'repo' }> | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [dropped, setDropped] = useState<DroppedFile | null>(null)
   /** The link the document in the editor came from; cleared for files and new packs. */
   const [origin, setOrigin] = useState<string | null>(null)
   const [diagnostics, setDiagnostics] = useState<PreviewDiagnostics | null>(null)
@@ -102,27 +97,6 @@ export function SourcePacks() {
       setBusy(false)
     }
   }
-  const importFile = (file: File) =>
-    void action(async () => {
-      if (file.size > 1_000_000) throw new Error('Choose a file smaller than 1 MB')
-      change(await file.text())
-      setOrigin(null)
-      setSourceIndex(0)
-    })
-  const openLink = (target: string) =>
-    void action(async () => {
-      const result = await packsApi.fromLink(target)
-      if (result.kind === 'repo') {
-        setRepo(result)
-        return
-      }
-      change(result.document)
-      setOrigin(result.url)
-      setRepo(null)
-      setLinkOpen(false)
-      setLink('')
-      setSourceIndex(0)
-    })
   let draft: SourcePack | null = null
   try {
     draft = document ? JSON.parse(document) : null
@@ -178,14 +152,6 @@ export function SourcePacks() {
         ),
       )
   }
-  const install = useMutation({
-    mutationFn: (pack: SourcePack) => packsApi.install(pack, 'keep', false),
-    onSuccess: (_result, pack) => {
-      refresh()
-      toast(`${pack.name} installed. Its stores start switched off; turn on the ones you want below.`)
-    },
-  })
-
   return (
     <section
       className={cn(
@@ -205,7 +171,10 @@ export function SourcePacks() {
         event.preventDefault()
         setDragging(false)
         const file = event.dataTransfer.files[0]
-        if (file) importFile(file)
+        if (file) {
+          setDropped({ file, key: Date.now() })
+          setAdding(true)
+        }
       }}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -219,117 +188,32 @@ export function SourcePacks() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => edit(newPack())}>
-            <Plus size={14} /> Add a source
+          <Button variant="primary" onClick={() => setAdding(true)}>
+            <Plus size={14} /> Add a pack
           </Button>
-          <Button
-            aria-expanded={linkOpen}
-            onClick={() => {
-              setLinkOpen(!linkOpen)
-              setRepo(null)
-            }}
-          >
-            <Link2 size={14} /> Add from link
-          </Button>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-[var(--accent)]">
-            <Upload size={14} /> Import file
-            <input
-              className="sr-only"
-              type="file"
-              accept=".json,.yaml,.yml"
-              aria-label="Import source pack"
-              onChange={(event) => {
-                const file = event.target.files?.[0]
-                if (file) importFile(file)
-                event.target.value = ''
-              }}
-            />
-          </label>
+          <Button onClick={() => edit(newPack())}>Add a source</Button>
         </div>
       </div>
-      {linkOpen && (
-        <form
-          className="space-y-3 rounded-lg border border-[var(--border)] p-3"
-          aria-label="Add a pack from a link"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (link.trim()) openLink(link.trim())
-          }}
-        >
-          <label className="block text-sm">
-            Pack file or GitHub repository
-            <Input
-              className="mt-1"
-              type="url"
-              required
-              value={link}
-              placeholder="https://github.com/owner/repo"
-              onChange={(event) => {
-                setLink(event.target.value)
-                setRepo(null)
-              }}
-            />
-          </label>
-          <p className="text-xs faint">
-            Packs added from a link can be refreshed later, and Dropkeep checks them for updates once a day.
-          </p>
-          <Button type="submit" variant="primary" loading={busy && !repo}>
-            Fetch pack
-          </Button>
-          {repo && (
-            <div className="space-y-2" aria-label={`Packs in ${repo.repo}`}>
-              <p className="text-sm font-medium">Packs in {repo.repo}</p>
-              <ul className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)]">
-                {repo.packs.map((entry) => (
-                  <li key={entry.url} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-                    <span className="truncate">{entry.name}</span>
-                    <Button type="button" size="sm" disabled={busy} onClick={() => openLink(entry.url)}>
-                      Review
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </form>
-      )}
-      {(bundled.error || install.error) && <ErrorNote error={bundled.error || install.error} />}
-      <div className="grid gap-3 md:grid-cols-2">
-        {bundled.data?.map((pack) => {
-          const isInstalled = installed.data?.some(({ document: item }) => item.id === pack.id)
-          return (
-            <article
-              key={pack.id}
-              aria-label={pack.name}
-              className="flex flex-col rounded-lg border border-[var(--border)] p-3"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-medium">{pack.name}</h3>
-                {pack.id === DEMO_PACK_ID && <Badge tone="accent">Good for a first try</Badge>}
-              </div>
-              <p className="mt-1 text-xs faint">
-                {pack.sources.length} {pack.sources.length === 1 ? 'store' : 'stores'}
-                {packCountries(pack) && ` · ${packCountries(pack)}`}
-              </p>
-              <p className="my-2 flex-1 text-xs muted">{pack.description}</p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="primary"
-                  disabled={isInstalled || install.isPending}
-                  loading={install.isPending && install.variables?.id === pack.id}
-                  onClick={() => install.mutate(pack)}
-                >
-                  {isInstalled ? 'Installed' : 'Install'}
-                </Button>
-                <Button size="sm" onClick={() => edit(pack)}>
-                  Choose sources ({pack.sources.length})
-                </Button>
-              </div>
-            </article>
-          )
-        })}
-      </div>
+      <AddPackModal
+        open={adding}
+        onClose={() => {
+          setAdding(false)
+          setDropped(null)
+        }}
+        bundled={bundled.data ?? []}
+        installedIds={new Set(installed.data?.map(({ document: item }) => item.id))}
+        dropped={dropped}
+        onInstalled={(name) => {
+          refresh()
+          toast(`${name} installed. Turn on the stores you want below.`)
+        }}
+        onEditRules={(text, from) => {
+          change(text)
+          setOrigin(from)
+          setSourceIndex(0)
+        }}
+      />
+      {bundled.error && <ErrorNote error={bundled.error} />}
       <InstalledPacks onEdit={edit} />
       {document !== null && (
         <div className="space-y-4 border-t border-[var(--border)] pt-4">
@@ -584,22 +468,6 @@ function PackOrigin({ pack }: { pack: SourcePack }) {
         <a className="underline" href={pack.homepage} target="_blank" rel="noopener noreferrer">
           {pack.homepage}
         </a>
-      )}
-    </div>
-  )
-}
-
-function ProblemList({ error }: { error: string }) {
-  const { message, problems } = readableProblems(error)
-  return (
-    <div role="alert" className="text-sm text-[var(--color-up)]">
-      <p>{message}</p>
-      {!!problems.length && (
-        <ul className="mt-1 list-disc space-y-0.5 pl-5">
-          {problems.map((problem) => (
-            <li key={problem}>{problem}</li>
-          ))}
-        </ul>
       )}
     </div>
   )

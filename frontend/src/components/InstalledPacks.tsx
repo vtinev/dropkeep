@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, RefreshCw, Trash2 } from 'lucide-react'
+import { ChevronRight, Download, RefreshCw, Trash2 } from 'lucide-react'
 import { Badge, Button, Checkbox, ErrorNote, Modal, Skeleton, useToast } from './ui'
 import { packsApi } from '@/lib/packs'
 import type { PackOrigin, RefreshPlan, RemovedSource, SourcePack } from '@/lib/packs'
 import { downloadFile } from '@/lib/download'
+import { cn } from '@/lib/format'
 
 /** File name used for every exported pack, so shared files are recognisable. */
 export const exportFileName = (packId: string) => `${packId}.dropkeep.json`
@@ -41,6 +42,7 @@ export function InstalledPacks({ onEdit }: { onEdit: (pack: SourcePack) => void 
   const [selected, setSelected] = useState<Record<string, string[]>>({})
   const [pending, setPending] = useState<PendingRemoval | null>(null)
   const [refreshing, setRefreshing] = useState<SourcePack | null>(null)
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const refresh = () => {
     client.invalidateQueries({ queryKey: ['source-packs'] })
     client.invalidateQueries({ queryKey: ['sources-health'] })
@@ -84,121 +86,150 @@ export function InstalledPacks({ onEdit }: { onEdit: (pack: SourcePack) => void 
   const error = maintenance.error || exportSelected.error
 
   return (
-    <div className="space-y-4 border-t border-[var(--border)] pt-4">
+    <div className="space-y-2 border-t border-[var(--border)] pt-4">
       <h3 className="text-sm font-medium">Installed packs</h3>
       {error && <ErrorNote error={error} />}
       {installed.data.map(({ document: pack, can_rollback, origin }) => {
         const chosen = selected[pack.id] ?? []
         const dropped = new Set(origin?.dropped ?? [])
+        const open = !!expanded[pack.id]
+        const panel = `installed-pack-${pack.id.replace(/[^\w-]/g, '-')}`
         return (
-          <article key={pack.id} aria-label={`Installed pack ${pack.name}`} className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <strong className="text-sm">{pack.name}</strong>
+          <article
+            key={pack.id}
+            aria-label={`Installed pack ${pack.name}`}
+            className="rounded-lg border border-[var(--border)]"
+          >
+            <div className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={panel}
+                aria-label={`${open ? 'Collapse' : 'Expand'} ${pack.name}`}
+                onClick={() => setExpanded((current) => ({ ...current, [pack.id]: !open }))}
+                className="flex min-w-0 flex-1 items-center gap-2 text-left"
+              >
+                <ChevronRight
+                  size={15}
+                  className={cn(
+                    'shrink-0 transition-transform motion-reduce:transition-none',
+                    open && 'rotate-90',
+                  )}
+                />
+                <span className="min-w-0">
+                  <strong className="block truncate text-sm font-medium">{pack.name}</strong>
+                  <span className="block text-xs faint">
+                    {pack.version}, {pack.sources.length} {pack.sources.length === 1 ? 'store' : 'stores'}
+                    {origin ? `, from ${shortLink(origin.url)}` : ''}
+                  </span>
+                </span>
+              </button>
+              {origin?.update && (
+                <Badge tone="warn">
+                  Update {origin.update.version}: {updateSummary(origin.update)}
+                </Badge>
+              )}
+              {origin && (
+                <Button
+                  size="sm"
+                  variant={origin.update ? 'primary' : 'secondary'}
+                  onClick={() => setRefreshing(pack)}
+                >
+                  <RefreshCw size={13} /> Refresh
+                </Button>
+              )}
+            </div>
+            {open && (
+              <div id={panel} className="space-y-3 border-t border-[var(--border)] px-3 py-3">
                 <p className="text-xs faint">
-                  {pack.id} · {pack.version} · {pack.sources.length} sources
+                  {pack.id}
+                  {origin && (
+                    <>
+                      {', '}
+                      <a
+                        href={origin.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline-offset-2 hover:underline"
+                      >
+                        From {shortLink(origin.url)}
+                      </a>
+                    </>
+                  )}
                 </p>
-                {origin && (
-                  <p className="mt-1 flex flex-wrap items-center gap-2 text-xs muted">
-                    <a
-                      href={origin.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="truncate underline-offset-2 hover:underline"
-                    >
-                      From {shortLink(origin.url)}
-                    </a>
-                    {origin.update && (
-                      <Badge tone="warn">
-                        Update available: {origin.update.version}, {updateSummary(origin.update)}
-                      </Badge>
-                    )}
-                  </p>
-                )}
                 {origin?.check_error && (
-                  <p className="mt-1 text-xs text-[var(--bad)]">
-                    Last update check failed: {origin.check_error}
-                  </p>
+                  <p className="text-xs text-[var(--bad)]">Last update check failed: {origin.check_error}</p>
                 )}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {origin && (
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" onClick={() => onEdit(pack)}>
+                    Edit rules
+                  </Button>
                   <Button
                     size="sm"
-                    variant={origin.update ? 'primary' : 'secondary'}
-                    onClick={() => setRefreshing(pack)}
+                    onClick={() => downloadFile(JSON.stringify(pack, null, 2), exportFileName(pack.id))}
                   >
-                    <RefreshCw size={13} /> Refresh
+                    <Download size={13} /> Export
                   </Button>
-                )}
-                <Button size="sm" onClick={() => onEdit(pack)}>
-                  Edit rules
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={() => downloadFile(JSON.stringify(pack, null, 2), exportFileName(pack.id))}
-                >
-                  <Download size={13} /> Export
-                </Button>
-                <Button
-                  size="sm"
-                  disabled={!chosen.length}
-                  title={chosen.length ? undefined : 'Tick the stores to export first'}
-                  loading={exportSelected.isPending && exportSelected.variables?.pack.id === pack.id}
-                  onClick={() => exportSelected.mutate({ pack, ids: chosen })}
-                >
-                  <Download size={13} /> Export selected
-                </Button>
-                {can_rollback && (
+                  <Button
+                    size="sm"
+                    disabled={!chosen.length}
+                    title={chosen.length ? undefined : 'Tick the stores to export first'}
+                    loading={exportSelected.isPending && exportSelected.variables?.pack.id === pack.id}
+                    onClick={() => exportSelected.mutate({ pack, ids: chosen })}
+                  >
+                    <Download size={13} /> Export selected
+                  </Button>
+                  {can_rollback && (
+                    <Button
+                      size="sm"
+                      disabled={maintenance.isPending}
+                      onClick={() => maintenance.mutate({ id: pack.id, operation: 'rollback' })}
+                    >
+                      Restore previous rules
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     disabled={maintenance.isPending}
-                    onClick={() => maintenance.mutate({ id: pack.id, operation: 'rollback' })}
+                    onClick={() => maintenance.mutate({ id: pack.id, operation: 'disable' })}
                   >
-                    Restore previous rules
+                    Disable pack
                   </Button>
-                )}
-                <Button
-                  size="sm"
-                  disabled={maintenance.isPending}
-                  onClick={() => maintenance.mutate({ id: pack.id, operation: 'disable' })}
-                >
-                  Disable pack
-                </Button>
-                <Button size="sm" variant="danger" onClick={() => setPending({ pack, name: pack.name })}>
-                  <Trash2 size={13} /> Remove pack
-                </Button>
+                  <Button size="sm" variant="danger" onClick={() => setPending({ pack, name: pack.name })}>
+                    <Trash2 size={13} /> Remove pack
+                  </Button>
+                </div>
+                <ul className="space-y-1 rounded-lg border border-[var(--border)] p-2">
+                  {pack.sources.map((source) => (
+                    <li key={source.id} className="flex items-center justify-between gap-3">
+                      <Checkbox
+                        checked={chosen.includes(source.id)}
+                        onChange={(checked) => toggle(pack.id, source.id, checked)}
+                        label={`${source.name}${source.country ? `, ${source.country}` : ''}`}
+                      />
+                      {dropped.has(source.id) && (
+                        <span
+                          className="ml-auto text-xs faint"
+                          title="Kept on your instance; refreshes no longer update it"
+                        >
+                          No longer in the pack
+                        </span>
+                      )}
+                      {pack.sources.length > 1 && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Remove ${source.name}`}
+                          onClick={() => setPending({ pack, sourceId: source.id, name: source.name })}
+                        >
+                          <Trash2 size={13} />
+                        </Button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </div>
-            <ul className="space-y-1 rounded-lg border border-[var(--border)] p-2">
-              {pack.sources.map((source) => (
-                <li key={source.id} className="flex items-center justify-between gap-3">
-                  <Checkbox
-                    checked={chosen.includes(source.id)}
-                    onChange={(checked) => toggle(pack.id, source.id, checked)}
-                    label={`${source.name}${source.country ? ` · ${source.country}` : ''}`}
-                  />
-                  {dropped.has(source.id) && (
-                    <span
-                      className="ml-auto text-xs faint"
-                      title="Kept on your instance; refreshes no longer update it"
-                    >
-                      No longer in the pack
-                    </span>
-                  )}
-                  {pack.sources.length > 1 && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      aria-label={`Remove ${source.name}`}
-                      onClick={() => setPending({ pack, sourceId: source.id, name: source.name })}
-                    >
-                      <Trash2 size={13} />
-                    </Button>
-                  )}
-                </li>
-              ))}
-            </ul>
+            )}
           </article>
         )
       })}
@@ -218,7 +249,7 @@ export function InstalledPacks({ onEdit }: { onEdit: (pack: SourcePack) => void 
         onClose={() => setPending(null)}
         title={`Remove ${pending?.name ?? ''}?`}
       >
-        <div className="space-y-4 p-5">
+        <div className="space-y-4">
           <p className="text-sm">{REMOVAL_EXPLANATION}</p>
           <p className="text-sm muted">Watches and price history are never deleted by this.</p>
           {remove.error && <ErrorNote error={remove.error} />}
@@ -282,7 +313,7 @@ function RefreshDialog({
   const plan = preview.data?.plan
   return (
     <Modal open onClose={onClose} title={`Refresh ${pack.name}`}>
-      <div className="space-y-4 p-5">
+      <div className="space-y-4">
         {preview.isPending ? (
           <Skeleton className="h-24" />
         ) : preview.error ? (
