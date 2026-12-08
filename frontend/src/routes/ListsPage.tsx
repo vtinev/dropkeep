@@ -61,7 +61,7 @@ export function ListsPage() {
         description="Collect promotions, offers and products from any page with the cart button, then tick them off in the store."
       />
       {lists.error && <ErrorNote error={lists.error} />}
-      <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="space-y-3">
           {lists.isPending ? (
             <Skeleton className="h-40" />
