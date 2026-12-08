@@ -259,11 +259,14 @@ test('install, preview, export and reimport an international source pack', async
   await page.goto(`${prefix}/sources`)
   await page.getByLabel('API token').fill('e2e-token')
   await page.getByRole('button', { name: 'Connect', exact: true }).click()
+  await page.getByRole('button', { name: 'Add a pack' }).click()
   await page.getByLabel('Import source pack').setInputFiles({
     name: 'germany.json',
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(pack)),
   })
+  await expect(page.getByRole('dialog', { name: 'Review German fixture stores' })).toBeVisible()
+  await page.getByRole('button', { name: 'Edit rules first' }).click()
   await page.getByRole('button', { name: 'Preview products' }).click()
   await expect(page.getByText('1299.95 EUR', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Validate and review import' }).click()
@@ -272,8 +275,10 @@ test('install, preview, export and reimport an international source pack', async
   await expect(page.getByRole('heading', { name: 'German desk store' })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('heading', { name: 'German desk store' })).toBeVisible()
+  const installedPack = page.getByRole('article', { name: 'Installed pack German fixture stores' })
+  await installedPack.getByRole('button', { name: 'Expand German fixture stores' }).click()
   const downloading = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export', exact: true }).click()
+  await installedPack.getByRole('button', { name: 'Export', exact: true }).click()
   const downloaded = await downloading
   const exported = JSON.parse(readFileSync(await downloaded.path(), 'utf8'))
   expect(exported.sources[0].country).toBe('DE')
@@ -289,7 +294,6 @@ test('install, preview, export and reimport an international source pack', async
   expect(tracked.ok()).toBeTruthy()
 
   // Share one store as a file, uninstall the pack, then bring it back from that file.
-  const installedPack = page.getByRole('article', { name: 'Installed pack German fixture stores' })
   await installedPack.getByRole('checkbox', { name: /German desk store/ }).click()
   const selectedDownload = page.waitForEvent('download')
   await installedPack.getByRole('button', { name: 'Export selected' }).click()
@@ -302,9 +306,9 @@ test('install, preview, export and reimport an international source pack', async
   // The store has a tracked offer, so it is kept and switched off rather than deleted.
   await expect(page.getByText(/1 store has price history/)).toBeVisible()
   await expect(installedPack).toHaveCount(0)
+  await page.getByRole('button', { name: 'Add a pack' }).click()
   await page.getByLabel('Import source pack').setInputFiles(sharedPath)
-  await page.getByRole('button', { name: 'Validate and review import' }).click()
-  await page.getByRole('button', { name: 'Install selected sources' }).click()
+  await page.getByRole('button', { name: 'Install 1 store' }).click()
   await expect(installedPack).toBeVisible()
 })
 
@@ -319,11 +323,12 @@ test('getting started guides region setup and installs the demo pack', async ({ 
   await expect(page).toHaveURL(`${prefix}/sources`)
   await page.getByRole('button', { name: 'Save preferences' }).click()
   await expect(page.getByText('Regional preferences saved')).toBeVisible()
-  const demo = page.getByRole('article', { name: 'Practice: books in GBP' })
+  await page.getByRole('button', { name: 'Add a pack' }).click()
+  const demo = page.getByRole('dialog').getByRole('article', { name: 'Practice: books in GBP' })
   await expect(demo.getByText('Good for a first try')).toBeVisible()
   await demo.getByRole('button', { name: 'Install', exact: true }).click()
   await expect(page.getByText(/Practice: books in GBP installed/)).toBeVisible()
-  await expect(demo.getByRole('button', { name: 'Installed' })).toBeDisabled()
+  await expect(page.getByRole('article', { name: 'Installed pack Practice: books in GBP' })).toBeVisible()
   await page.getByRole('link', { name: 'Search' }).first().click()
   // Region saved, stores present and a watch exists from earlier tests: the guide is complete.
   await expect(page.getByRole('heading', { name: 'Find the right price' })).toBeVisible()
@@ -380,17 +385,17 @@ test('a broken pack file and an unfinished store explain what to fix', async ({ 
     name: 'Broken',
     sources: [{ id: 'one', name: 'One' }],
   }
+  await page.getByRole('button', { name: 'Add a pack' }).click()
   await page.getByLabel('Import source pack').setInputFiles({
     name: 'broken.json',
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(broken)),
   })
-  await page.getByRole('button', { name: 'Validate and review import' }).click()
   const problems = page.getByRole('alert').filter({ hasText: 'This file could not be imported.' })
   await expect(problems).toBeVisible()
   await expect(problems.getByText('Store 1 ("One"): "country" is missing.')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Close editor' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'Add a source' }).click()
   await expect(page.getByRole('button', { name: 'Preview products' })).toBeDisabled()
   await expect(page.getByText(/Still needed: Country code/)).toBeVisible()
@@ -516,21 +521,21 @@ test('add a pack from a repository link, then refresh it from that link', async 
   await page.goto(`${prefix}/sources`)
   await page.getByLabel('API token').fill('e2e-token')
   await page.getByRole('button', { name: 'Connect', exact: true }).click()
-  await page.getByRole('button', { name: 'Add from link' }).click()
+  await page.getByRole('button', { name: 'Add a pack' }).click()
   await page.getByLabel('Pack file or GitHub repository').fill(repo)
   await page.getByRole('button', { name: 'Fetch pack' }).click()
   const listing = page.getByLabel('Packs in someone/packs')
   await listing.getByRole('button', { name: 'Review' }).click()
-  await page.getByRole('button', { name: 'Validate and review import' }).click()
-  await page.getByRole('button', { name: 'Install selected sources' }).click()
+  await expect(page.getByText('From raw.githubusercontent.com/someone/packs', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: 'Install 1 store' }).click()
 
   const installed = page.getByRole('article', { name: 'Installed pack Linked fixture stores' })
-  await expect(installed.getByRole('link', { name: /From github\.com\/someone\/packs/ })).toBeVisible()
+  await expect(installed.getByText(/from github\.com\/someone\/packs/)).toBeVisible()
   await installed.getByRole('button', { name: 'Refresh' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText('Version 1.0.0 to 1.1.0.')).toBeVisible()
   await expect(dialog.getByText('Rug store')).toBeVisible()
   await dialog.getByRole('button', { name: 'Apply update' }).click()
   await expect(page.getByText('Linked fixture stores updated to 1.1.0')).toBeVisible()
-  await expect(installed.getByText('e2e.linked · 1.1.0 · 2 sources')).toBeVisible()
+  await expect(installed.getByText(/^1\.1\.0, 2 stores/)).toBeVisible()
 })
