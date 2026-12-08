@@ -421,6 +421,42 @@ test('settings cards render and the shared save keeps the schedule', async ({ pa
   await expect(page.getByLabel('Digest hour')).toHaveValue('6')
 })
 
+test('store keys save write-only and can be cleared', async ({ page, request }) => {
+  await page.goto(`${prefix}/settings`)
+  await page.getByLabel('API token').fill('e2e-token')
+  await page.getByRole('button', { name: 'Connect', exact: true }).click()
+  const keys = page.getByRole('region', { name: 'Connections and limits' })
+  await keys.getByLabel('eBay Cert ID (client secret)').fill('e2e-secret-value')
+  await keys.getByRole('button', { name: 'Save store keys' }).click()
+  await expect(page.getByText('Store keys saved')).toBeVisible()
+  const stored = await (await request.get(`${prefix}/api/v1/settings`, { headers: token })).json()
+  expect(stored.ebay_client_secret).toBe(true)
+  await page.reload()
+  await expect(page.getByText('e2e-secret-value')).toHaveCount(0)
+  await expect(keys.getByRole('button', { name: 'Replace' }).first()).toBeVisible()
+  await keys.getByRole('button', { name: 'Clear' }).first().click()
+  await keys.getByRole('button', { name: 'Save store keys' }).click()
+  await expect(page.getByText('Store keys saved')).toBeVisible()
+  const cleared = await (await request.get(`${prefix}/api/v1/settings`, { headers: token })).json()
+  expect(cleared.ebay_client_secret).toBe(false)
+})
+
+test('search narrows to chosen stores', async ({ page }) => {
+  await page.goto(`${prefix}/`)
+  await page.getByLabel('API token').fill('e2e-token')
+  await page.getByRole('button', { name: 'Connect', exact: true }).click()
+  const stores = page.getByRole('group', { name: 'Stores to search' })
+  await expect(stores.getByRole('button', { name: /All stores/ })).toHaveAttribute('aria-pressed', 'true')
+  await page
+    .getByRole('textbox', { name: /search/i })
+    .first()
+    .fill('ThinkPad T14')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'ThinkPad T14', exact: true }).first()).toBeVisible()
+  await expect(page.getByLabel('Sort results')).toBeVisible()
+  await expect(page.getByText(/of \d+ results?/)).toBeVisible()
+})
+
 test('the setup wizard sets the currency that prices and price fields then use', async ({
   page,
   request,

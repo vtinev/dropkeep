@@ -103,8 +103,9 @@ class Settings(BaseSettings):
 
     # --- facebook marketplace --------------------------------------------
     # Cookie header copied from the user's own browser session.  Facebook
-    # sources are opt-in and disabled by default; this secret stays in env and
-    # is never persisted to the source configuration/database.
+    # sources are opt-in and disabled by default. It can also be set in
+    # Settings, which stores it write-only in the settings table; it is never
+    # part of a source's configuration or a configuration export.
     facebook_cookie: str = ""
     # Marketplace location slugs searched when a search names no city.
     # Facebook has no country-wide search: an unknown location silently falls

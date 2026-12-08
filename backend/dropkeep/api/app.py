@@ -89,26 +89,10 @@ async def lifespan(app: FastAPI):
 
     load_adapters()
     async with session_scope() as session:
+        from dropkeep.api.routers.system import RUNTIME_KEYS
         from dropkeep.notify.telegram import get_setting, sync_display_currency
 
-        for key in (
-            "locale",
-            "timezone",
-            "llm_provider",
-            "lm_studio_url",
-            "llm_model",
-            "embed_model",
-            "llm_enabled",
-            "digest_hour",
-            "digest_minute",
-            "quiet_hours_start",
-            "quiet_hours_end",
-            "default_drop_threshold_pct",
-            "deal_alerts_enabled",
-            "deal_alerts_scope",
-            "deal_min_discount_pct",
-            "public_url",
-        ):
+        for key in ("locale", "timezone", *RUNTIME_KEYS):
             setattr(settings, key, await get_setting(session, key, getattr(settings, key)))
         await sync_display_currency(session)
         created = await sync_sources(session)
