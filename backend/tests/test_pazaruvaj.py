@@ -49,3 +49,17 @@ async def test_search_reports_a_failed_fetch_instead_of_no_results(monkeypatch):
     monkeypatch.setattr(adapter, "fetch", fetch)
     with pytest.raises(RuntimeError, match=r"search failed .*all tiers unavailable"):
         [item async for item in adapter.search("RTX 4070 Super", Filters())]
+
+
+async def test_fetch_uses_the_safari_browser_profile(monkeypatch):
+    """Cloudflare challenges the Chrome and Firefox profiles on Pazaruvaj but serves Safari."""
+    adapter = PazaruvajAdapter()
+    seen = {}
+
+    async def fetch(url, **kwargs):
+        seen.update(kwargs)
+        return FetchResult(url, 200, "<html></html>", FetchTier.HTTP)
+
+    monkeypatch.setattr(adapter.fetcher, "fetch", fetch)
+    await adapter.fetch("https://www.pazaruvaj.com/CategorySearch.php?st=ssd")
+    assert seen["impersonate"] == "safari"
