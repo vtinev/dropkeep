@@ -1,44 +1,73 @@
+<div align="center">
+
+<img src="frontend/public/logo.svg" alt="" width="72" height="72">
+
 # Dropkeep
+
+**A self-hosted price tracker for shops, second-hand marketplaces and property portals.**<br>
+Search them all at once, keep the price history, and get a Telegram or browser alert when a price drops or a matching listing appears.
 
 [![CI](https://github.com/vtinev/dropkeep/actions/workflows/ci.yml/badge.svg)](https://github.com/vtinev/dropkeep/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/vtinev/dropkeep?include_prereleases)](https://github.com/vtinev/dropkeep/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
+[![Docker image](https://img.shields.io/badge/image-ghcr.io%2Fvtinev%2Fdropkeep-2b3137?logo=docker&logoColor=white)](https://github.com/vtinev/dropkeep/pkgs/container/dropkeep)
 
-**Self-hosted price, deal, and property tracker.** Search multiple stores at once, record price history, and get instant Telegram or browser alerts when prices drop or new listings appear.
+[Quick start](#quick-start-docker) · [Features](#what-you-can-do) · [Add stores](#add-your-first-stores) · [Documentation](#documentation)
 
-![Dropkeep: RTX 5060 offers from three stores, a price history chart, a price-drop alert, a property map and store promotions. Also watches, deals, shopping lists, market analytics, no-code stores, brochures, optional local AI and an optional MCP server.](docs/images/dropkeep-readme.png)
+</div>
 
-> **Single-user & private by design** - runs on your own machine or home server with SQLite, no cloud account required.
->
-> **Formerly PriceWatch.** Renamed in 0.2.0; existing installs keep their data. See [upgrading from PriceWatch](docs/INSTALL.md#everyday-tasks).
->
-> **Status:** early release (0.x). Expect rough edges; store pages change, so individual stores can break between releases.
+![Dropkeep search: RTX 5060 offers from six stores, the Deals page on a phone, and a Telegram price-drop alert](docs/images/dropkeep-search.png)
 
----
+- **Private by design.** Single-user, runs on your own machine or home server with Docker and SQLite. No cloud account.
+- **Any store.** Install a source pack, or point Dropkeep at an HTML or JSON store in the UI and check the result in a live preview.
+- **Honest prices.** Every offer keeps its history, so a "deal" is measured against real past prices, not a shop's crossed-out one.
+- **Early release (0.x).** Store pages change, so individual stores can break between releases. Formerly PriceWatch; existing installs keep their data ([upgrading](docs/INSTALL.md#everyday-tasks)).
+
+## A quick tour
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/dropkeep-promotions.png" alt="Promotions from three stores with leaflets read by a local AI model, and a shopping list on a phone"></td>
+    <td width="50%"><img src="docs/images/dropkeep-property.png" alt="Property search with filters and a map of Varna, and the alert inbox on a phone"></td>
+  </tr>
+  <tr>
+    <td><strong>Promotions and leaflets.</strong> This week's offers from supermarkets, DIY and drugstores, with image-only leaflets read by a local model and every was-price checked against earlier offers.</td>
+    <td><strong>Property and second-hand.</strong> Saved searches run on a schedule across portals and marketplaces, with floor, year, price-cut and published filters and a map.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/dropkeep-analytics.png" alt="Analytics with median listing price and price per square metre charts, and a product price history on a phone"></td>
+    <td><img src="docs/images/dropkeep-mcp.png" alt="An AI assistant using Dropkeep MCP tools to compare RTX 5060 prices and asking before it creates a watch"></td>
+  </tr>
+  <tr>
+    <td><strong>Analytics.</strong> Price history per store, property medians by district, and ranked deals. Export any history to CSV.</td>
+    <td><strong>MCP server.</strong> Let Claude Desktop or any MCP client search your prices, read history, manage watches, lists and sources. Changes wait for your approval.</td>
+  </tr>
+</table>
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A["Online Stores &<br/>Marketplaces"] -->|"Scheduled checks<br/>(Source Packs)"| B["Dropkeep<br/>(FastAPI + SQLite)"]
-    B --> C["Web App<br/>(Search, History, Maps)"]
-    B --> D["Alerts<br/>(Telegram & Web Push)"]
-    E["Optional Local AI<br/>(Ollama / LM Studio)"] -.->|"Product matching &<br/>brochure extraction"| B
+    A["Shops, marketplaces<br/>and property portals"] -->|"Scheduled checks<br/>(source packs)"| B["Dropkeep<br/>(FastAPI + SQLite)"]
+    B --> C["Web app<br/>(search, history, maps)"]
+    B --> D["Alerts<br/>(Telegram and web push)"]
+    E["Optional local AI<br/>(Ollama or LM Studio)"] -.->|"Product matching and<br/>leaflet reading"| B
+    F["AI assistant"] -.->|"Optional MCP server"| B
 ```
-
----
 
 ## What you can do
 
-| Capability | Details |
+| Feature | What it does |
 | --- | --- |
-| **Unified search** | Query multiple retailers, second-hand marketplaces, and property portals from one screen. |
-| **Watches & price history** | Track a specific product URL or a saved search and see price trends over time. |
-| **Instant alerts** | Get notified via Telegram or browser push notifications with quiet hours and daily digests. |
-| **No-code source packs** | Add any HTML/JSON store in the UI with a live preview, or import community packs from [vtinev/dropkeep-packs](https://github.com/vtinev/dropkeep-packs). |
-| **Optional local AI** | Connect Ollama or LM Studio for smarter product matching and leaflet/brochure extraction. |
-
----
+| **Search everywhere** | Query retailers, second-hand marketplaces and property portals from one screen, filtered by store, condition, price and published date. |
+| **Watch and alert** | Track a product URL or a saved search. Alerts go to Telegram or browser push, with quiet hours and a daily digest. |
+| **Find real deals** | Deals ranks items priced well below their own history or comparable listings. |
+| **Promotions** | Store promotions and leaflets in one place, with a warning when a was-price looks inflated. |
+| **Property** | Listings with area, rooms, floor and year, a price per m², price-cut tracking and a map by neighbourhood. |
+| **Shopping lists** | Collect offers, promotions and listings from any page, share a list as a picture and tick items off in the store. |
+| **No-code stores** | Add any HTML or JSON store with a live preview, declare the keys it needs, or import community packs from [vtinev/dropkeep-packs](https://github.com/vtinev/dropkeep-packs). |
+| **Local AI (optional)** | Ollama or LM Studio matches products across stores and reads image-only leaflets. Nothing is sent to a cloud service. |
+| **MCP server (optional)** | 39 tools for an AI assistant: search, history, promotions, watches, shopping lists and sources. Secrets are never returned. See [mcp/README.md](mcp/README.md). |
 
 ## Quick start (Docker)
 
@@ -66,8 +95,6 @@ Open `http://127.0.0.1:18010` and enter the **one-time pairing code** printed in
 
 > New to Docker? See [Installing Dropkeep](docs/INSTALL.md) for a step-by-step walkthrough covering updates, backups, and uninstalling.
 
----
-
 ## Add your first stores
 
 A fresh installation starts with **0 stores** and no assumed country. Under **Sources**, you can:
@@ -77,8 +104,6 @@ A fresh installation starts with **0 stores** and no assumed country. Under **So
 3. **Add a store in the UI** using CSS selectors or JSON paths with a live product preview.
 
 See [Your first store](docs/FIRST_STORE.md) and [Source packs](docs/SOURCE_PACKS.md) for details.
-
----
 
 <details>
 <summary><strong>Alternative installs (from source, native Python/Node, URL prefix, MCP)</strong></summary>
@@ -154,8 +179,6 @@ Create a `.env` file next to your `compose.yaml`. Full defaults and examples are
 | Browser notifications | `PW_WEB_PUSH_ENABLED`, `PW_WEB_PUSH_SUBJECT` |
 
 </details>
-
----
 
 ## Development
 
