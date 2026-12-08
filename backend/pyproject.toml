@@ -1,6 +1,6 @@
 [project]
 name = "dropkeep"
-version = "0.2.0"
+version = "0.3.0"
 description = "Self-hosted product & real-estate price tracker with federated scraping, local LLM and Telegram alerts"
 license = "MIT"
 authors = [{ name = "vtinev" }]
