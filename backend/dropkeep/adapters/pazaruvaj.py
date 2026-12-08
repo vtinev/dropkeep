@@ -120,9 +120,12 @@ class PazaruvajAdapter(BaseAdapter):
 
     async def search(self, query: str, filters: Filters) -> AsyncIterator[RawItem]:
         seen: set[str] = set()
-        for candidate in self._queries(query):
+        failures: list[str] = []
+        candidates = self._queries(query)
+        for candidate in candidates:
             result = await self.fetch(self._search_url(candidate))
             if not result.ok:
+                failures.append(f"HTTP {result.status}: {result.error}")
                 if result.blocked:
                     # An anti-bot challenge is not "no products": report it so the
                     # search shows an error and the runner backs the source off.
@@ -151,6 +154,10 @@ class PazaruvajAdapter(BaseAdapter):
                     return
             if boxes:
                 return
+        if len(failures) == len(candidates):
+            # Every request failed (for example, the chosen fetch tier cannot run here):
+            # that is an error, not a search with no results.
+            raise RuntimeError(f"pazaruvaj: search failed ({failures[-1]})")
 
     async def fetch_item(self, url: str) -> RawItem | None:
         """Refresh through search because a no-offers detail page has no price.

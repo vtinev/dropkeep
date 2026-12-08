@@ -37,3 +37,15 @@ async def test_search_reports_an_anti_bot_block_instead_of_no_results(monkeypatc
     monkeypatch.setattr(adapter, "fetch", fetch)
     with pytest.raises(RuntimeError, match="blocked by the site's anti-bot check"):
         [item async for item in adapter.search("SSD 1TB", Filters())]
+
+
+async def test_search_reports_a_failed_fetch_instead_of_no_results(monkeypatch):
+    """A fetch tier that cannot run (no browser service) used to show a green, empty search."""
+    adapter = PazaruvajAdapter()
+
+    async def fetch(url, **kwargs):
+        return FetchResult(url, 0, "", FetchTier.BROWSER, error="all tiers unavailable")
+
+    monkeypatch.setattr(adapter, "fetch", fetch)
+    with pytest.raises(RuntimeError, match=r"search failed .*all tiers unavailable"):
+        [item async for item in adapter.search("RTX 4070 Super", Filters())]
