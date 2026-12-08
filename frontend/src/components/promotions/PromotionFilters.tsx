@@ -91,7 +91,7 @@ export function StoreChips({
         return (
           <span key={store.slug} className="contents">
             {divider && (
-              <span className="hidden shrink-0 items-center pl-2 text-[11px] uppercase tracking-wide faint sm:inline-flex">
+              <span className="hidden shrink-0 items-center pl-2 text-xs faint sm:inline-flex">
                 {labels[store.segment] ?? store.segment}
               </span>
             )}

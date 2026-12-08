@@ -17,7 +17,7 @@ import {
 } from '@/components/ui'
 import { api } from '@/lib/api'
 import type { SourceHealth } from '@/lib/api'
-import { ago } from '@/lib/format'
+import { ago, cn } from '@/lib/format'
 
 export function SourcesPage() {
   const client = useQueryClient()
@@ -72,7 +72,9 @@ export function SourcesPage() {
           description="Choose a source pack above or add your first store."
         />
       )}
-      <div className="space-y-3">
+      <div
+        className={cn(!!sources.data?.length && 'surface divide-y divide-[var(--border)] overflow-hidden')}
+      >
         {sources.data?.map((source) => (
           <SourceRow
             key={source.id}
@@ -107,21 +109,25 @@ function SourceRow({
   const [rate, setRate] = useState(String(source.rate_limit_rps))
   const [tier, setTier] = useState(source.default_tier)
   return (
-    <article className="surface p-4">
+    <article className="px-4 py-3.5">
       <div className="grid items-center gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="font-medium">{source.name}</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-[15px] font-medium tracking-normal">{source.name}</h2>
             <Badge>{source.kind.replace('_', ' ')}</Badge>
             {source.config.opt_in && <Badge tone="warn">opt-in</Badge>}
           </div>
-          <p className="mt-1 text-xs faint">{source.slug}</p>
+          <p className="tnum mt-0.5 text-xs faint">{source.slug}</p>
           {source.config.notes && <p className="mt-1 max-w-2xl text-xs muted">{source.config.notes}</p>}
         </div>
         <div className="sm:text-right">
           <Badge tone={tone}>{source.in_cooldown ? 'cooldown' : (source.last_status ?? 'never run')}</Badge>
-          <p className="mt-1 text-xs faint">
-            {source.last_run_at ? ago(source.last_run_at) : 'No observations'}
+          <p className="mt-1 text-xs">
+            {source.last_run_at ? (
+              <span className="tnum text-[var(--cool)]">{ago(source.last_run_at)}</span>
+            ) : (
+              <span className="faint">No observations</span>
+            )}
           </p>
         </div>
         <Toggle
@@ -133,49 +139,70 @@ function SourceRow({
           <Play size={13} /> Run
         </Button>
       </div>
-      <div className="mt-3 grid gap-3 border-t border-[var(--border)] pt-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
-        <label className="space-y-1">
-          <span className="text-xs faint">Schedule (minutes)</span>
-          <Input
-            type="number"
-            min="10"
-            max="10080"
-            value={schedule}
-            onChange={(event) => setSchedule(event.target.value)}
-          />
-        </label>
-        <label className="space-y-1">
-          <span className="text-xs faint">Rate limit (requests/sec)</span>
-          <Input
-            type="number"
-            min="0.01"
-            max="10"
-            step="0.01"
-            value={rate}
-            onChange={(event) => setRate(event.target.value)}
-          />
-        </label>
-        <label className="space-y-1">
-          <span className="text-xs faint">Fetch tier</span>
-          <Select value={tier} onChange={(event) => setTier(event.target.value)}>
-            <option value="feed">Feed / API</option>
-            <option value="http">HTTP</option>
-            <option value="stealth_http">Stealth HTTP</option>
-            <option value="browser">Browser (Obscura)</option>
-            <option value="hardened_browser">Hardened browser</option>
-          </Select>
-        </label>
-        <Button
-          className="self-end"
-          size="sm"
-          loading={saving}
-          onClick={() =>
-            onUpdate({ schedule_minutes: Number(schedule), rate_limit_rps: Number(rate), default_tier: tier })
-          }
-        >
-          Save
-        </Button>
-      </div>
+      <details className="group mt-2">
+        <summary className="inline-flex cursor-pointer items-center gap-2 text-xs muted hover:text-[var(--text)]">
+          Schedule and limits
+          <span className="tnum faint">
+            every {source.schedule_minutes} min, {source.rate_limit_rps} req/s,{' '}
+            {TIERS[source.default_tier] ?? source.default_tier}
+          </span>
+        </summary>
+        <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
+          <label className="space-y-1">
+            <span className="text-xs faint">Schedule (minutes)</span>
+            <Input
+              type="number"
+              min="10"
+              max="10080"
+              value={schedule}
+              onChange={(event) => setSchedule(event.target.value)}
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-xs faint">Rate limit (requests/sec)</span>
+            <Input
+              type="number"
+              min="0.01"
+              max="10"
+              step="0.01"
+              value={rate}
+              onChange={(event) => setRate(event.target.value)}
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-xs faint">Fetch tier</span>
+            <Select value={tier} onChange={(event) => setTier(event.target.value)}>
+              <option value="feed">Feed / API</option>
+              <option value="http">HTTP</option>
+              <option value="stealth_http">Stealth HTTP</option>
+              <option value="browser">Browser (Obscura)</option>
+              <option value="hardened_browser">Hardened browser</option>
+            </Select>
+          </label>
+          <Button
+            className="self-end"
+            size="sm"
+            loading={saving}
+            onClick={() =>
+              onUpdate({
+                schedule_minutes: Number(schedule),
+                rate_limit_rps: Number(rate),
+                default_tier: tier,
+              })
+            }
+          >
+            Save
+          </Button>
+        </div>
+      </details>
     </article>
   )
+}
+
+const TIERS: Record<string, string> = {
+  feed: 'Feed / API',
+  http: 'HTTP',
+  stealth_http: 'Stealth HTTP',
+  browser: 'Browser',
+  hardened_browser: 'Hardened browser',
 }

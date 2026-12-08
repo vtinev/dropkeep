@@ -100,7 +100,7 @@ export function AddToListButton({
           className={cn(
             'grid h-9 w-9 place-items-center rounded-full border shadow-sm backdrop-blur transition-colors',
             added
-              ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+              ? 'border-[var(--accent-fill)] bg-[var(--accent-fill)] text-[var(--accent-ink)]'
               : 'border-[var(--border)] bg-[var(--surface)]/90 text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)]',
             className,
           )}
@@ -247,7 +247,7 @@ function ListMenu({
 
   return createPortal(
     <>
-      {sheet && <div className="fixed inset-0 z-[69] bg-black/30" aria-hidden onClick={onClose} />}
+      {sheet && <div className="fixed inset-0 z-[69] bg-[var(--backdrop)]" aria-hidden onClick={onClose} />}
       <div
         ref={menu}
         role="menu"
@@ -295,7 +295,7 @@ function ListMenu({
                   className={cn(
                     'grid h-4.5 w-4.5 shrink-0 place-items-center rounded border',
                     entry
-                      ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                      ? 'border-[var(--accent-fill)] bg-[var(--accent-fill)] text-[var(--accent-ink)]'
                       : 'border-[var(--border-strong)]',
                   )}
                 >

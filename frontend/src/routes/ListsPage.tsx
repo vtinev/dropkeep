@@ -489,14 +489,14 @@ function ItemRow({
           className={cn(
             'grid h-5.5 w-5.5 place-items-center rounded-md border-2 transition-colors',
             item.checked
-              ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+              ? 'border-[var(--accent-fill)] bg-[var(--accent-fill)] text-[var(--accent-ink)]'
               : 'border-[var(--border-strong)]',
           )}
         >
           {item.checked && <Check size={14} strokeWidth={3} />}
         </span>
       </button>
-      <div className="row-span-2 h-11 w-11 shrink-0 self-start overflow-hidden rounded-md bg-white sm:self-auto">
+      <div className="row-span-2 h-11 w-11 shrink-0 self-start overflow-hidden rounded-md bg-[var(--photo-bg)] sm:self-auto">
         {item.image_url && !broken ? (
           <img
             src={item.image_url}

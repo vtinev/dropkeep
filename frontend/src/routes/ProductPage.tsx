@@ -49,7 +49,7 @@ export function ProductPage({ id }: { id: number }) {
     <>
       <PageHeader
         title={item.title}
-        description={[item.brand, item.model].filter(Boolean).join(' · ') || 'Canonical product'}
+        description={[item.brand, item.model].filter(Boolean).join(', ') || 'Canonical product'}
         actions={
           <>
             <AddToListButton variant="button" target={{ kind: 'product', ref_id: id, title: item.title }} />
@@ -102,23 +102,27 @@ export function ProductPage({ id }: { id: number }) {
                   {offer.title}
                 </a>
                 <p className="text-xs faint">
-                  {source?.name ? `${source.name} · ` : ''}
-                  {!offer.is_active ? 'Inactive' : offer.in_stock ? 'In stock' : 'Out of stock'}
-                  {offer.seller ? ` · ${offer.seller}` : ''}
-                  {offer.shipping_eur == null
-                    ? ' · Shipping unknown'
-                    : offer.shipping_eur === 0
-                      ? ' · Free shipping'
-                      : ` · ${money(offer.shipping_eur)} shipping`}
+                  {[
+                    source?.name,
+                    !offer.is_active ? 'Inactive' : offer.in_stock ? 'In stock' : 'Out of stock',
+                    offer.seller,
+                    offer.shipping_eur == null
+                      ? 'Shipping unknown'
+                      : offer.shipping_eur === 0
+                        ? 'Free shipping'
+                        : `${money(offer.shipping_eur)} shipping`,
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
                 </p>
                 <p
-                  className={`mt-1 text-xs ${stale || source?.needs_attention ? 'text-[var(--color-up)]' : 'faint'}`}
+                  className={`mt-1 text-xs ${stale || source?.needs_attention ? 'text-[var(--bad)]' : 'faint'}`}
                 >
                   Checked {ago(offer.last_seen_at)}
-                  {stale ? ' · Stale price' : ''}
+                  {stale ? ', stale price' : ''}
                   {source?.needs_attention ||
                   ['error', 'blocked', 'degraded'].includes(source?.last_status ?? '')
-                    ? ' · Source needs attention'
+                    ? ', source needs attention'
                     : ''}
                 </p>
               </div>

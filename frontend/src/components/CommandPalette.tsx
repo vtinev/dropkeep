@@ -101,7 +101,7 @@ export function CommandPalette({
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh] sm:p-8 sm:pt-[15vh]">
       <div
-        className="fixed inset-0 bg-black/35 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-[var(--backdrop)] backdrop-blur-[2px]"
         onClick={() => onOpenChange(false)}
         aria-hidden
       />
@@ -122,7 +122,7 @@ export function CommandPalette({
             esc
           </kbd>
         </div>
-        <Command.List className="max-h-[min(60vh,22rem)] overflow-y-auto p-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-[var(--text-faint)]">
+        <Command.List className="max-h-[min(60vh,22rem)] overflow-y-auto p-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-[var(--text-faint)]">
           <Command.Empty className="px-3 py-8 text-center text-sm muted">Nothing matches.</Command.Empty>
 
           {query && (

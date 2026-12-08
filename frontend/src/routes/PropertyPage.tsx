@@ -557,8 +557,8 @@ function PropertyCollectionProgress({ progress }: { progress: CollectionProgress
     >
       <div className="h-1 bg-[var(--bg-subtle)]">
         <div
-          className="h-full bg-[var(--accent)] transition-[width] duration-500"
-          style={{ width: `${percent}%` }}
+          className="h-full bg-[var(--cool)] w-full origin-left transition-transform duration-500"
+          style={{ transform: `scaleX(${percent / 100})` }}
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
