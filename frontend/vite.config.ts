@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 
 export default defineConfig({
@@ -14,11 +14,16 @@ export default defineConfig({
     {
       name: 'version-service-worker',
       generateBundle(_options, bundle) {
-        const source = readFileSync(path.resolve(import.meta.dirname, 'public/sw.js'), 'utf8')
-        const version = createHash('sha256')
-          .update(source + Object.keys(bundle).sort().join('|'))
-          .digest('hex')
-          .slice(0, 12)
+        const publicDir = path.resolve(import.meta.dirname, 'public')
+        const source = readFileSync(path.join(publicDir, 'sw.js'), 'utf8')
+        // The worker caches files from public/ (logo, icons, manifest) cache-first, so their
+        // contents must change the version too, or a new logo never reaches installed clients.
+        const hash = createHash('sha256').update(source + Object.keys(bundle).sort().join('|'))
+        for (const file of readdirSync(publicDir, { recursive: true, encoding: 'utf8' }).sort()) {
+          const full = path.join(publicDir, file)
+          if (file !== 'sw.js' && statSync(full).isFile()) hash.update(file).update(readFileSync(full))
+        }
+        const version = hash.digest('hex').slice(0, 12)
         this.emitFile({ type: 'asset', fileName: 'sw.js', source: source.replace('__BUILD_ID__', version) })
       },
     },
