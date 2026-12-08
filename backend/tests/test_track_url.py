@@ -4,13 +4,13 @@ import pytest
 import sqlalchemy as sa
 from fastapi import HTTPException
 
-import pricewatch.adapters.base as base
-import pricewatch.tasks.runner as runner
-from pricewatch.adapters.base import BaseAdapter, SourceSpec
-from pricewatch.api.routers.catalog import TrackUrlRequest, track_url
-from pricewatch.core.enums import ListingKind, SourceKind
-from pricewatch.core.models import Source, Watch
-from pricewatch.core.schemas import RawItem
+import dropkeep.adapters.base as base
+import dropkeep.tasks.runner as runner
+from dropkeep.adapters.base import BaseAdapter, SourceSpec
+from dropkeep.api.routers.catalog import TrackUrlRequest, track_url
+from dropkeep.core.enums import ListingKind, SourceKind
+from dropkeep.core.models import Source, Watch
+from dropkeep.core.schemas import RawItem
 from tests.test_reliability import database  # noqa: F401 - shared fixture
 
 URL = "https://homes.example/listing/7"

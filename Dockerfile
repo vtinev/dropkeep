@@ -17,13 +17,13 @@ ENV PYTHONUNBUFFERED=1 PW_API_HOST=0.0.0.0 PW_API_PORT=8000
 ENV PATH="/app/backend/.venv/bin:$PATH"
 WORKDIR /app/backend
 COPY backend/pyproject.toml backend/uv.lock ./
-COPY backend/pricewatch ./pricewatch
+COPY backend/dropkeep ./dropkeep
 RUN uv sync --locked --no-dev --no-editable
 ARG INSTALL_WEB_PUSH=false
 COPY backend/requirements-webpush.txt ./
 RUN if [ "$INSTALL_WEB_PUSH" = "true" ]; then uv pip install -r requirements-webpush.txt; fi
 COPY --from=frontend /build/frontend/dist /app/frontend/dist
-RUN useradd --uid 10001 --create-home pricewatch && mkdir -p /app/data && chown pricewatch:pricewatch /app/data && chmod 700 /app/data
+RUN useradd --uid 10001 --create-home dropkeep && mkdir -p /app/data && chown dropkeep:dropkeep /app/data && chmod 700 /app/data
 COPY scripts/container-entrypoint.py /app/entrypoint.py
 EXPOSE 8000
 CMD ["python", "/app/entrypoint.py"]

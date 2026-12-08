@@ -9,8 +9,8 @@ import urllib.error
 import urllib.request
 import uuid
 
-image = sys.argv[1] if len(sys.argv) > 1 else "pricewatch:source-packs-review"
-name = "pricewatch-smoke-" + uuid.uuid4().hex[:10]
+image = sys.argv[1] if len(sys.argv) > 1 else "dropkeep:source-packs-review"
+name = "dropkeep-smoke-" + uuid.uuid4().hex[:10]
 volume = name + "-data"
 
 

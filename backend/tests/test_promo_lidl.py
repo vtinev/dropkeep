@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from datetime import date
 
-from pricewatch.adapters.promo_lidl import (
+from dropkeep.adapters.promo_lidl import (
     LidlPromoAdapter,
     flyer_identifier,
     merge_flyer,
@@ -15,8 +15,8 @@ from pricewatch.adapters.promo_lidl import (
     parse_schwarz_flyer,
     schwarz_flyer_url,
 )
-from pricewatch.core.enums import FetchTier
-from pricewatch.scraping.fetcher import FetchResult
+from dropkeep.core.enums import FetchTier
+from dropkeep.scraping.fetcher import FetchResult
 from tests.conftest import FIXTURES as FIX
 
 TODAY = date(2026, 10, 19)

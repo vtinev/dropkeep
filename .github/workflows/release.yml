@@ -58,8 +58,8 @@ jobs:
         with:
           ref: ${{ inputs.tag || needs.version.outputs.tag }}
       # Test the image before anything is published.
-      - run: docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" -t pricewatch:review .
-      - run: python3 scripts/smoke_container.py pricewatch:review
+      - run: docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" -t dropkeep:review .
+      - run: python3 scripts/smoke_container.py dropkeep:review
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -69,7 +69,7 @@ jobs:
           TAG: ${{ inputs.tag || needs.version.outputs.tag }}
         run: |
           image="ghcr.io/$GITHUB_REPOSITORY:${TAG#v}-${{ matrix.arch }}"
-          docker tag pricewatch:review "$image"
+          docker tag dropkeep:review "$image"
           docker push "$image"
 
   publish:

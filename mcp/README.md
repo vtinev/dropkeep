@@ -1,15 +1,15 @@
-# PriceWatch MCP server
+# Dropkeep MCP server
 
-`pricewatch_mcp.py` exposes PriceWatch to MCP clients. It is a stateless wrapper
+`dropkeep_mcp.py` exposes Dropkeep to MCP clients. It is a stateless wrapper
 over the REST API (needs only `mcp` 1.x and `httpx`), so it can run anywhere that
 reaches the API.
 
 | Env | Meaning |
 | --- | --- |
-| `PRICEWATCH_URL` | API root incl. `/api/v1`, e.g. `http://pricewatch:8000/api/v1` |
-| `PRICEWATCH_API_TOKEN` | the instance's API token: `PW_API_TOKEN` if you set one, otherwise the generated token in the data folder (`docker compose exec pricewatch cat /app/data/api-token`) |
-| `PRICEWATCH_PUBLIC_URL` | optional public origin of the web app; turns the relative image links of brochure items into absolute ones (they are dropped without it) |
-| `PRICEWATCH_MCP_MAX_CHARS` | cap on a tool result's size (default 30000) |
+| `DROPKEEP_URL` | API root incl. `/api/v1`, e.g. `http://dropkeep:8000/api/v1` |
+| `DROPKEEP_API_TOKEN` | the instance's API token: `PW_API_TOKEN` if you set one, otherwise the generated token in the data folder (`docker compose exec dropkeep cat /app/data/api-token`) |
+| `DROPKEEP_PUBLIC_URL` | optional public origin of the web app; turns the relative image links of brochure items into absolute ones (they are dropped without it) |
+| `DROPKEEP_MCP_MAX_CHARS` | cap on a tool result's size (default 30000) |
 
 Tools:
 
@@ -25,21 +25,21 @@ Tools:
 Tools carry `readOnlyHint` / `destructiveHint` annotations so clients with a
 plan or read-only mode can tell them apart.
 
-## Running in Docker next to PriceWatch
+## Running in Docker next to Dropkeep
 
-Join both containers to the external `pricewatch-mcp` network
-(`docker network create pricewatch-mcp`) so the MCP server can resolve
-`http://pricewatch:8000`. Restart your MCP client after changing the configuration.
+Join both containers to the external `dropkeep-mcp` network
+(`docker network create dropkeep-mcp`) so the MCP server can resolve
+`http://dropkeep:8000`. Restart your MCP client after changing the configuration.
 
 ## Other clients
 
 ```sh
 # stdio, deps resolved by uv
-PRICEWATCH_URL=http://127.0.0.1:18010/api/v1 \
-PRICEWATCH_API_TOKEN=... uv run mcp/pricewatch_mcp.py
+DROPKEEP_URL=http://127.0.0.1:18010/api/v1 \
+DROPKEEP_API_TOKEN=... uv run mcp/dropkeep_mcp.py
 
 # streamable HTTP on 127.0.0.1:8765 (no auth of its own - keep it local)
-uv run mcp/pricewatch_mcp.py --http 8765
+uv run mcp/dropkeep_mcp.py --http 8765
 ```
 
 ## Tests

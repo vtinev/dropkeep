@@ -1,16 +1,18 @@
-# PriceWatch
+# Dropkeep
 
-[![CI](https://github.com/vtinev/pricewatch/actions/workflows/ci.yml/badge.svg)](https://github.com/vtinev/pricewatch/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/vtinev/pricewatch?include_prereleases)](https://github.com/vtinev/pricewatch/releases)
+[![CI](https://github.com/vtinev/dropkeep/actions/workflows/ci.yml/badge.svg)](https://github.com/vtinev/dropkeep/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/vtinev/dropkeep?include_prereleases)](https://github.com/vtinev/dropkeep/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Self-hosted price, deal, and property tracker.** Search multiple stores at once, record price history, and get instant Telegram or browser alerts when prices drop or new listings appear.
 
-![PriceWatch: RTX 5060 offers from three stores, a price history chart, a price-drop alert, a property map and store promotions. Also watches, deals, shopping lists, market analytics, no-code stores, brochures, optional local AI and an optional MCP server.](docs/images/pricewatch-readme.png)
+![Dropkeep: RTX 5060 offers from three stores, a price history chart, a price-drop alert, a property map and store promotions. Also watches, deals, shopping lists, market analytics, no-code stores, brochures, optional local AI and an optional MCP server.](docs/images/dropkeep-readme.png)
 
 > **Single-user & private by design** - runs on your own machine or home server with SQLite, no cloud account required.
 >
-> **Status:** early release (0.1.x). Expect rough edges; store pages change, so individual stores can break between releases.
+> **Formerly PriceWatch.** Renamed in 0.2.0; existing installs keep their data. See [upgrading from PriceWatch](docs/INSTALL.md#everyday-tasks).
+>
+> **Status:** early release (0.x). Expect rough edges; store pages change, so individual stores can break between releases.
 
 ---
 
@@ -18,7 +20,7 @@
 
 ```mermaid
 flowchart LR
-    A["Online Stores &<br/>Marketplaces"] -->|"Scheduled checks<br/>(Source Packs)"| B["PriceWatch<br/>(FastAPI + SQLite)"]
+    A["Online Stores &<br/>Marketplaces"] -->|"Scheduled checks<br/>(Source Packs)"| B["Dropkeep<br/>(FastAPI + SQLite)"]
     B --> C["Web App<br/>(Search, History, Maps)"]
     B --> D["Alerts<br/>(Telegram & Web Push)"]
     E["Optional Local AI<br/>(Ollama / LM Studio)"] -.->|"Product matching &<br/>brochure extraction"| B
@@ -33,7 +35,7 @@ flowchart LR
 | **Unified search** | Query multiple retailers, second-hand marketplaces, and property portals from one screen. |
 | **Watches & price history** | Track a specific product URL or a saved search and see price trends over time. |
 | **Instant alerts** | Get notified via Telegram or browser push notifications with quiet hours and daily digests. |
-| **No-code source packs** | Add any HTML/JSON store in the UI with a live preview, or import community packs from [vtinev/pricewatch-packs](https://github.com/vtinev/pricewatch-packs). |
+| **No-code source packs** | Add any HTML/JSON store in the UI with a live preview, or import community packs from [vtinev/dropkeep-packs](https://github.com/vtinev/dropkeep-packs). |
 | **Optional local AI** | Connect Ollama or LM Studio for smarter product matching and leaflet/brochure extraction. |
 
 ---
@@ -44,25 +46,25 @@ No git clone or build required.
 
 ### 1. Download the compose file
 
-Save [`compose.release.yaml`](https://raw.githubusercontent.com/vtinev/pricewatch/main/compose.release.yaml) into an empty folder as `compose.yaml`:
+Save [`compose.release.yaml`](https://raw.githubusercontent.com/vtinev/dropkeep/main/compose.release.yaml) into an empty folder as `compose.yaml`:
 
 ```bash
-mkdir pricewatch && cd pricewatch
-curl -fsSL https://raw.githubusercontent.com/vtinev/pricewatch/main/compose.release.yaml -o compose.yaml
+mkdir dropkeep && cd dropkeep
+curl -fsSL https://raw.githubusercontent.com/vtinev/dropkeep/main/compose.release.yaml -o compose.yaml
 ```
 
-### 2. Start PriceWatch
+### 2. Start Dropkeep
 
 ```bash
 docker compose up -d
-docker compose logs pricewatch
+docker compose logs dropkeep
 ```
 
 ### 3. Open and pair
 
 Open `http://127.0.0.1:18010` and enter the **one-time pairing code** printed in the logs. A short setup wizard then asks for your language, timezone and currency and offers a first set of stores.
 
-> New to Docker? See [Installing PriceWatch](docs/INSTALL.md) for a step-by-step walkthrough covering updates, backups, and uninstalling.
+> New to Docker? See [Installing Dropkeep](docs/INSTALL.md) for a step-by-step walkthrough covering updates, backups, and uninstalling.
 
 ---
 
@@ -71,7 +73,7 @@ Open `http://127.0.0.1:18010` and enter the **one-time pairing code** printed in
 A fresh installation starts with **0 stores** and no assumed country. Under **Sources**, you can:
 
 1. **Install a bundled pack** (practice bookshop or international marketplaces like Amazon and eBay).
-2. **Import a community pack** from [vtinev/pricewatch-packs](https://github.com/vtinev/pricewatch-packs) (drag and drop any `.pricewatch.json` file).
+2. **Import a community pack** from [vtinev/dropkeep-packs](https://github.com/vtinev/dropkeep-packs) (drag and drop any `.dropkeep.json` file).
 3. **Add a store in the UI** using CSS selectors or JSON paths with a live product preview.
 
 See [Your first store](docs/FIRST_STORE.md) and [Source packs](docs/SOURCE_PACKS.md) for details.
@@ -84,30 +86,30 @@ See [Your first store](docs/FIRST_STORE.md) and [Source packs](docs/SOURCE_PACKS
 ### Build from a clone (Docker)
 
 ```bash
-git clone https://github.com/vtinev/pricewatch.git
-cd pricewatch
+git clone https://github.com/vtinev/dropkeep.git
+cd dropkeep
 docker compose up --build -d
-docker compose logs pricewatch
+docker compose logs dropkeep
 ```
 
-Data and backups are stored in `./data`. Keep PriceWatch on localhost, a trusted LAN, or Tailscale.
+Data and backups are stored in `./data`. Keep Dropkeep on localhost, a trusted LAN, or Tailscale.
 
 ### Native install (Python 3.12+, uv, Node.js 22+)
 
 ```bash
 ./scripts/setup.sh
-cd backend && uv run pricewatch serve
+cd backend && uv run dropkeep serve
 ```
 
 Or step by step:
 
 ```bash
-cd backend && uv sync --group dev && uv run pricewatch init
+cd backend && uv sync --group dev && uv run dropkeep init
 cd ../frontend && npm ci && npm run build
-cd ../backend && uv run pricewatch serve
+cd ../backend && uv run dropkeep serve
 ```
 
-Then open `http://127.0.0.1:8000`. A native install has no pairing code: sign in with the API token that `pricewatch init` prints and stores as `PW_API_TOKEN` in `.env`.
+Then open `http://127.0.0.1:8000`. A native install has no pairing code: sign in with the API token that `dropkeep init` prints and stores as `PW_API_TOKEN` in `.env`.
 
 For browser scraping tiers, run `uv sync --extra browser`; for Scrapling, `uv sync --extra stealth`.
 
@@ -115,8 +117,8 @@ For browser scraping tiers, run `uv sync --extra browser`; for Scrapling, `uv sy
 
 Pairing codes expire after 10 minutes. Generate a new one at any time:
 
-- Docker: `docker compose exec pricewatch pricewatch pair`
-- Native: `cd backend && uv run pricewatch pair`
+- Docker: `docker compose exec dropkeep dropkeep pair`
+- Native: `cd backend && uv run dropkeep pair`
 
 You can also set a fixed `PW_API_TOKEN` in `.env` (`openssl rand -hex 32`). See [SECURITY.md](SECURITY.md).
 
@@ -127,7 +129,7 @@ Set `PW_BASE_PATH=/tracker` in `.env` before building from a clone. Compose forw
 ### Optional MCP network
 
 ```bash
-docker network create pricewatch-mcp
+docker network create dropkeep-mcp
 docker compose -f compose.yaml -f compose.mcp.yaml up --build -d
 ```
 
@@ -172,7 +174,7 @@ Database schema changes use Alembic from `backend/` (`uv run alembic upgrade hea
 
 ## Documentation
 
-- [Installing PriceWatch](docs/INSTALL.md)
+- [Installing Dropkeep](docs/INSTALL.md)
 - [Your first store](docs/FIRST_STORE.md)
 - [Source Packs](docs/SOURCE_PACKS.md)
 - [Adding a Source](docs/ADDING_A_SOURCE.md)
@@ -183,6 +185,6 @@ Database schema changes use Alembic from `backend/` (`uv run alembic upgrade hea
 
 ## Responsible use & License
 
-PriceWatch fetches public pages at low request rates for personal use. Follow each site's terms and applicable local law. Store names belong to their respective owners.
+Dropkeep fetches public pages at low request rates for personal use. Follow each site's terms and applicable local law. Store names belong to their respective owners.
 
 Licensed under the [MIT License](LICENSE).

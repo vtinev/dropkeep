@@ -54,7 +54,7 @@ test('an empty installation opens the wizard, prefilled from the browser', async
   await page.getByLabel('API token').fill('test-token')
   await page.getByRole('button', { name: 'Connect' }).click()
 
-  await expect(page.getByRole('heading', { name: 'Set up PriceWatch' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Set up Dropkeep' })).toBeVisible()
   await expect(page.getByLabel('Language and number format')).toHaveValue('en-US')
   await expect(page.getByLabel('Timezone for alerts')).toHaveValue('America/New_York')
   await expect(page.getByLabel('Currency')).toHaveValue('USD')
@@ -72,5 +72,5 @@ test('an empty installation opens the wizard, prefilled from the browser', async
   // Finished once, it stays out of the way.
   await page.reload()
   await expect(page).toHaveURL(/\/sources$/)
-  await expect(page.getByRole('heading', { name: 'Set up PriceWatch' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Set up Dropkeep' })).toHaveCount(0)
 })

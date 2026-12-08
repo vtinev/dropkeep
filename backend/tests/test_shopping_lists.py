@@ -4,9 +4,9 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from pricewatch.api.routers import lists as api
-from pricewatch.core.models import Base, Offer, Product, Promotion, ShoppingListItem, Source
-from pricewatch.promos import service
+from dropkeep.api.routers import lists as api
+from dropkeep.core.models import Base, Offer, Product, Promotion, ShoppingListItem, Source
+from dropkeep.promos import service
 
 
 @pytest.fixture
@@ -178,7 +178,7 @@ async def test_rename_uncheck_delete(session):
 
 async def test_product_detail_does_not_lazy_load_offers(tmp_path):
     """Regression: GET /products/{id} returned 500 (MissingGreenlet) for every product."""
-    from pricewatch.api.routers.catalog import get_product
+    from dropkeep.api.routers.catalog import get_product
 
     engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'detail.db'}")
     async with engine.begin() as connection:

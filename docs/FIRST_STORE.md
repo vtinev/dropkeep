@@ -1,8 +1,8 @@
 # Your first store
 
-PriceWatch starts with no stores. This guide adds one through the Sources page, checks
+Dropkeep starts with no stores. This guide adds one through the Sources page, checks
 that it works, tracks a product, and shares the store as a file. You do not need to
-write code. If PriceWatch is not running yet, start with [Installing](INSTALL.md).
+write code. If Dropkeep is not running yet, start with [Installing](INSTALL.md).
 
 The guide uses the demo store first, Books to Scrape, a public website made for
 practising exactly this. Then it shows how to do the same for a real shop.
@@ -34,7 +34,7 @@ points to and preview again.
 
 ## 4. Install it
 
-1. Choose **Validate and review import**. PriceWatch checks the rules and lists the
+1. Choose **Validate and review import**. Dropkeep checks the rules and lists the
    stores it will add.
 2. Tick **Enable newly added sources** so the store is searched straight away.
 3. Choose **Install selected sources**.
@@ -44,7 +44,7 @@ The store now appears under **Installed packs** and in the list of sources below
 ## 5. Track something
 
 Go to **Search** and search for a word from one of the book titles in the preview.
-On a result, choose **Track search**: PriceWatch then checks that search on a schedule
+On a result, choose **Track search**: Dropkeep then checks that search on a schedule
 and alerts you about new matches and price changes. To follow one exact product
 instead, choose **Track URL** at the top of the Search page and paste the product's
 address.
@@ -77,7 +77,7 @@ developer; see [Adding a source](ADDING_A_SOURCE.md).
 
 Under **Installed packs**:
 
-- **Export** downloads the whole pack as a `.pricewatch.json` file.
+- **Export** downloads the whole pack as a `.dropkeep.json` file.
 - Tick some stores and choose **Export selected** to share only those.
 
 Before sharing, you can fill in **About this pack** in the editor (your name, a

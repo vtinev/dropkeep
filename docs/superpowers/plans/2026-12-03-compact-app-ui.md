@@ -1,6 +1,6 @@
-# Compact PriceWatch UI implementation plan
+# Compact Dropkeep UI implementation plan
 
-**Kind** Software. PriceWatch is a working comparison and tracking app.
+**Kind** Software. Dropkeep is a working comparison and tracking app.
 
 **Goal** Make it easy to compare prices, act on a listing, and return to the same task across desktop and phone.
 
@@ -10,7 +10,7 @@
 
 ## Design decisions
 
-Use PriceWatch's existing blue for primary actions, its neutral surfaces for grouping, and its price-change colors alongside a sign or text label. Keep the existing type family. Use tabular figures and a common trailing edge for prices. Use 16px phone gutters, 24px tablet gutters and 32px desktop gutters. Start with 8px between related controls, 16px between groups and 24px between sections. Let long titles, translated source names and currency values wrap. Keep compact desktop controls and give closely spaced phone controls a 44px touch target.
+Use Dropkeep's existing blue for primary actions, its neutral surfaces for grouping, and its price-change colors alongside a sign or text label. Keep the existing type family. Use tabular figures and a common trailing edge for prices. Use 16px phone gutters, 24px tablet gutters and 32px desktop gutters. Start with 8px between related controls, 16px between groups and 24px between sections. Let long titles, translated source names and currency values wrap. Keep compact desktop controls and give closely spaced phone controls a 44px touch target.
 
 A page reads in this order: title and primary task, relevant filters, results or current state. Place section-specific actions beside the section they affect. Use direct verbs from the current product. Reserve motion for interaction feedback: 120-180ms color, border and press transitions, immediate feedback under reduced motion. Streaming results appear as they arrive. Product photos, price charts, maps and brochure art provide the visuals.
 

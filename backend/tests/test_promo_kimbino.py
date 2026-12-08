@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from datetime import date
 
-from pricewatch.adapters.promo_kimbino import STORES, KimbinoAdapter, parse_store
-from pricewatch.promos.chains import CHAINS
-from pricewatch.scraping.fetcher import FetchResult, FetchTier
+from dropkeep.adapters.promo_kimbino import STORES, KimbinoAdapter, parse_store
+from dropkeep.promos.chains import CHAINS
+from dropkeep.scraping.fetcher import FetchResult, FetchTier
 from tests.conftest import FIXTURES
 
 

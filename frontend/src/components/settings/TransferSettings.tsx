@@ -32,11 +32,11 @@ export function TransferSettings() {
               const config = await api.exportConfiguration()
               downloadFile(
                 JSON.stringify(
-                  { ...config, browser: { theme: localStorage.getItem('pricewatch.theme') || 'system' } },
+                  { ...config, browser: { theme: localStorage.getItem('dropkeep.theme') || 'system' } },
                   null,
                   2,
                 ),
-                'pricewatch-config.json',
+                'dropkeep-config.json',
               )
             } catch (error) {
               setTransferError(error instanceof Error ? error.message : 'Export failed')
@@ -66,8 +66,8 @@ export function TransferSettings() {
                 const config = JSON.parse(await file.text())
                 const result = await api.importConfiguration(config)
                 if (['light', 'dark', 'system'].includes(config.browser?.theme)) {
-                  localStorage.setItem('pricewatch.theme', config.browser.theme)
-                  window.dispatchEvent(new Event('pricewatch:theme'))
+                  localStorage.setItem('dropkeep.theme', config.browser.theme)
+                  window.dispatchEvent(new Event('dropkeep:theme'))
                 }
                 await client.invalidateQueries()
                 toast(`Imported ${result.created} watches; ${result.skipped} already present`)

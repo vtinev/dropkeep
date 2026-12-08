@@ -8,7 +8,7 @@ The delivery-state filter applies to Telegram. Browser deliveries appear underne
 
 ## Browser alerts with the tab closed
 
-The default browser-notification option polls while PriceWatch is open. The separate **Background browser alerts** option uses encrypted Web Push and does not depend on an open tab. It requires HTTPS (localhost also works), a supported browser, and the server add-on. Browser/OS notification settings can still affect delivery.
+The default browser-notification option polls while Dropkeep is open. The separate **Background browser alerts** option uses encrypted Web Push and does not depend on an open tab. It requires HTTPS (localhost also works), a supported browser, and the server add-on. Browser/OS notification settings can still affect delivery.
 
 For Docker, add these values to `.env`, using your contact address:
 

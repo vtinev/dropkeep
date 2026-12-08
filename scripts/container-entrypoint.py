@@ -15,4 +15,4 @@ if os.getuid() == 0:
     os.setgid(10001)
     os.setuid(10001)
 root.chmod(0o700)
-os.execvp("pricewatch", ["pricewatch", "serve"])
+os.execvp("dropkeep", ["dropkeep", "serve"])

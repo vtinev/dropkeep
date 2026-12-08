@@ -3,9 +3,9 @@ import asyncio
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from pricewatch.core.models import Base, Source
-from pricewatch.core.schemas import RawItem
-from pricewatch.scraping.pipeline import ingest_offer
+from dropkeep.core.models import Base, Source
+from dropkeep.core.schemas import RawItem
+from dropkeep.scraping.pipeline import ingest_offer
 
 
 async def _database(path):

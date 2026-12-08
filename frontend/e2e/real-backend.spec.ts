@@ -294,7 +294,7 @@ test('install, preview, export and reimport an international source pack', async
   const selectedDownload = page.waitForEvent('download')
   await installedPack.getByRole('button', { name: 'Export selected' }).click()
   const shared = await selectedDownload
-  expect(shared.suggestedFilename()).toBe('e2e.germany.pricewatch.json')
+  expect(shared.suggestedFilename()).toBe('e2e.germany.dropkeep.json')
   const sharedPath = await shared.path()
   expect(JSON.parse(readFileSync(sharedPath, 'utf8')).sources).toHaveLength(1)
   await installedPack.getByRole('button', { name: 'Remove pack' }).click()
@@ -428,7 +428,7 @@ test('the setup wizard sets the currency that prices and price fields then use',
     await page.getByLabel('API token').fill('e2e-token')
     await page.getByRole('button', { name: 'Connect', exact: true }).click()
     await page.getByRole('button', { name: 'Run setup again' }).click()
-    await expect(page.getByRole('heading', { name: 'Set up PriceWatch' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Set up Dropkeep' })).toBeVisible()
     await expect(page).toHaveURL(`${prefix}/setup`)
 
     // BGN has a fixed rate, so this works without a live exchange-rate lookup.
@@ -439,7 +439,7 @@ test('the setup wizard sets the currency that prices and price fields then use',
     await page.getByRole('button', { name: 'Continue without stores' }).click()
     await expect(page.getByRole('heading', { name: 'Telegram' })).toBeVisible()
     await page.getByRole('button', { name: 'Finish' }).click()
-    await expect(page.getByText('PriceWatch is ready')).toBeVisible()
+    await expect(page.getByText('Dropkeep is ready')).toBeVisible()
     await expect(page).toHaveURL(`${prefix}/`)
 
     await expect(page.getByPlaceholder('Min BGN')).toBeVisible()

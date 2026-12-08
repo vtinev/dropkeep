@@ -2,8 +2,8 @@
 
 from types import SimpleNamespace
 
-from pricewatch.adapters.imot import ImotBgAdapter
-from pricewatch.core.schemas import Filters
+from dropkeep.adapters.imot import ImotBgAdapter
+from dropkeep.core.schemas import Filters
 
 EMPTY = "<html><body><div class='results'></div></body></html>"
 

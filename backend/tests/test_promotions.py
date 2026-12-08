@@ -3,12 +3,12 @@ from datetime import timedelta
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from pricewatch.api.routers.promotions import list_brochures, list_promotions, promotion_facets
-from pricewatch.core.enums import PromoCategory
-from pricewatch.core.models import Base, Source
-from pricewatch.promos import service
-from pricewatch.promos.categorize import categorize
-from pricewatch.promos.schemas import BrochureItem, PromoItem
+from dropkeep.api.routers.promotions import list_brochures, list_promotions, promotion_facets
+from dropkeep.core.enums import PromoCategory
+from dropkeep.core.models import Base, Source
+from dropkeep.promos import service
+from dropkeep.promos.categorize import categorize
+from dropkeep.promos.schemas import BrochureItem, PromoItem
 
 
 @pytest.mark.parametrize(
@@ -261,7 +261,7 @@ async def test_listing_filters_and_facets(tmp_path) -> None:
 async def test_stale_undated_items_are_hidden(tmp_path) -> None:
     import sqlalchemy as sa
 
-    from pricewatch.core.models import Brochure, Promotion, utcnow
+    from dropkeep.core.models import Brochure, Promotion, utcnow
 
     engine, session = await _db(tmp_path)
     today = service.today()

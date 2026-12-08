@@ -1,6 +1,6 @@
 # Source packs
 
-A source pack is a file that tells PriceWatch which stores to watch and how to read
+A source pack is a file that tells Dropkeep which stores to watch and how to read
 their pages: where the search results are and which parts of a page hold the product
 name, link and price. Packs contain no code, so a file someone sends you cannot run
 anything on your computer.
@@ -18,7 +18,7 @@ New to this? [Your first store](FIRST_STORE.md) walks through all three, step by
 1. Open **Sources** and check your language, notification timezone, and currency (the setup wizard asks for these on first start).
 2. Choose **Install** on a bundled pack, or **Import file** (you can also drop a file
    onto the Source packs area). Files are checked before anything is installed; if a
-   file has problems, PriceWatch lists them by store and field.
+   file has problems, Dropkeep lists them by store and field.
 3. To pick only some stores, choose **Choose sources** on a bundled pack, or review an
    imported file, and tick the stores you want. Existing rules are kept unless you
    explicitly choose **Replace with these rules**. Existing enablement and schedules
@@ -63,7 +63,7 @@ does not create duplicates. Multiple countries can coexist.
 
 Under **Installed packs**:
 
-- **Export** downloads the whole pack as `<pack-id>.pricewatch.json`.
+- **Export** downloads the whole pack as `<pack-id>.dropkeep.json`.
 - Tick stores and choose **Export selected** to download a file with only those.
 - **Edit rules** reopens the pack in the editor; **Restore previous rules** undoes the
   last change; **Disable pack** switches its stores off without deleting anything.
@@ -135,7 +135,7 @@ Optional top-level fields describe the pack for people importing it:
 
 This example is a template; `shop.example` is not a live merchant. Relative links
 are resolved against the fetched page. When no explicit `external_id` is mapped,
-PriceWatch hashes the canonical product URL, including its full path.
+Dropkeep hashes the canonical product URL, including its full path.
 
 The authenticated `GET /api/v1/source-packs/schema` endpoint exposes the generated
 JSON Schema. Unknown fields and incompatible schema versions are rejected. Source
@@ -201,15 +201,15 @@ source packs before watches; version-1 watch imports remain supported.
 ## CLI
 
 Run from `backend/` with `uv run`, or inside the container with
-`docker compose exec pricewatch`:
+`docker compose exec dropkeep`:
 
 ```bash
-pricewatch pack validate stores.json
-pricewatch pack import stores.json
-pricewatch pack import stores.json --replace --activate
-pricewatch pack export community.example-de shared-stores.json
-pricewatch pack export community.example-de one-store.json --source example_de
-pricewatch doctor
+dropkeep pack validate stores.json
+dropkeep pack import stores.json
+dropkeep pack import stores.json --replace --activate
+dropkeep pack export community.example-de shared-stores.json
+dropkeep pack export community.example-de one-store.json --source example_de
+dropkeep doctor
 ```
 
 API imports refresh the runtime immediately. A separate running worker notices CLI
@@ -218,7 +218,7 @@ Pack changes preserve active crawls' original adapter instances.
 
 ## Contributing a pack
 
-Submit definitions under `backend/pricewatch/packs/bundled/`, with sanitized fixture
+Submit definitions under `backend/dropkeep/packs/bundled/`, with sanitized fixture
 responses and parser tests. Record the last live check in the description or PR;
 fixture tests alone do not prove a live merchant still works. Include provenance and
 a license for the rules, and avoid copying unnecessary copyrighted page content.

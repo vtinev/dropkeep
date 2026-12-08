@@ -6,7 +6,7 @@ from datetime import date
 
 import pytest
 
-from pricewatch.adapters.promo_ikea import (
+from dropkeep.adapters.promo_ikea import (
     LAST_CHANCE,
     Campaign,
     IkeaPromoAdapter,
@@ -16,8 +16,8 @@ from pricewatch.adapters.promo_ikea import (
     parse_listing,
     parse_validity,
 )
-from pricewatch.core.enums import FetchTier, SourceKind
-from pricewatch.scraping.fetcher import FetchResult
+from dropkeep.core.enums import FetchTier, SourceKind
+from dropkeep.scraping.fetcher import FetchResult
 from tests.conftest import FIXTURES
 
 FAMILY = Campaign(

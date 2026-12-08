@@ -1,5 +1,5 @@
 const BASE = new URL(self.registration.scope).pathname
-const PREFIX = `pricewatch:${BASE}:`
+const PREFIX = `dropkeep:${BASE}:`
 const CACHE = `${PREFIX}shell-__BUILD_ID__`
 const at = (path = '') => `${BASE}${path.replace(/^\/+/, '')}`
 const SHELL = ['', 'manifest.webmanifest', 'favicon.svg', 'logo.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'].map(at)
@@ -28,7 +28,7 @@ self.addEventListener('install', (event) => {
 })
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => (key.startsWith(PREFIX) && key !== CACHE) || (BASE === '/' && key.startsWith('pricewatch-shell-'))).map((key) => caches.delete(key)))).then(() => self.clients.claim()))
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => (key.startsWith(PREFIX) && key !== CACHE) || (BASE === '/' && key.startsWith('dropkeep-shell-'))).map((key) => caches.delete(key)))).then(() => self.clients.claim()))
 })
 
 self.addEventListener('fetch', (event) => {
@@ -53,10 +53,10 @@ self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
     let payload = {}
     try { payload = event.data?.json() || {} } catch { /* Always display a notification. */ }
-    await self.registration.showNotification(payload.title || 'PriceWatch alert', {
+    await self.registration.showNotification(payload.title || 'Dropkeep alert', {
       body: payload.body || 'A saved watch has a new match.',
       icon: at('icons/icon-192.png'), badge: at('icons/badge-96.png'),
-      tag: payload.tag || 'pricewatch-alert',
+      tag: payload.tag || 'dropkeep-alert',
       data: { url: safeTarget(payload.url) },
     })
   })())

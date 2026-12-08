@@ -1,7 +1,7 @@
-"""Build pricewatch/core/bg_places.json from OpenStreetMap (one-off, run by hand).
+"""Build dropkeep/core/bg_places.json from OpenStreetMap (one-off, run by hand).
 
     uv run python scripts/build_places.py                # Overpass only
-    uv run python scripts/build_places.py --db ../data/pricewatch.db
+    uv run python scripts/build_places.py --db ../data/dropkeep.db
         # also looks up, once, the district names stored listings use that the
         # Overpass data does not cover (Nominatim, 1 request per second)
 
@@ -22,11 +22,11 @@ import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from pricewatch.adapters._bg_realestate import SUPPORTED_CITIES
-from pricewatch.core import places
+from dropkeep.adapters._bg_realestate import SUPPORTED_CITIES
+from dropkeep.core import places
 
 OUT = Path(places.__file__).with_name("bg_places.json")
-UA = "PriceWatch/0.1 (self-hosted price tracker; one-off gazetteer build)"
+UA = "Dropkeep/0.1 (self-hosted price tracker; one-off gazetteer build)"
 OVERPASS = (
     "https://overpass-api.de/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",

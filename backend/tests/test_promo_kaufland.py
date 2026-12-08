@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from datetime import date
 
-from pricewatch.adapters.promo_kaufland import (
+from dropkeep.adapters.promo_kaufland import (
     NEXT_WEEK_URL,
     OFFERS_URL,
     KauflandPromoAdapter,
@@ -19,9 +19,9 @@ from pricewatch.adapters.promo_kaufland import (
     parse_brochures,
     parse_offers,
 )
-from pricewatch.adapters.promo_lidl import parse_schwarz_flyer, schwarz_flyer_url
-from pricewatch.core.enums import FetchTier
-from pricewatch.scraping.fetcher import FetchResult
+from dropkeep.adapters.promo_lidl import parse_schwarz_flyer, schwarz_flyer_url
+from dropkeep.core.enums import FetchTier
+from dropkeep.scraping.fetcher import FetchResult
 from tests.conftest import FIXTURES as FIX
 
 

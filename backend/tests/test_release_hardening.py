@@ -7,9 +7,9 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from pricewatch.api.routers import system
-from pricewatch.bot import main as bot
-from pricewatch.core.models import Base, Product, Watch
+from dropkeep.api.routers import system
+from dropkeep.bot import main as bot
+from dropkeep.core.models import Base, Product, Watch
 
 
 @pytest.fixture
@@ -56,7 +56,7 @@ async def test_buttons_from_an_unpaired_chat_change_nothing(session, paired_bot)
     stranger = _Callback(f"delwatch:{watch.id}", chat_id=999)
     await bot.on_delete(stranger)
     assert await session.get(Watch, watch.id) is not None
-    assert stranger.answers == ["This chat is not paired with PriceWatch."]
+    assert stranger.answers == ["This chat is not paired with Dropkeep."]
 
     await bot.on_pause(_Callback(f"pause:{watch.id}", chat_id=999))
     await bot.on_mute(_Callback(f"mute:{watch.id}:24", chat_id=999))
@@ -75,7 +75,7 @@ async def test_buttons_from_the_paired_chat_still_work(session, paired_bot):
 
 
 async def test_reindex_reaches_rows_beyond_the_first_batch(session, monkeypatch):
-    from pricewatch.llm import embeddings
+    from dropkeep.llm import embeddings
 
     async def embed_texts(texts):
         return [b"model"] * len(texts), True

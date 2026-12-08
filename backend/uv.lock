@@ -691,6 +691,102 @@ wheels = [
 ]
 
 [[package]]
+name = "dropkeep"
+version = "0.1.2"
+source = { editable = "." }
+dependencies = [
+    { name = "aiogram" },
+    { name = "aiosqlite" },
+    { name = "alembic" },
+    { name = "apscheduler" },
+    { name = "curl-cffi" },
+    { name = "fastapi" },
+    { name = "greenlet" },
+    { name = "httpx" },
+    { name = "loguru" },
+    { name = "numpy" },
+    { name = "pillow" },
+    { name = "price-parser" },
+    { name = "pydantic" },
+    { name = "pydantic-settings" },
+    { name = "pypdfium2" },
+    { name = "python-dateutil" },
+    { name = "pyyaml" },
+    { name = "rapidfuzz" },
+    { name = "rich" },
+    { name = "selectolax" },
+    { name = "sqlalchemy" },
+    { name = "sse-starlette" },
+    { name = "typer" },
+    { name = "uvicorn", extra = ["standard"] },
+]
+
+[package.optional-dependencies]
+browser = [
+    { name = "camoufox", extra = ["geoip"] },
+    { name = "playwright" },
+]
+postgres = [
+    { name = "asyncpg" },
+    { name = "pgvector" },
+]
+stealth = [
+    { name = "curl-cffi" },
+    { name = "scrapling" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+    { name = "pytest-asyncio" },
+    { name = "respx" },
+    { name = "ruff" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "aiogram", specifier = ">=3.15" },
+    { name = "aiosqlite", specifier = ">=0.20" },
+    { name = "alembic", specifier = ">=1.14" },
+    { name = "apscheduler", specifier = ">=3.10" },
+    { name = "asyncpg", marker = "extra == 'postgres'", specifier = ">=0.30" },
+    { name = "camoufox", extras = ["geoip"], marker = "extra == 'browser'", specifier = ">=0.5.9" },
+    { name = "curl-cffi", specifier = ">=0.16.0" },
+    { name = "curl-cffi", marker = "extra == 'stealth'", specifier = ">=0.7" },
+    { name = "fastapi", specifier = ">=0.115" },
+    { name = "greenlet", specifier = ">=3.1" },
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "loguru", specifier = ">=0.7" },
+    { name = "numpy", specifier = ">=2.1" },
+    { name = "pgvector", marker = "extra == 'postgres'", specifier = ">=0.3" },
+    { name = "pillow", specifier = ">=11.0" },
+    { name = "playwright", marker = "extra == 'browser'", specifier = ">=1.49" },
+    { name = "price-parser", specifier = ">=0.3.4" },
+    { name = "pydantic", specifier = ">=2.9" },
+    { name = "pydantic-settings", specifier = ">=2.6" },
+    { name = "pypdfium2", specifier = ">=4.30" },
+    { name = "python-dateutil", specifier = ">=2.9" },
+    { name = "pyyaml", specifier = ">=6.0" },
+    { name = "rapidfuzz", specifier = ">=3.10" },
+    { name = "rich", specifier = ">=13.9" },
+    { name = "scrapling", marker = "extra == 'stealth'", specifier = ">=0.2.9" },
+    { name = "selectolax", specifier = ">=1.0.2" },
+    { name = "sqlalchemy", specifier = ">=2.0.36" },
+    { name = "sse-starlette", specifier = ">=2.1" },
+    { name = "typer", specifier = ">=0.15" },
+    { name = "uvicorn", extras = ["standard"], specifier = ">=0.55.0" },
+]
+provides-extras = ["stealth", "browser", "postgres"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pytest", specifier = ">=8.3" },
+    { name = "pytest-asyncio", specifier = ">=0.24" },
+    { name = "respx", specifier = ">=0.21" },
+    { name = "ruff", specifier = ">=0.8" },
+]
+
+[[package]]
 name = "editor"
 version = "2.0.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1922,102 +2018,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/54/c7/217521864c88b4ee862fea2fbf49b0eb64be43fe9e4ca696362ea1b4ecef/price_parser-0.5.1.tar.gz", hash = "sha256:6861919270cba24a21c70f30e1444338eb2b03ca2bf2d2ddaaa3287176cfab4c", size = 34441, upload-time = "2026-03-19T11:33:24.102Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/9d/99/734dd8b0a0ae187aeeb4d7b35bf6aa85bc755842aff7a2b146885c293811/price_parser-0.5.1-py3-none-any.whl", hash = "sha256:d401fb2a866e86103a19383396bee5ac7f72408a9db6bf3c6edf3210e4212910", size = 14800, upload-time = "2026-03-19T11:33:22.722Z" },
-]
-
-[[package]]
-name = "pricewatch"
-version = "0.1.2"
-source = { editable = "." }
-dependencies = [
-    { name = "aiogram" },
-    { name = "aiosqlite" },
-    { name = "alembic" },
-    { name = "apscheduler" },
-    { name = "curl-cffi" },
-    { name = "fastapi" },
-    { name = "greenlet" },
-    { name = "httpx" },
-    { name = "loguru" },
-    { name = "numpy" },
-    { name = "pillow" },
-    { name = "price-parser" },
-    { name = "pydantic" },
-    { name = "pydantic-settings" },
-    { name = "pypdfium2" },
-    { name = "python-dateutil" },
-    { name = "pyyaml" },
-    { name = "rapidfuzz" },
-    { name = "rich" },
-    { name = "selectolax" },
-    { name = "sqlalchemy" },
-    { name = "sse-starlette" },
-    { name = "typer" },
-    { name = "uvicorn", extra = ["standard"] },
-]
-
-[package.optional-dependencies]
-browser = [
-    { name = "camoufox", extra = ["geoip"] },
-    { name = "playwright" },
-]
-postgres = [
-    { name = "asyncpg" },
-    { name = "pgvector" },
-]
-stealth = [
-    { name = "curl-cffi" },
-    { name = "scrapling" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "pytest" },
-    { name = "pytest-asyncio" },
-    { name = "respx" },
-    { name = "ruff" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "aiogram", specifier = ">=3.15" },
-    { name = "aiosqlite", specifier = ">=0.20" },
-    { name = "alembic", specifier = ">=1.14" },
-    { name = "apscheduler", specifier = ">=3.10" },
-    { name = "asyncpg", marker = "extra == 'postgres'", specifier = ">=0.30" },
-    { name = "camoufox", extras = ["geoip"], marker = "extra == 'browser'", specifier = ">=0.5.9" },
-    { name = "curl-cffi", specifier = ">=0.16.0" },
-    { name = "curl-cffi", marker = "extra == 'stealth'", specifier = ">=0.7" },
-    { name = "fastapi", specifier = ">=0.115" },
-    { name = "greenlet", specifier = ">=3.1" },
-    { name = "httpx", specifier = ">=0.28" },
-    { name = "loguru", specifier = ">=0.7" },
-    { name = "numpy", specifier = ">=2.1" },
-    { name = "pgvector", marker = "extra == 'postgres'", specifier = ">=0.3" },
-    { name = "pillow", specifier = ">=11.0" },
-    { name = "playwright", marker = "extra == 'browser'", specifier = ">=1.49" },
-    { name = "price-parser", specifier = ">=0.3.4" },
-    { name = "pydantic", specifier = ">=2.9" },
-    { name = "pydantic-settings", specifier = ">=2.6" },
-    { name = "pypdfium2", specifier = ">=4.30" },
-    { name = "python-dateutil", specifier = ">=2.9" },
-    { name = "pyyaml", specifier = ">=6.0" },
-    { name = "rapidfuzz", specifier = ">=3.10" },
-    { name = "rich", specifier = ">=13.9" },
-    { name = "scrapling", marker = "extra == 'stealth'", specifier = ">=0.2.9" },
-    { name = "selectolax", specifier = ">=1.0.2" },
-    { name = "sqlalchemy", specifier = ">=2.0.36" },
-    { name = "sse-starlette", specifier = ">=2.1" },
-    { name = "typer", specifier = ">=0.15" },
-    { name = "uvicorn", extras = ["standard"], specifier = ">=0.55.0" },
-]
-provides-extras = ["stealth", "browser", "postgres"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "pytest", specifier = ">=8.3" },
-    { name = "pytest-asyncio", specifier = ">=0.24" },
-    { name = "respx", specifier = ">=0.21" },
-    { name = "ruff", specifier = ">=0.8" },
 ]
 
 [[package]]

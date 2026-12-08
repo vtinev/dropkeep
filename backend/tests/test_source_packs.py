@@ -8,14 +8,14 @@ import sqlalchemy as sa
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from pricewatch.adapters import base
-from pricewatch.config import settings
-from pricewatch.core import bootstrap, currency
-from pricewatch.core.enums import Condition
-from pricewatch.core.models import Base, InstalledPack, ScrapeRun, Source
-from pricewatch.packs import service
-from pricewatch.packs.adapter import PackAdapter, parse_pack_condition, public_addresses
-from pricewatch.packs.schema import SourceDefinition, SourcePack, read_pack
+from dropkeep.adapters import base
+from dropkeep.config import settings
+from dropkeep.core import bootstrap, currency
+from dropkeep.core.enums import Condition
+from dropkeep.core.models import Base, InstalledPack, ScrapeRun, Source
+from dropkeep.packs import service
+from dropkeep.packs.adapter import PackAdapter, parse_pack_condition, public_addresses
+from dropkeep.packs.schema import SourceDefinition, SourcePack, read_pack
 
 
 @pytest.fixture
@@ -107,7 +107,7 @@ async def test_round_trip_conflicts_and_stable_rows(session, document):
 
 
 async def test_fresh_install_does_not_seed_bulgaria(session):
-    from pricewatch.tasks.runner import sync_sources
+    from dropkeep.tasks.runner import sync_sources
 
     await sync_sources(session)
     assert await session.scalar(sa.select(sa.func.count()).select_from(Source)) == 0
@@ -217,7 +217,7 @@ def test_first_run_pairing_survives_restart_and_is_one_time(tmp_path, monkeypatc
 
 
 def test_first_start_message_shows_address_and_code_but_not_token(monkeypatch):
-    from pricewatch.api import app as app_module
+    from dropkeep.api import app as app_module
 
     monkeypatch.setattr(settings, "api_token", "private-token-value")
     monkeypatch.setattr(settings, "public_url", "")
@@ -235,7 +235,7 @@ def test_first_start_message_shows_address_and_code_but_not_token(monkeypatch):
 
 
 async def test_regional_preferences_report_whether_they_were_saved(session, monkeypatch):
-    from pricewatch.api.routers import regional
+    from dropkeep.api.routers import regional
 
     # Saving writes the live settings object; restore it for later tests.
     monkeypatch.setattr(settings, "locale", settings.locale)
@@ -247,7 +247,7 @@ async def test_regional_preferences_report_whether_they_were_saved(session, monk
 
 
 def test_bundled_store_country_matches_its_adapter():
-    from pricewatch.packs import service
+    from dropkeep.packs import service
 
     adapters = base.load_adapters()
     for pack in service.bundled_packs():
@@ -257,7 +257,7 @@ def test_bundled_store_country_matches_its_adapter():
 
 
 def test_accept_language_follows_display_locale():
-    from pricewatch.scraping.fetcher import accept_languages
+    from dropkeep.scraping.fetcher import accept_languages
 
     # Existing Bulgarian installations keep exactly the headers they sent before.
     assert accept_languages("bg-BG") == [
@@ -269,7 +269,7 @@ def test_accept_language_follows_display_locale():
 
 
 async def test_fresh_install_has_no_stores_and_neutral_preferences(session):
-    from pricewatch.api.routers import regional
+    from dropkeep.api.routers import regional
 
     assert (await session.scalars(sa.select(Source))).all() == []
     preferences = await regional.preferences(session)
@@ -304,7 +304,7 @@ def test_export_selection_keeps_only_named_stores(document):
 
 
 async def test_exported_selection_imports_into_another_installation(session, document):
-    from pricewatch.api.routers import packs as packs_router
+    from dropkeep.api.routers import packs as packs_router
 
     await _install(session, _two_store_pack(document))
     exported = await packs_router.export(session, "community.de", source=["second_de"])
@@ -387,7 +387,7 @@ def test_pack_details_are_optional_and_validated(document):
     ],
 )
 def test_import_errors_name_the_store_and_field(document, mutation, expected):
-    from pricewatch.packs.schema import describe_pack_error
+    from dropkeep.packs.schema import describe_pack_error
 
     mutation(document)
     text = json.dumps(document)
@@ -400,7 +400,7 @@ def test_import_errors_name_the_store_and_field(document, mutation, expected):
 def test_import_errors_report_syntax_line():
     import yaml
 
-    from pricewatch.packs.schema import describe_pack_error
+    from dropkeep.packs.schema import describe_pack_error
 
     text = "sources: [\n  - a: b\n bad"
     with pytest.raises(yaml.YAMLError) as caught:

@@ -581,7 +581,7 @@ function WatchForm({
           {!canPreview ? (
             <p className="muted">Type what to look for to see what would match.</p>
           ) : preview.isPending ? (
-            <p className="muted">Checking what PriceWatch already has…</p>
+            <p className="muted">Checking what Dropkeep already has…</p>
           ) : preview.error ? (
             <p className="text-[var(--color-up)]">{readableError(preview.error.message)}</p>
           ) : (

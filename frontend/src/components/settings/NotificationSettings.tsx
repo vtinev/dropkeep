@@ -31,12 +31,12 @@ export function NotificationSettings({ form, update }: SettingsFormProps) {
       setBackgroundAlerts(backgroundPushEnabled())
       setBrowserAlerts(browserNotificationsEnabled())
     }
-    window.addEventListener('pricewatch:notification-setting', updateAlerts)
+    window.addEventListener('dropkeep:notification-setting', updateAlerts)
     const updateInstall = () => setInstallable(canInstallPwa())
-    window.addEventListener('pricewatch:installable', updateInstall)
+    window.addEventListener('dropkeep:installable', updateInstall)
     return () => {
-      window.removeEventListener('pricewatch:installable', updateInstall)
-      window.removeEventListener('pricewatch:notification-setting', updateAlerts)
+      window.removeEventListener('dropkeep:installable', updateInstall)
+      window.removeEventListener('dropkeep:notification-setting', updateAlerts)
     }
   }, [])
   return (
@@ -45,7 +45,7 @@ export function NotificationSettings({ form, update }: SettingsFormProps) {
         <BellRing size={17} /> Notifications & app
       </h2>
       <p className="mb-4 text-sm muted">
-        Install PriceWatch and receive native alerts for new watch events while the app is connected.
+        Install Dropkeep and receive native alerts for new watch events while the app is connected.
       </p>
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
@@ -79,11 +79,7 @@ export function NotificationSettings({ form, update }: SettingsFormProps) {
             className="w-full"
             variant="ghost"
             onClick={() =>
-              showBrowserNotification(
-                'PriceWatch is ready',
-                'Browser notifications are working.',
-                '/settings',
-              )
+              showBrowserNotification('Dropkeep is ready', 'Browser notifications are working.', '/settings')
             }
           >
             Send test notification
@@ -123,7 +119,7 @@ export function NotificationSettings({ form, update }: SettingsFormProps) {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-3">
           <div>
-            <p className="text-sm font-medium">Install PriceWatch</p>
+            <p className="text-sm font-medium">Install Dropkeep</p>
             <p className="text-xs faint">Standalone window, offline shell, and quick actions.</p>
           </div>
           <Button
@@ -131,7 +127,7 @@ export function NotificationSettings({ form, update }: SettingsFormProps) {
             onClick={async () => {
               const installed = await installPwa()
               setInstallable(canInstallPwa())
-              if (installed) toast('PriceWatch installed')
+              if (installed) toast('Dropkeep installed')
             }}
           >
             <Download size={14} /> {installable ? 'Install' : 'Installed / unavailable'}

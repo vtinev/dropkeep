@@ -281,7 +281,7 @@ export async function renderListImage(list: ShoppingListDetail): Promise<Blob> {
   ctx.textAlign = 'left'
   ctx.fillStyle = C.faint
   ctx.font = font(24)
-  ctx.fillText(unpriced ? `+ ${unpriced} without a price  ·  PriceWatch` : 'PriceWatch', PAD, y + 128)
+  ctx.fillText(unpriced ? `+ ${unpriced} without a price  ·  Dropkeep` : 'Dropkeep', PAD, y + 128)
 
   return new Promise((resolve, reject) =>
     canvas.toBlob(

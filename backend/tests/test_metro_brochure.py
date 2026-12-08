@@ -10,11 +10,11 @@ from datetime import timedelta
 
 import sqlalchemy as sa
 
-import pricewatch.promos.brochure_extract as bx
-from pricewatch.adapters import _metro_brochure as mb
-from pricewatch.core.models import Brochure, Promotion, Source
-from pricewatch.promos import service
-from pricewatch.promos.schemas import PromoItem
+import dropkeep.promos.brochure_extract as bx
+from dropkeep.adapters import _metro_brochure as mb
+from dropkeep.core.models import Brochure, Promotion, Source
+from dropkeep.promos import service
+from dropkeep.promos.schemas import PromoItem
 from tests.test_regressions import _database
 
 TODAY = service.today()

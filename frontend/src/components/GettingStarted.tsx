@@ -6,7 +6,7 @@ import { api } from '@/lib/api'
 import { packsApi } from '@/lib/packs'
 import { useRouter } from '@/lib/router'
 
-const HIDDEN_KEY = 'pricewatch.gettingStartedHidden'
+const HIDDEN_KEY = 'dropkeep.gettingStartedHidden'
 export const SEARCH_INPUT_ID = 'product-search'
 
 function readHidden(): boolean {

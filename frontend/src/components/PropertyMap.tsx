@@ -252,7 +252,7 @@ export const PropertyMap = memo(function PropertyMap({
         <EmptyState
           icon={<MapPin size={22} />}
           title={loading ? 'Loading map…' : 'Nothing to place on the map'}
-          description="Listings appear here when their advert names a city or neighbourhood PriceWatch knows."
+          description="Listings appear here when their advert names a city or neighbourhood Dropkeep knows."
         />
       )}
     </section>

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from pricewatch.adapters.promo_homemax import (
+from dropkeep.adapters.promo_homemax import (
     HomeMaxPromoAdapter,
     current_brochure,
     hot_page_count,
@@ -12,8 +12,8 @@ from pricewatch.adapters.promo_homemax import (
     parse_cards,
     parse_categories,
 )
-from pricewatch.core.enums import FetchTier, SourceKind
-from pricewatch.scraping.fetcher import FetchResult
+from dropkeep.core.enums import FetchTier, SourceKind
+from dropkeep.scraping.fetcher import FetchResult
 from tests.conftest import FIXTURES
 
 

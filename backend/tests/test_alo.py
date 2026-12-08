@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from pricewatch.adapters._bg_realestate import SUPPORTED_CITIES
-from pricewatch.adapters.alo import CITY_IDS, AloBgAdapter
-from pricewatch.core.enums import FetchTier
-from pricewatch.core.schemas import Filters
-from pricewatch.scraping.fetcher import FetchResult
+from dropkeep.adapters._bg_realestate import SUPPORTED_CITIES
+from dropkeep.adapters.alo import CITY_IDS, AloBgAdapter
+from dropkeep.core.enums import FetchTier
+from dropkeep.core.schemas import Filters
+from dropkeep.scraping.fetcher import FetchResult
 from tests.conftest import FIXTURES
 
 FIXTURE = FIXTURES / "alo_search.html"

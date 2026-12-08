@@ -4,8 +4,8 @@ import pytest
 import sqlalchemy as sa
 from fastapi import HTTPException
 
-from pricewatch.api.routers.transfer import Configuration, import_configuration
-from pricewatch.core.models import Offer, Product, Watch
+from dropkeep.api.routers.transfer import Configuration, import_configuration
+from dropkeep.core.models import Offer, Product, Watch
 from tests.test_reliability import database  # noqa: F401 - shared fixture
 
 

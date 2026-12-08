@@ -6,13 +6,13 @@ import pytest
 import sqlalchemy as sa
 from pydantic import ValidationError
 
-from pricewatch.adapters.alo import AloBgAdapter
-from pricewatch.adapters.imot import ImotBgAdapter
-from pricewatch.api.routers.catalog import ListingFilters, property_locations
-from pricewatch.core.models import Listing
-from pricewatch.core.property_locations import matches_location, parse_settlements
-from pricewatch.core.schemas import Filters, RawItem
-from pricewatch.watches.engine import listing_matches_criteria
+from dropkeep.adapters.alo import AloBgAdapter
+from dropkeep.adapters.imot import ImotBgAdapter
+from dropkeep.api.routers.catalog import ListingFilters, property_locations
+from dropkeep.core.models import Listing
+from dropkeep.core.property_locations import matches_location, parse_settlements
+from dropkeep.core.schemas import Filters, RawItem
+from dropkeep.watches.engine import listing_matches_criteria
 
 
 def village(**changes):
@@ -112,7 +112,7 @@ def test_sql_filters_include_old_regional_rows_and_new_region_metadata():
 
 
 async def test_location_endpoint_uses_directory(monkeypatch):
-    from pricewatch.core import property_locations as locations
+    from dropkeep.core import property_locations as locations
 
     async def choices(region):
         assert region == "Варна"
@@ -126,7 +126,7 @@ async def test_location_endpoint_uses_directory(monkeypatch):
 
 
 async def test_alo_refresh_targets_the_selected_village(monkeypatch):
-    from pricewatch.core import property_locations as locations
+    from dropkeep.core import property_locations as locations
 
     async def choices(region):
         return [{"value": "Звездица", "id": 591}]
@@ -178,9 +178,9 @@ async def test_imot_refresh_uses_oblast_and_settlement_paths(monkeypatch):
 
 
 async def test_homes_resolves_native_town_ids_and_disambiguates_regions(monkeypatch):
-    from pricewatch.adapters.homes import HomesBgAdapter
-    from pricewatch.core.enums import FetchTier
-    from pricewatch.scraping.fetcher import FetchResult
+    from dropkeep.adapters.homes import HomesBgAdapter
+    from dropkeep.core.enums import FetchTier
+    from dropkeep.scraping.fetcher import FetchResult
 
     adapter = HomesBgAdapter()
 
@@ -212,9 +212,9 @@ async def test_homes_resolves_native_town_ids_and_disambiguates_regions(monkeypa
 async def test_imotinet_uses_native_region_and_settlement_form_ids(monkeypatch):
     import json
 
-    from pricewatch.adapters.imotinet import ImotiNetAdapter
-    from pricewatch.core.enums import FetchTier
-    from pricewatch.scraping.fetcher import FetchResult
+    from dropkeep.adapters.imotinet import ImotiNetAdapter
+    from dropkeep.core.enums import FetchTier
+    from dropkeep.scraping.fetcher import FetchResult
 
     adapter = ImotiNetAdapter()
     posted = []
@@ -259,7 +259,7 @@ async def test_imotinet_uses_native_region_and_settlement_form_ids(monkeypatch):
 
 
 def test_homes_stores_the_town_in_city_instead_of_the_province():
-    from pricewatch.adapters.homes import HomesBgAdapter
+    from dropkeep.adapters.homes import HomesBgAdapter
 
     item = HomesBgAdapter()._item_from_result(
         {
@@ -279,9 +279,9 @@ def test_homes_stores_the_town_in_city_instead_of_the_province():
 async def test_homes_detail_preserves_the_same_town_and_region(monkeypatch):
     import json
 
-    from pricewatch.adapters.homes import HomesBgAdapter
-    from pricewatch.core.enums import FetchTier
-    from pricewatch.scraping.fetcher import FetchResult
+    from dropkeep.adapters.homes import HomesBgAdapter
+    from dropkeep.core.enums import FetchTier
+    from dropkeep.scraping.fetcher import FetchResult
 
     adapter = HomesBgAdapter()
 
@@ -307,7 +307,7 @@ async def test_homes_detail_preserves_the_same_town_and_region(monkeypatch):
 def test_source_cooldown_handles_sqlite_and_timezone_aware_datetimes():
     from datetime import timedelta
 
-    from pricewatch.core.models import Source, utcnow
+    from dropkeep.core.models import Source, utcnow
 
     source = Source()
     assert not source.in_cooldown

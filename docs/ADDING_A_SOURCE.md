@@ -1,6 +1,6 @@
 # Adding a source
 
-A "source" is one site PriceWatch scrapes. Most stores need no code at all: add
+A "source" is one site Dropkeep scrapes. Most stores need no code at all: add
 them in the UI or as a [source pack](SOURCE_PACKS.md), and prefer that whenever
 it is enough. This guide covers the adapters that ship inside the application,
 for sites the pack format cannot describe. A built-in adapter only becomes a
@@ -19,7 +19,7 @@ store on an installation once a source pack refers to it
 
 ## 1. YAML adapter
 
-Drop a file in `backend/pricewatch/adapters/declarative/<slug>.yaml`:
+Drop a file in `backend/dropkeep/adapters/declarative/<slug>.yaml`:
 
 ```yaml
 slug: technomarket              # unique, [a-z0-9_]
@@ -87,15 +87,15 @@ Anything else you list is kept in the item's `attrs` JSON.
 
 ## 2. Python adapter
 
-Create `backend/pricewatch/adapters/<slug>.py`:
+Create `backend/dropkeep/adapters/<slug>.py`:
 
 ```python
 from collections.abc import AsyncIterator
 
-from pricewatch.adapters.base import BaseAdapter, SourceSpec
-from pricewatch.core.enums import Condition, FetchTier, ListingKind, SourceKind
-from pricewatch.core.schemas import Filters, RawItem
-from pricewatch.scraping import parse as P
+from dropkeep.adapters.base import BaseAdapter, SourceSpec
+from dropkeep.core.enums import Condition, FetchTier, ListingKind, SourceKind
+from dropkeep.core.schemas import Filters, RawItem
+from dropkeep.scraping import parse as P
 
 
 class MySiteAdapter(BaseAdapter):
@@ -156,10 +156,10 @@ this guide).
 
 ```bash
 cd backend
-uv run pricewatch adapter list
-uv run pricewatch adapter test olx --query "thinkpad x1" --limit 5
-uv run pricewatch adapter test emag --url https://www.emag.bg/some-product/pd/XXXX/
-uv run pricewatch adapter validate            # lint all YAML adapters
+uv run dropkeep adapter list
+uv run dropkeep adapter test olx --query "thinkpad x1" --limit 5
+uv run dropkeep adapter test emag --url https://www.emag.bg/some-product/pd/XXXX/
+uv run dropkeep adapter validate            # lint all YAML adapters
 ```
 
 `adapter test` prints parsed items as a table and exits non-zero if nothing
@@ -168,7 +168,7 @@ parsed, which makes it usable as a health check.
 Save a fixture so the parser is covered by CI without touching the network:
 
 ```bash
-uv run pricewatch adapter snapshot olx --query "thinkpad" 
+uv run dropkeep adapter snapshot olx --query "thinkpad" 
 # writes backend/tests/fixtures/olx_search.html
 ```
 
@@ -178,7 +178,7 @@ show the pattern; simple retailers can be added to the parametrised
 
 ## Politeness
 
-PriceWatch usually runs from a home internet connection. Getting that address blocked is the main operational risk,
+Dropkeep usually runs from a home internet connection. Getting that address blocked is the main operational risk,
 so:
 
 - Default rate is **1 request per 5 seconds per domain**, serialised - no

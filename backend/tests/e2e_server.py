@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from unittest.mock import AsyncMock
 
-sandbox = tempfile.TemporaryDirectory(prefix="pricewatch-e2e-")
+sandbox = tempfile.TemporaryDirectory(prefix="dropkeep-e2e-")
 os.environ.update(
     PW_DATA_DIR=sandbox.name,
     PW_DATABASE_URL=f"sqlite+aiosqlite:///{sandbox.name}/e2e.db",
@@ -25,16 +25,16 @@ import sqlalchemy as sa
 import uvicorn
 from fastapi import Depends
 
-from pricewatch.adapters.base import BaseAdapter, SourceSpec, register
-from pricewatch.api.app import app
-from pricewatch.api.deps import require_token
-from pricewatch.core.db import session_scope
-from pricewatch.core.enums import SourceKind
-from pricewatch.core.models import Listing, Source
-from pricewatch.core.schemas import RawItem
-from pricewatch.notify import telegram
-from pricewatch.scraping.pipeline import ingest_offer
-from pricewatch.watches.engine import evaluate_events
+from dropkeep.adapters.base import BaseAdapter, SourceSpec, register
+from dropkeep.api.app import app
+from dropkeep.api.deps import require_token
+from dropkeep.core.db import session_scope
+from dropkeep.core.enums import SourceKind
+from dropkeep.core.models import Listing, Source
+from dropkeep.core.schemas import RawItem
+from dropkeep.notify import telegram
+from dropkeep.scraping.pipeline import ingest_offer
+from dropkeep.watches.engine import evaluate_events
 
 item = RawItem(
     external_id="e2e-t14",
@@ -112,8 +112,8 @@ async def lifespan(application):
                         area_m2=80,
                     )
                 )
-        from pricewatch.packs.adapter import PackAdapter
-        from pricewatch.packs.service import refresh_runtime
+        from dropkeep.packs.adapter import PackAdapter
+        from dropkeep.packs.service import refresh_runtime
 
         async def fixture_read(self, url):
             if not url.startswith("https://de-fixture.example/"):

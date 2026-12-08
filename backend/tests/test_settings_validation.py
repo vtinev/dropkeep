@@ -3,7 +3,7 @@
 import pytest
 from fastapi import HTTPException
 
-from pricewatch.api.routers.system import _validated_setting
+from dropkeep.api.routers.system import _validated_setting
 
 ACCEPTED = [
     ("digest_hour", 0, 0),

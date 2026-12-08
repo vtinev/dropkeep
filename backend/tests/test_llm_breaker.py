@@ -2,7 +2,7 @@
 
 import httpx
 
-from pricewatch.llm.client import OllamaClient
+from dropkeep.llm.client import OllamaClient
 
 
 async def test_breaker_stops_calls_after_repeated_failures(monkeypatch) -> None:

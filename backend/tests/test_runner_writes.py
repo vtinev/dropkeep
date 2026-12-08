@@ -2,11 +2,11 @@
 
 from contextlib import asynccontextmanager
 
-import pricewatch.llm.embeddings as embeddings
-import pricewatch.tasks.runner as runner
-from pricewatch.core.enums import ListingKind
-from pricewatch.core.models import Listing, Source
-from pricewatch.core.schemas import RawItem
+import dropkeep.llm.embeddings as embeddings
+import dropkeep.tasks.runner as runner
+from dropkeep.core.enums import ListingKind
+from dropkeep.core.models import Listing, Source
+from dropkeep.core.schemas import RawItem
 from tests.test_regressions import _database
 
 
