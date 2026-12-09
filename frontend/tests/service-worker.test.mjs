@@ -66,6 +66,6 @@ test('push displays a scoped alert and rejects off-origin navigation', async () 
   })
   await finished
   assert.equal(notices[0][0], 'Price drop')
-  assert.equal(notices[0][1].icon, '/tracker/icons/icon-192.png')
+  assert.equal(notices[0][1].icon, '/tracker/icons/icon-192.png?v=2')
   assert.equal(notices[0][1].data.url, 'https://example.com/tracker/notifications')
 })

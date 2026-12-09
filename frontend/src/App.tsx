@@ -6,6 +6,7 @@ import { useMatch, useRouter } from '@/lib/router'
 import { Button, EmptyState, Input } from '@/components/ui'
 import { packsApi } from '@/lib/packs'
 import { setRegionalFormat } from '@/lib/format'
+import { LOGO_URL } from '@/lib/paths'
 import { api, ApiError, getToken, setToken, usesProxyAuth } from '@/lib/api'
 import {
   reconcileBackgroundPush,
@@ -265,7 +266,7 @@ function AccessScreen({ onConnect }: { onConnect: () => void }) {
           }
         }}
       >
-        <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="mb-5 h-11 w-11" />
+        <img src={LOGO_URL} alt="" className="mb-5 h-11 w-11" />
         <h1 className="text-2xl font-semibold tracking-tight">Connect to Dropkeep</h1>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
           <li>

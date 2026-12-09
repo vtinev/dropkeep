@@ -10,6 +10,7 @@ import { packsApi } from '@/lib/packs'
 import type { SourcePack } from '@/lib/packs'
 import { browserLocale, browserTimezone, guessCurrency } from '@/lib/regionDefaults'
 import { useRouter } from '@/lib/router'
+import { LOGO_URL } from '@/lib/paths'
 
 const STEPS = ['Region', 'Stores', 'Alerts'] as const
 
@@ -100,7 +101,7 @@ export function SetupWizard() {
       <section className="surface w-full max-w-2xl p-4 sm:p-6" aria-labelledby="setup-title">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="mb-4 h-10 w-10" />
+            <img src={LOGO_URL} alt="" className="mb-4 h-10 w-10" />
             <h1 id="setup-title" className="text-2xl font-semibold tracking-tight">
               Set up Dropkeep
             </h1>
