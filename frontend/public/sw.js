@@ -2,7 +2,8 @@ const BASE = new URL(self.registration.scope).pathname
 const PREFIX = `dropkeep:${BASE}:`
 const CACHE = `${PREFIX}shell-__BUILD_ID__`
 const at = (path = '') => `${BASE}${path.replace(/^\/+/, '')}`
-const SHELL = ['', 'manifest.webmanifest', 'favicon.svg', 'logo.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'].map(at)
+// Icon URLs carry ?v= (ICON_VERSION in src/lib/paths.ts) so a logo change is never served from an old cache.
+const SHELL = ['', 'manifest.webmanifest?v=2', 'favicon.svg?v=2', 'logo.svg?v=2', 'icons/icon-192.png?v=2', 'icons/icon-512.png?v=2', 'icons/icon-maskable-512.png?v=2'].map(at)
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -41,7 +42,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(request).catch(() => caches.match(at())))
     return
   }
-  if (!url.pathname.startsWith(at('assets/')) && !SHELL.includes(url.pathname) && url.pathname !== at('.vite/manifest.json')) return
+  if (!url.pathname.startsWith(at('assets/')) && !SHELL.includes(url.pathname + url.search) && url.pathname !== at('.vite/manifest.json')) return
   event.respondWith(caches.match(request).then((cached) => cached || fetch(request)))
 })
 
@@ -56,7 +57,7 @@ self.addEventListener('push', (event) => {
     try { payload = event.data?.json() || {} } catch { /* Always display a notification. */ }
     await self.registration.showNotification(payload.title || 'Dropkeep alert', {
       body: payload.body || 'A saved watch has a new match.',
-      icon: at('icons/icon-192.png'), badge: at('icons/badge-96.png'),
+      icon: at('icons/icon-192.png?v=2'), badge: at('icons/badge-96.png'),
       tag: payload.tag || 'dropkeep-alert',
       data: { url: safeTarget(payload.url) },
     })

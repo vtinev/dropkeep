@@ -1,6 +1,6 @@
 import { api } from '@/lib/api'
 import type { Notification as DropkeepNotification } from '@/lib/api'
-import { appUrl } from '@/lib/paths'
+import { ICON_VERSION, appUrl } from '@/lib/paths'
 import { money } from '@/lib/format'
 
 const ENABLED_KEY = 'dropkeep.browser-notifications'
@@ -66,7 +66,7 @@ export async function showBrowserNotification(title: string, body: string, url =
   const registration = await navigator.serviceWorker.ready
   await registration.showNotification(title, {
     body,
-    icon: appUrl('/icons/icon-192.png'),
+    icon: appUrl(`/icons/icon-192.png?v=${ICON_VERSION}`),
     badge: appUrl('/icons/badge-96.png'),
     tag: `dropkeep-${Date.now()}`,
     data: { url: appUrl(url) },

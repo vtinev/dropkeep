@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { Link, useRouter } from '@/lib/router'
 import { cn } from '@/lib/format'
+import { LOGO_URL } from '@/lib/paths'
 import { Badge, Button } from '@/components/ui'
 import { CommandPalette, isMac } from '@/components/CommandPalette'
 import type { Theme } from '@/components/CommandPalette'
@@ -116,7 +117,7 @@ export function Layout({ children }: { children: ReactNode }) {
         )}
       >
         <div className="flex h-14 items-center gap-2 px-5">
-          <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="h-7 w-7" />
+          <img src={LOGO_URL} alt="" className="h-7 w-7" />
           <span className="font-medium tracking-tight">Dropkeep</span>
           <Button
             variant="ghost"
@@ -247,7 +248,7 @@ export function Layout({ children }: { children: ReactNode }) {
         >
           <Menu size={18} />
         </Button>
-        <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="h-6 w-6" />
+        <img src={LOGO_URL} alt="" className="h-6 w-6" />
         <span className="font-semibold">Dropkeep</span>
         <Button
           variant="ghost"
