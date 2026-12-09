@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.2](https://github.com/vtinev/dropkeep/compare/v0.4.1...v0.4.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **pwa:** version the logo and icon URLs so phones drop the old logo ([eb26236](https://github.com/vtinev/dropkeep/commit/eb26236b8943fb0946484167ce06b4f250dc6c8a))
+
 ## [0.4.1](https://github.com/vtinev/dropkeep/compare/v0.4.0...v0.4.1) (2026-12-08)
 
 
