@@ -44,17 +44,11 @@ This file defines the conventions, architecture, and verification rules for anyo
 
 ## 4. Required verification before finishing
 
-Run the relevant checks before committing or opening a PR:
+Run the checks before committing or opening a PR:
 
 ```bash
-# Backend
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest
-
-# Frontend
-cd frontend && npm run lint && npm run format:check && npm run build && npm run test:unit
-
-# MCP (if mcp/ changed). The folder is named like the SDK package; -P keeps it off sys.path.
-cd mcp && uv run --no-project --with "mcp>=1.9,<2" --with httpx --with pytest python -P -m pytest -p no:cacheprovider --rootdir=. .
+scripts/check.sh            # backend (ruff, format, pytest), mcp tests, frontend (lint, format, build, unit)
+scripts/check.sh backend    # or just one part: backend | frontend | mcp
 ```
 
 For UI flow changes, also run Playwright E2E tests (`npm run test:e2e` and `npm run test:e2e:integration`).
