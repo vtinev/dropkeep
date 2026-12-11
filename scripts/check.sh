@@ -1,9 +1,14 @@
 #!/usr/bin/env sh
 # Every check CI runs except the Playwright browser suites.
-# Usage: scripts/check.sh [backend|frontend|mcp]   (default: all three)
+# Usage: scripts/check.sh [size|backend|frontend|mcp]   (default: all four)
 set -eu
 cd "$(dirname "$0")/.."
 part="${1:-all}"
+
+if [ "$part" = all ] || [ "$part" = size ]; then
+  echo "== size"
+  scripts/check-size.sh
+fi
 
 if [ "$part" = all ] || [ "$part" = backend ]; then
   echo "== backend"

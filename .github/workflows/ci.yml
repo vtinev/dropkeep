@@ -47,6 +47,7 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.12"
+      - run: scripts/check-size.sh
       - run: uv sync --locked --group dev
         working-directory: backend
       - run: uv run ruff check .

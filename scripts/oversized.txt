@@ -1,0 +1,12 @@
+# Files over the 600-line limit of scripts/check-size.sh: <lines> <path>.
+# A number may only go down. Splitting one is a task in docs/agents/BACKLOG.md.
+1237 mcp/dropkeep_mcp.py
+1030 frontend/src/routes/PropertyPage.tsx
+708 frontend/src/components/WatchModal.tsx
+700 backend/dropkeep/promos/brochure_extract.py
+674 backend/dropkeep/tasks/runner.py
+671 backend/dropkeep/adapters/imotinet.py
+648 backend/dropkeep/core/models.py
+627 backend/dropkeep/promos/categorize.py
+611 frontend/src/routes/SearchPage.tsx
+604 frontend/e2e/real-backend.spec.ts
