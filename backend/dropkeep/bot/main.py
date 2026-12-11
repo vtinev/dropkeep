@@ -173,7 +173,7 @@ async def cmd_price(message: Message) -> None:
 
     await message.answer("🔎 Searching…")
     from dropkeep.llm.extraction import parse_query
-    from dropkeep.tasks.runner import federated_search
+    from dropkeep.tasks.search import federated_search
 
     parsed, filters = await parse_query(query[1])
     filters.limit = 5

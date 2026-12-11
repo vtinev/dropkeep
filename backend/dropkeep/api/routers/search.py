@@ -17,7 +17,7 @@ from dropkeep.core.models import Listing, Offer, PricePoint, Source
 from dropkeep.core.schemas import Filters, SearchResult
 from dropkeep.llm.client import llm
 from dropkeep.llm.extraction import parse_query
-from dropkeep.tasks.runner import search_source
+from dropkeep.tasks.search import search_source
 
 router = APIRouter(prefix="/search", tags=["search"], dependencies=[Auth])
 

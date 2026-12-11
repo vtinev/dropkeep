@@ -17,6 +17,7 @@ from loguru import logger
 from dropkeep.api.routers import (
     analytics,
     catalog,
+    listings,
     lists,
     packs,
     promotions,
@@ -181,6 +182,7 @@ for router in (
     search.router,
     setup.router,
     catalog.router,
+    listings.router,
     watches.router,
     sources.router,
     packs.router,

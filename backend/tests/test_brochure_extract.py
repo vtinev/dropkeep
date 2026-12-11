@@ -12,6 +12,7 @@ import sqlalchemy as sa
 from PIL import Image
 
 import dropkeep.promos.brochure_extract as bx
+import dropkeep.promos.brochure_layout as layout
 from dropkeep.core.models import Brochure, Promotion, Source
 from dropkeep.promos import service
 from dropkeep.promos.schemas import PromoItem
@@ -109,10 +110,10 @@ def _page_image(width: int = 600, height: int = 800, margin: int = 40) -> Image.
 
 
 def test_content_box_trims_uniform_margins() -> None:
-    assert bx.content_box(_page_image()) == (40.0, 40.0, 560.0, 760.0)
+    assert layout.content_box(_page_image()) == (40.0, 40.0, 560.0, 760.0)
     # A page with no plain border is used whole.
     noisy = Image.fromarray(np.random.default_rng(1).integers(0, 255, (80, 60, 3), dtype=np.uint8))
-    assert bx.content_box(noisy) == (0.0, 0.0, 60.0, 80.0)
+    assert layout.content_box(noisy) == (0.0, 0.0, 60.0, 80.0)
 
 
 # Page 2 of the 2026-10-22 Burlex leaflet, as qwen3-vl-8b reported it: five rows,
@@ -138,7 +139,7 @@ PAGE2_BOXES = [
 
 
 def test_grid_tiles_follow_layout_not_scale() -> None:
-    tiles = bx.grid_tiles(PAGE2_BOXES, (0.0, 0.0, 1000.0, 1000.0))
+    tiles = layout.grid_tiles(PAGE2_BOXES, (0.0, 0.0, 1000.0, 1000.0))
     assert len(tiles) == 16
     assert tiles[0] == (0.0, 0.0, 250.0, 400.0)  # tall tile: two rows, a quarter wide
     assert tiles[3] == (750.0, 0.0, 1000.0, 200.0)
@@ -147,7 +148,7 @@ def test_grid_tiles_follow_layout_not_scale() -> None:
     assert tiles[7] == (0.0, 400.0, 1000.0 / 3, 600.0)
     assert tiles[8][0] == 1000.0 / 3 and tiles[9][2] == 1000.0
     assert tiles[15] == (2000.0 / 3, 800.0, 1000.0, 1000.0)
-    assert bx.grid_tiles([], (0.0, 0.0, 10.0, 10.0)) == []
+    assert layout.grid_tiles([], (0.0, 0.0, 10.0, 10.0)) == []
 
 
 def test_attach_images_saves_tiles_and_sets_urls(tmp_path, monkeypatch) -> None:
@@ -204,7 +205,7 @@ def _badge_page() -> Image.Image:
 
 
 def test_price_badges_found_by_colour_and_shape() -> None:
-    badges = bx.price_badges(_badge_page(), expected=5)
+    badges = layout.price_badges(_badge_page(), expected=5)
     assert sorted((round(b[0]), round(b[1])) for b in badges) == [
         (60, 400),
         (60, 900),
@@ -213,7 +214,7 @@ def test_price_badges_found_by_colour_and_shape() -> None:
         (740, 900),
     ]
     # Too few badges for what the model read: no badge layout on this page.
-    assert bx.price_badges(Image.new("RGB", (1000, 1400), "white"), expected=4) == []
+    assert layout.price_badges(Image.new("RGB", (1000, 1400), "white"), expected=4) == []
 
 
 def test_badge_tiles_run_from_the_row_above_to_the_next_badge() -> None:
@@ -223,13 +224,13 @@ def test_badge_tiles_run_from_the_row_above_to_the_next_badge() -> None:
         (60.0, 900.0, 190.0, 980.0),
         (400.0, 900.0, 530.0, 980.0),
     ]
-    first, second, low_left, low_mid = bx.badge_tiles(badges, (0.0, 0.0, 1000.0, 1400.0))
+    first, second, low_left, low_mid = layout.badge_tiles(badges, (0.0, 0.0, 1000.0, 1400.0))
     assert first == (48.0, 52.0, 548.0, 492.0)  # to the next badge; 5.5 badge heights up
     assert second[2] == 1000.0  # last in its row: to the page edge
     assert low_left[2] == 388.0  # up to its neighbour
     # Row one ends at 492, but a banner could fill the gap: capped at 552.
     assert low_left[1] == low_mid[1] == 552.0
-    near = bx.badge_tiles(
+    near = layout.badge_tiles(
         [(60.0, 400.0, 190.0, 480.0), (60.0, 650.0, 190.0, 730.0)], (0.0, 0.0, 1000.0, 1400.0)
     )
     assert near[1][1] == 492.0  # a close row above sets the top
@@ -239,18 +240,18 @@ def test_badges_match_by_price_before_position() -> None:
     badges = [(0.0, 0.0, 100.0, 50.0), (500.0, 0.0, 600.0, 50.0)]
     # The model put both products on the left; the prices say otherwise.
     boxes = [(0.0, 0.0, 10.0, 10.0), (0.0, 0.0, 10.0, 10.0)]
-    assert bx.match_badges(boxes, badges, [2.99, 1.29], [1.29, 2.99]) == [1, 0]
+    assert layout.match_badges(boxes, badges, [2.99, 1.29], [1.29, 2.99]) == [1, 0]
     # Without prices, position decides, and a far-off box gets nothing.
-    assert bx.match_badges([(0, 0, 10, 10), (90, 0, 100, 10)], badges) == [0, 1]
-    assert bx.match_badges([(0, 0, 10, 10)], []) == [None]
+    assert layout.match_badges([(0, 0, 10, 10), (90, 0, 100, 10)], badges) == [0, 1]
+    assert layout.match_badges([(0, 0, 10, 10)], []) == [None]
 
 
 def test_item_tiles_drop_badges_the_model_could_not_read() -> None:
     page = _badge_page()
-    badges = bx.price_badges(page, 5)
+    badges = layout.price_badges(page, 5)
     prices = [None if b[0] == 400 else 1.0 + i for i, b in enumerate(badges)]
     boxes = [(0.0, 0.0, 10.0, 10.0)] * len(badges)
-    tiles = bx.item_tiles(page, boxes, prices, badges, prices)
+    tiles = layout.item_tiles(page, boxes, prices, badges, prices)
     unread = [i for i, price in enumerate(prices) if price is None]
     assert [i for i, tile in enumerate(tiles) if tile is None] == unread
     assert all(tile[0] != 388.0 for tile in tiles if tile)  # the unread badge cuts nobody

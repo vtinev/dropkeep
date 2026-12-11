@@ -6,7 +6,7 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from dropkeep.api.routers.catalog import _LISTING_ORDER, ListingFilters
+from dropkeep.api.routers.listings import _LISTING_ORDER, ListingFilters
 from dropkeep.core.models import Base, Listing, PricePoint, Source
 
 NOW = datetime.now(UTC)

@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from dropkeep.adapters.alo import AloBgAdapter
 from dropkeep.adapters.imot import ImotBgAdapter
-from dropkeep.api.routers.catalog import ListingFilters, property_locations
+from dropkeep.api.routers.listings import ListingFilters, property_locations
 from dropkeep.core.models import Listing
 from dropkeep.core.property_locations import matches_location, parse_settlements
 from dropkeep.core.schemas import Filters, RawItem

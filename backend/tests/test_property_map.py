@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from dropkeep.adapters._bg_realestate import within_filters
 from dropkeep.adapters.base import RawItem
-from dropkeep.api.routers import catalog
+from dropkeep.api.routers import listings
 from dropkeep.core import places
 from dropkeep.core.models import Base, Listing, Source
 from dropkeep.core.schemas import Filters
@@ -131,7 +131,7 @@ async def _listings(session):
 
 async def test_map_groups_every_match_by_area(session):
     await _listings(session)
-    result = await catalog.listing_map(session, catalog.ListingFilters(kind="real_estate"))
+    result = await listings.listing_map(session, listings.ListingFilters(kind="real_estate"))
     assert result["total"] == 5 and result["placed"] == 4
     groups = {g["area"]: g for g in result["groups"]}
     vinitsa = groups["кв. Виница"]
@@ -161,7 +161,7 @@ async def test_an_area_of_unpriced_listings_still_maps(session):
     await session.flush()
     groups = {
         g["area"]: g
-        for g in (await catalog.listing_map(session, catalog.ListingFilters(kind="real_estate")))[
+        for g in (await listings.listing_map(session, listings.ListingFilters(kind="real_estate")))[
             "groups"
         ]
     }
@@ -170,13 +170,13 @@ async def test_an_area_of_unpriced_listings_still_maps(session):
 
 async def test_listings_accept_several_property_types(session):
     await _listings(session)
-    filters = catalog.ListingFilters(kind="real_estate", property_types="house,plot")
+    filters = listings.ListingFilters(kind="real_estate", property_types="house,plot")
     rows = list((await session.execute(filters.apply(sa.select(Listing)))).scalars())
     assert sorted(r.property_type for r in rows) == ["house", "plot"]
-    legacy = catalog.ListingFilters(kind="real_estate", property_type="house")
+    legacy = listings.ListingFilters(kind="real_estate", property_type="house")
     assert len(list((await session.execute(legacy.apply(sa.select(Listing)))).scalars())) == 1
-    mapped = await catalog.listing_map(
-        session, catalog.ListingFilters(kind="real_estate", property_types="apartment")
+    mapped = await listings.listing_map(
+        session, listings.ListingFilters(kind="real_estate", property_types="apartment")
     )
     assert [g["count"] for g in mapped["groups"]] == [2]
 
