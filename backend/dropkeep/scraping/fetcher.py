@@ -326,9 +326,16 @@ class Fetcher:
 
         start = TIER_ORDER.index(tier)
         ceiling = TIER_ORDER.index(max_tier)
+        # Lower tiers come last: they run only when every tier from the
+        # configured one upwards is not installed here (the loop returns first
+        # whenever some tier answers).
+        floor = TIER_ORDER.index(FetchTier.HTTP)
+        fallbacks = TIER_ORDER[floor:start][::-1] if start > floor else []
         last: FetchResult | None = None
 
-        for current in TIER_ORDER[start : ceiling + 1]:
+        for current in [*TIER_ORDER[start : ceiling + 1], *fallbacks]:
+            if last is not None and current in fallbacks:
+                break
             if current in self._unavailable:
                 continue
             attempt_result = await self._try_tier(url, current, ttl, use_cache, **kw)
