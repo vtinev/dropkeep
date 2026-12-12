@@ -435,7 +435,7 @@ def test_facebook_product_and_property_urls_use_separate_categories() -> None:
     product_url = FacebookMarketplaceAdapter()._search_url("iphone", filters)
     property_url = FacebookRealEstateAdapter()._search_url("апартамент", filters)
 
-    assert "/marketplace/plovdiv/?" in product_url
+    assert "/marketplace/plovdiv/search/?query=iphone&exact=false" in product_url
     assert "/marketplace/plovdiv/search/?" in property_url  # propertyforsale ignores the city
     assert "minPrice=50000" in property_url and "maxPrice=200000" in property_url
     assert FacebookMarketplaceAdapter.spec.opt_in

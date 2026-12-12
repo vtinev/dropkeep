@@ -346,7 +346,7 @@ class _FacebookBase(BaseAdapter):
 
     def _search_url(self, query: str, filters: Filters, location: str | None = None) -> str:
         location = location or self._locations(filters)[0]
-        category = ""
+        category = "search/" if query else ""
         if self.real_estate:
             if self._wants_rent(query, filters):
                 category = "propertyrentals/"
@@ -361,6 +361,8 @@ class _FacebookBase(BaseAdapter):
                     query = f"{query} {filters.city}"
         path = f"{BASE}/marketplace/{location}/{category}"
         params: dict[str, str | int] = {"query": query}
+        if query and not self.real_estate:
+            params["exact"] = "false"
         if filters.min_price_eur is not None:
             params["minPrice"] = int(filters.min_price_eur)
         if filters.max_price_eur is not None:
