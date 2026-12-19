@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0](https://github.com/vtinev/dropkeep/compare/v0.4.2...v0.5.0) (2026-12-19)
+
+
+### Features
+
+* **adapters:** add Praktiker and IKEA Bulgaria full-catalog adapters ([a82fe03](https://github.com/vtinev/dropkeep/commit/a82fe03b8dec9602cf5f7e7969175b18bd15ce01))
+
+
+### Bug Fixes
+
+* **facebook:** search goods through the Marketplace search path ([f28b9d4](https://github.com/vtinev/dropkeep/commit/f28b9d44690f76550fb1607e08b1354f1ee1d5f5))
+* **fetcher:** fall back to plain HTTP when the configured tier is not installed ([d6ad135](https://github.com/vtinev/dropkeep/commit/d6ad1354301d1abb0a420974c5d296d90896ae99))
+
 ## [0.4.2](https://github.com/vtinev/dropkeep/compare/v0.4.1...v0.4.2) (2026-12-09)
 
 
